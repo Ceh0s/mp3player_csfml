@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** artist page opened from the edit screen (the edits in progress are
-** kept, since the edit scene stays loaded) or from the rankings, with
+** kept, since the edit scene stays loaded) or from the rankings; a click
+** on one of its songs opens its page (edit_trail.c), with
 ** the choice of the image of the artist (round, like in YT Music) and
 ** its new name (artist_rename.c: a name already taken merges them)
 */
@@ -84,8 +85,13 @@ static void stats_button(app_t *app, edit_t *edit)
 void edit_artist(app_t *app)
 {
     int back = 0;
+    song_t *chosen = artist_page(app, app->edit->artist, &app->edit->titles,
+        &back);
 
-    artist_page(app, app->edit->artist, &app->edit->titles, &back);
+    if (chosen) {
+        edit_open_song(app, chosen);
+        return;
+    }
     if (app->edit->artist) {
         image(app, app->edit);
         rename_box(app, app->edit);
@@ -94,7 +100,7 @@ void edit_artist(app_t *app)
     if (!back)
         return;
     if (!app->edit->song) {
-        scene_back(app);
+        edit_leave(app);
         return;
     }
     app->edit->mode = EDIT_MAIN;

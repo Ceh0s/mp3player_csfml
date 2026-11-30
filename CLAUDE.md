@@ -73,7 +73,9 @@ src/scene/             table des scènes
                        (_actions, _action_rows, _bulk, _insert)
     edit/              écran d'édition (page principale, lignes d'artistes, sous elles
                        provenance et barres de stats qui défilent (edit_summary), recherche/fusion,
-                       saisie, page des suggestions de titre, page artiste, page « Découverte » :
+                       saisie, page des suggestions de titre, page artiste (clic sur
+                       un de ses titres = sa page dans la même scène, retour à
+                       l'artiste : edit_trail.c), page « Découverte » :
                          edit_notes, edit_periods, edit_periods_save)
     battle/            face-à-face de deux musiques ou deux artistes (scène, vue, vote,
                        battle_listen : avis, écoute sous la carte
@@ -497,6 +499,9 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
   titres de la vue pour un artiste, `stat_row_t.length`) ; passer en vue artistes trie
   par durée.
   Vue artistes : nombre de titres de la vue où l'artiste apparaît (`stat_row_t.songs`).
+- **Page artiste** : clic sur un titre = sa page (chargée dans la scène d'édition,
+  `edit_load` ; Retour, Échap, Enregistrer… reviennent à l'artiste par `edit_leave`, avec
+  la copie de travail de la musique d'avant, `edit_t.trail`).
 
 ### Phase 4.28 — Classement des barres de stats (faite)
 - « Classement : nom » au-dessus des barres de la page d'une musique et dans la fenêtre

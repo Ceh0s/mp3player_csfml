@@ -14,6 +14,7 @@
     #include "download.h"
 
     #define EDIT_ARTISTS 6
+    #define EDIT_TRAIL 8
     #define EDIT_SUGGEST 5
     #define EDIT_RESULTS 10
     #define EDIT_WARNINGS 4
@@ -248,9 +249,25 @@ typedef struct notes_edit_s {
 ** image : import of an image for the song or the artist shown
 ** exclude : EDIT_ASK_EXCLUDE or EDIT_ASK_DELETE once "Exclure" or
 ** "Supprimer du lecteur" was clicked (a second click confirms), 0 if none
+** trail : the artist pages left for one of their songs (trail_len of them)
 */
     #define EDIT_ASK_EXCLUDE 1
     #define EDIT_ASK_DELETE 2
+
+/*
+** a step of the way back in the edit screen (edit_trail.c): the page of
+** an artist left for one of its songs; song_id : the song edited then (0
+** for an artist page opened alone), its working copy (title, artists),
+** artist_id and scroll of its songs
+*/
+typedef struct edit_trail_s {
+    int song_id;
+    char title[NAME_LEN];
+    artist_role_t artists[EDIT_ARTISTS];
+    int nb_artists;
+    int artist_id;
+    float scroll;
+} edit_trail_t;
 
 typedef struct edit_s {
     sfTexture *bg_texture;
@@ -281,6 +298,8 @@ typedef struct edit_s {
     int stat_board;
     scroll_t summary;
     notes_edit_t notes;
+    edit_trail_t trail[EDIT_TRAIL];
+    int trail_len;
 } edit_t;
 
 /*

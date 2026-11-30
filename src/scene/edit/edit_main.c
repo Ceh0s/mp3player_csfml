@@ -24,7 +24,7 @@ static void save(app_t *app)
     song_set_title(edit->song, edit->title);
     song_set_artists(app->lib, edit->song, edit->artists, edit->nb_artists);
     library_changed(app);
-    scene_back(app);
+    edit_leave(app);
 }
 
 /*
@@ -162,7 +162,7 @@ static void buttons(app_t *app, edit_t *edit)
         save(app);
     if (widget_icon_button(app, (float [4]){410, y, 260, 56}, ICON_UNDO,
             "Annuler"))
-        scene_back(app);
+        edit_leave(app);
     like_buttons(app, KIND_SONG, edit->song->id, (float [3]){1060, y + 6, 0});
     if (widget_button(app, (float [4]){690, y, 340, 56},
             "Fusionner avec...")) {

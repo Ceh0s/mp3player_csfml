@@ -3,10 +3,12 @@
 ** mp3player
 ** File description:
 ** edit screen of a song (title, artists, merge), opened with a right
-** click in the library
+** click in the library; a song chosen on an artist page is loaded here
+** (edit_load, see edit_trail.c)
 */
 
 #include "mp3player.h"
+#include <stddef.h>
 
 static void load_role(app_t *app, edit_t *edit, role_t role)
 {
@@ -27,6 +29,33 @@ static void load_role(app_t *app, edit_t *edit, role_t role)
     }
 }
 
+/*
+** everything edited is read again for song (NULL for an artist page
+** alone); the background, the panel and the way back (trail, the last
+** fields of edit_t) stay
+*/
+void edit_load(app_t *app, song_t *song)
+{
+    edit_t *edit = app->edit;
+    sfTexture *texture = edit->bg_texture;
+    sfSprite *bg = edit->bg;
+    sfRectangleShape *panel = edit->panel;
+
+    memset(edit, 0, offsetof(edit_t, trail));
+    edit->bg_texture = texture;
+    edit->bg = bg;
+    edit->panel = panel;
+    edit->song = song;
+    if (!song) {
+        edit->mode = EDIT_ARTIST;
+        return;
+    }
+    snprintf(edit->title, NAME_LEN, "%s", song_title(song));
+    for (int role = 0; role < NB_ROLES; role++)
+        load_role(app, edit, role);
+    edit_summary_read(app);
+}
+
 int edit_init(app_t *app)
 {
     float panel[4] = {87, 110, 1745, PANEL_H};
@@ -35,21 +64,15 @@ int edit_init(app_t *app)
     app->edit = calloc(1, sizeof(edit_t));
     if (!app->edit || (!app->edit_song && !app->edit_artist))
         return 84;
-    app->edit->song = app->edit_song;
     app->edit->bg = background_create(BG_BLUR_PATH, &app->edit->bg_texture);
     app->edit->panel = rect_create(panel, &dark);
     if (!app->edit->bg || !app->edit->panel)
         return 84;
+    edit_load(app, app->edit_song);
     if (!app->edit->song) {
-        app->edit->mode = EDIT_ARTIST;
         app->edit->artist = app->edit_artist;
         app->edit_artist = NULL;
-        return 0;
     }
-    snprintf(app->edit->title, NAME_LEN, "%s", song_title(app->edit->song));
-    for (int role = 0; role < NB_ROLES; role++)
-        load_role(app, app->edit, role);
-    edit_summary_read(app);
     return 0;
 }
 
@@ -117,8 +140,10 @@ void edit_event(app_t *app, sfEvent *event)
     if (event->type == sfEvtTextEntered)
         edit_text_entered(app, event->text.unicode);
     if (event->type == sfEvtKeyPressed && event->key.code == sfKeyEscape) {
-        if (edit->mode == EDIT_MAIN || !edit->song)
-            scene_back(app);
+        if (edit->mode == EDIT_MAIN || !edit->song) {
+            edit_leave(app);
+            return;
+        }
         if (edit->mode == EDIT_NOTES)
             edit->focus = FOCUS_TITLE;
         edit->mode = edit->mode == EDIT_CONFIRM ? EDIT_SEARCH : EDIT_MAIN;

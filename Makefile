@@ -54,6 +54,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/duplicates/dup_scene.c\
 		src/scene/duplicates/dup_view.c\
 		src/scene/edit/edit.c\
+		src/scene/edit/edit_trail.c\
 		src/scene/edit/edit_artist.c\
 		src/scene/edit/edit_input.c\
 		src/scene/edit/edit_main.c\

@@ -303,6 +303,9 @@ void edit_main(app_t *app);
 void edit_search(app_t *app);
 void edit_confirm(app_t *app);
 void edit_artist(app_t *app);
+void edit_load(app_t *app, song_t *song);
+void edit_open_song(app_t *app, song_t *song);
+void edit_leave(app_t *app);
 void edit_artist_row(app_t *app, edit_t *edit, int i);
 void edit_summary_read(app_t *app);
 void edit_summary(app_t *app, edit_t *edit);
@@ -509,7 +512,7 @@ int download_rest(download_t const *dl);
 long download_estimate(download_t const *dl, double *size);
 
 // src/scene/pages : pieces of screens usable by several scenes
-void artist_page(app_t *app, artist_t *artist, scroll_t *titles,
+song_t *artist_page(app_t *app, artist_t *artist, scroll_t *titles,
     int *back);
 int like_row(app_t *app, song_t const *song, float const *rect, float x);
 int like_buttons(app_t *app, elo_kind_t kind, int id, float const *pos);

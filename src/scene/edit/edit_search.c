@@ -92,7 +92,7 @@ void edit_confirm(app_t *app)
     if (widget_button(app, (float [4]){130, y, 360, 56},
             "Confirmer la fusion")) {
         song_merge(app, edit->song, edit->target);
-        scene_back(app);
+        edit_leave(app);
         return;
     }
     if (widget_button(app, (float [4]){510, y, 260, 56}, "Annuler"))

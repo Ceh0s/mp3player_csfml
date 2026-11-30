@@ -39,7 +39,7 @@ static void exclude_button(app_t *app, edit_t *edit, float y)
             (char const *[2]){"Exclure", "Confirmer"}))
         return;
     song_exclude(app, edit->song);
-    scene_back(app);
+    edit_leave(app);
 }
 
 static void delete_button(app_t *app, edit_t *edit, float y)
@@ -52,7 +52,7 @@ static void delete_button(app_t *app, edit_t *edit, float y)
     if (!confirm(app, rect, EDIT_ASK_DELETE, labels))
         return;
     song_delete_files(app, edit->song);
-    scene_back(app);
+    edit_leave(app);
 }
 
 void edit_remove_buttons(app_t *app, edit_t *edit, float y)
