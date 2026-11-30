@@ -1,6 +1,7 @@
 *.o
 *.out
 *~
+vgcore*
 MP3player
 bootstrap
 *\#*\#
