@@ -166,7 +166,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        propre à un classement (board_flaws.c), anciennes catégories
                        fusionnées (category_merge.c), ordre d'affichage
                        (category_order.c)
-    suggest/           suggestions de titre (règles indépendantes, sûres seulement),
+    suggest/           suggestions de titre (règles indépendantes, sûres seulement ;
+                       « X feat. Y - Titre » : artiste X, Y en featuring),
                        états cacher/supprimer, application (titre + artistes)
     songs/             chansons, empreintes connues, résolution des alias, édition, fusion,
                        suppression des fichiers (demandée seulement), oubli d'un

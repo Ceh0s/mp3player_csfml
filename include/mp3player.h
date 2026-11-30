@@ -918,6 +918,7 @@ void sug_groups(suggest_ctx_t *ctx);
 void sug_remix(suggest_ctx_t *ctx, int const *group, char const *name,
     int len);
 void sug_bare_feat(suggest_ctx_t *ctx);
+int sug_main_len(char const *name, int len);
 int suggest_state(library_t *lib, int song, suggest_t const *sug);
 int suggest_state_add(library_t *lib, int song, suggest_t const *sug,
     int state);

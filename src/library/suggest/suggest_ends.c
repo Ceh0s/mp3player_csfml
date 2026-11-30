@@ -11,7 +11,8 @@
 #include <strings.h>
 
 /*
-** "X - Title": X becomes the artist (see suggest_apply.c)
+** "X - Title": X becomes the artist (see suggest_apply.c); "X feat. Y -
+** Title": X, Y is credited by sug_bare_feat
 */
 void sug_prefix(suggest_ctx_t *ctx)
 {
@@ -22,7 +23,7 @@ void sug_prefix(suggest_ctx_t *ctx)
 
     if (!dash || len >= NAME_LEN)
         return;
-    snprintf(name, len + 1, "%s", ctx->title);
+    snprintf(name, sug_main_len(ctx->title, len) + 1, "%s", ctx->title);
     if (!sug_song_name(ctx, name, 1))
         return;
     sug = sug_push(ctx, SUG_PREFIX, 0, len + 3);
@@ -36,7 +37,8 @@ void sug_prefix(suggest_ctx_t *ctx)
 ** "X - Y" where neither X nor Y is a known name (a video uploaded by
 ** someone else, "32 Leaves - Waiting"): both ways are proposed, as
 ** guesses (never applied by "Tout appliquer"); not for the songs made
-** by YouTube itself, whose titles are right
+** by YouTube itself, whose titles are right. The artist stops before a
+** featuring ("Jabi feat. Raquel Cabera - Ride Or Die": Jabi)
 */
 void sug_guess(suggest_ctx_t *ctx)
 {
@@ -53,35 +55,42 @@ void sug_guess(suggest_ctx_t *ctx)
         return;
     sug = sug_push(ctx, SUG_ARTIST_FIRST, 0, len + 3);
     if (sug) {
-        snprintf(sug->artist, NAME_LEN, "%.*s", len, ctx->title);
+        snprintf(sug->artist, NAME_LEN, "%.*s",
+            sug_main_len(ctx->title, len), ctx->title);
         sug->role = ROLE_MAIN;
     }
     sug = sug_push(ctx, SUG_TITLE_FIRST, len, strlen(dash));
     if (sug) {
-        snprintf(sug->artist, NAME_LEN, "%s", dash + 3);
+        snprintf(sug->artist, NAME_LEN, "%.*s",
+            sug_main_len(dash + 3, strlen(dash + 3)), dash + 3);
         sug->role = ROLE_MAIN;
     }
 }
 
 /*
-** "Title - X", the last " - " of the title
+** "Title - X", the last " - " of the title ("Title - X feat. Y": X)
 */
 void sug_suffix(suggest_ctx_t *ctx)
 {
     char const *dash = NULL;
     suggest_t *sug = NULL;
     char const *found = strstr(ctx->title, " - ");
+    char name[NAME_LEN];
 
     while (found) {
         dash = found;
         found = strstr(found + 1, " - ");
     }
-    if (!dash || dash == ctx->title || !sug_song_name(ctx, dash + 3, 1))
+    if (!dash || dash == ctx->title)
+        return;
+    snprintf(name, NAME_LEN, "%.*s", sug_main_len(dash + 3, strlen(dash + 3)),
+        dash + 3);
+    if (!sug_song_name(ctx, name, 1))
         return;
     sug = sug_push(ctx, SUG_SUFFIX, dash - ctx->title, strlen(dash));
     if (!sug)
         return;
-    snprintf(sug->artist, NAME_LEN, "%s", dash + 3);
+    snprintf(sug->artist, NAME_LEN, "%s", name);
     sug->role = ROLE_MAIN;
 }
 

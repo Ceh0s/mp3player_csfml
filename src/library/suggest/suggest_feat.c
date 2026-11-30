@@ -4,7 +4,8 @@
 ** File description:
 ** suggestions that credit an artist: "(X Remix)" gives the remixer,
 ** and a featuring written without brackets ("Title feat. X", "Title
-** ft. X") gives the featured artist; the title is left as it is
+** ft X", "Title featuring X") gives the featured artist; the title is left as it is. A name
+** read in "X feat. Y - Title" is cut before the featuring (sug_main_len)
 */
 
 #include "mp3player.h"
@@ -42,10 +43,46 @@ static int name_end(char const *name)
     return len;
 }
 
+/*
+** where a mark of featuring or a bracket starts in the len first bytes
+** of name, -1 if none
+*/
+static int feat_start(char const *name, int len)
+{
+    char const *const marks[] = {" feat. ", " feat ", " ft. ", " ft ",
+        " featuring ", " (", " [", NULL};
+    int mark = 0;
+
+    for (int i = 0; i < len; i++)
+        for (int m = 0; marks[m]; m++) {
+            mark = strlen(marks[m]);
+            if (i + mark <= len && strncasecmp(name + i, marks[m], mark) == 0)
+                return i;
+        }
+    return -1;
+}
+
+/*
+** the main artist of "X feat. Y", "X ft Y" or "X (feat. Y)": the len
+** first bytes of name, cut before the featuring (spaces at the end
+** removed); len if there is none
+*/
+int sug_main_len(char const *name, int len)
+{
+    int cut = feat_start(name, len);
+
+    if (cut <= 0)
+        return len;
+    while (cut > 0 && name[cut - 1] == ' ')
+        cut--;
+    return cut > 0 ? cut : len;
+}
+
 void sug_bare_feat(suggest_ctx_t *ctx)
 {
     char const *title = ctx->title;
     char const *const marks[] = {" feat. ", " ft. ", " Feat. ", " Ft. ",
+        " feat ", " ft ", " Feat ", " Ft ", " featuring ", " Featuring ",
         NULL};
     char const *found = NULL;
     char const *name = NULL;
