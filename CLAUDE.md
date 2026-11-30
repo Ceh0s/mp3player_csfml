@@ -496,6 +496,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - **Statistiques** : colonne et tri « Durée » (durée du titre, somme des durées des
   titres de la vue pour un artiste, `stat_row_t.length`) ; passer en vue artistes trie
   par durée.
+  Vue artistes : nombre de titres de la vue où l'artiste apparaît (`stat_row_t.songs`).
 
 ### Phase 4.28 — Classement des barres de stats (faite)
 - « Classement : nom » au-dessus des barres de la page d'une musique et dans la fenêtre

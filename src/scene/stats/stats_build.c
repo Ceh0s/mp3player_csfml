@@ -50,7 +50,7 @@ static int compact(stat_row_t const *art, int size, stat_row_t *rows)
 
 /*
 ** an artist gets the numbers of every song it is linked to (any role),
-** their durations too
+** their durations too, and counts them (one link per song and artist)
 */
 static int artist_rows(library_t *lib, stat_row_t const *by_id,
     stat_row_t *rows)
@@ -71,6 +71,7 @@ static int artist_rows(library_t *lib, stat_row_t const *by_id,
         art[artist->id].plays += by_id[link->song_id].plays;
         art[artist->id].skips += by_id[link->song_id].skips;
         art[artist->id].length += by_id[link->song_id].length;
+        art[artist->id].songs++;
     }
     nb = compact(art, lib->next_artist + 1, rows);
     free(art);

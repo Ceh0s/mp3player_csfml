@@ -533,13 +533,15 @@ typedef struct listen_s {
 /*
 ** a row of the statistics: a song or an artist (the sum of its songs),
 ** time listened, sessions, skips, and its Elo in the category chosen;
-** length : duration of the song, or of the songs of the artist shown
+** length : duration of the song, or of the songs of the artist shown;
+** songs : number of these songs (artists only)
 */
 typedef struct stat_row_s {
     song_t *song;
     artist_t *artist;
     long ms;
     long length;
+    int songs;
     int plays;
     int skips;
     double elo;
