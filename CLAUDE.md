@@ -501,7 +501,9 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
   Vue artistes : nombre de titres de la vue où l'artiste apparaît (`stat_row_t.songs`).
 - **Page artiste** : clic sur un titre = sa page (chargée dans la scène d'édition,
   `edit_load` ; Retour, Échap, Enregistrer… reviennent à l'artiste par `edit_leave`, avec
-  la copie de travail de la musique d'avant, `edit_t.trail`).
+  la copie de travail de la musique d'avant, `edit_t.trail`). Comme `scene_back`,
+  `edit_leave` ne fait que demander : le retour est fait après l'événement
+  (`edit_leave_now`), le code qui suit l'appel lit encore la page affichée.
 
 ### Phase 4.28 — Classement des barres de stats (faite)
 - « Classement : nom » au-dessus des barres de la page d'une musique et dans la fenêtre

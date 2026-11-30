@@ -131,7 +131,7 @@ static int panel_event(app_t *app, sfEvent *event)
     return 1;
 }
 
-void edit_event(app_t *app, sfEvent *event)
+static void handle_event(app_t *app, sfEvent *event)
 {
     edit_t *edit = app->edit;
 
@@ -164,11 +164,21 @@ void edit_event(app_t *app, sfEvent *event)
 }
 
 /*
+** leaving the page (edit_leave) is done once the event is handled
+*/
+void edit_event(app_t *app, sfEvent *event)
+{
+    handle_event(app, event);
+    edit_leave_now(app);
+}
+
+/*
 ** lists that scroll: the block under the artists, the page "Découverte",
 ** the songs of the artist page
 */
 void edit_update(app_t *app)
 {
+    edit_leave_now(app);
     if (app->edit->stats.open || app->catlist.edit)
         return;
     if (app->edit->mode == EDIT_NOTES)

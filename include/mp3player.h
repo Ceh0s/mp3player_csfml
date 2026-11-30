@@ -306,6 +306,7 @@ void edit_artist(app_t *app);
 void edit_load(app_t *app, song_t *song);
 void edit_open_song(app_t *app, song_t *song);
 void edit_leave(app_t *app);
+void edit_leave_now(app_t *app);
 void edit_artist_row(app_t *app, edit_t *edit, int i);
 void edit_summary_read(app_t *app);
 void edit_summary(app_t *app, edit_t *edit);

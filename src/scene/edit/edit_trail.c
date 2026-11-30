@@ -6,7 +6,7 @@
 ** screen (a scene cannot open itself): the page left is kept in
 ** edit->trail, with the working copy of the song edited then; leaving
 ** the song (Retour, Échap, Enregistrer...) comes back to that artist
-** page, at the same place in its songs
+** page, at the same place in its songs, once the event is handled
 */
 
 #include "mp3player.h"
@@ -67,10 +67,22 @@ static int pop_step(app_t *app)
 }
 
 /*
-** back to the artist page left for this song, else to the screen before
+** only asked, like scene_back: the code after the call still uses the
+** page shown (edit->song), so it changes after the event (edit_leave_now)
 */
 void edit_leave(app_t *app)
 {
+    app->edit->leaving = 1;
+}
+
+/*
+** back to the artist page left for this song, else to the screen before
+*/
+void edit_leave_now(app_t *app)
+{
+    if (!app->edit->leaving)
+        return;
+    app->edit->leaving = 0;
     if (app->edit->trail_len == 0 || !pop_step(app))
         scene_back(app);
 }

@@ -250,6 +250,7 @@ typedef struct notes_edit_s {
 ** exclude : EDIT_ASK_EXCLUDE or EDIT_ASK_DELETE once "Exclure" or
 ** "Supprimer du lecteur" was clicked (a second click confirms), 0 if none
 ** trail : the artist pages left for one of their songs (trail_len of them)
+** leaving : 1 once leaving the page is asked, done after the event
 */
     #define EDIT_ASK_EXCLUDE 1
     #define EDIT_ASK_DELETE 2
@@ -300,6 +301,7 @@ typedef struct edit_s {
     notes_edit_t notes;
     edit_trail_t trail[EDIT_TRAIL];
     int trail_len;
+    int leaving;
 } edit_t;
 
 /*
