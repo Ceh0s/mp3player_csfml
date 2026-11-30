@@ -2,8 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** leaderboard of the statistics screen: rank, song (or artist), time
-** listened, sessions, skips and Elo if asked, scrolled with the mouse
+** leaderboard of the statistics screen: rank, song (or artist), length
+** (of its songs), time listened, sessions, skips and Elo if asked, scrolled with the mouse
 ** wheel; the search only hides rows (the rank stays the real one)
 */
 
@@ -47,6 +47,7 @@ static void header(app_t *app)
     widget_text(app, "#", (float [3]){130, STATS_Y, 22}, &gray);
     widget_text(app, app->stats_opt.artists ? "Artiste" : "Musique",
         (float [3]){252, STATS_Y, 22}, &gray);
+    widget_text(app, "Durée", (float [3]){990, STATS_Y, 22}, &gray);
     widget_text(app, "Temps", (float [3]){1150, STATS_Y, 22}, &gray);
     widget_text(app, "Écoutes", (float [3]){1330, STATS_Y, 22}, &gray);
     widget_text(app, "Skips", (float [3]){1480, STATS_Y, 22}, &gray);
@@ -58,6 +59,8 @@ static void numbers(app_t *app, stat_row_t const *row, float y)
 {
     char text[32];
 
+    format_time(text, sizeof(text), row->length);
+    widget_text(app, text, (float [3]){990, y, 26}, &sfWhite);
     format_time(text, sizeof(text), row->ms);
     widget_text(app, text, (float [3]){1150, y, 26}, &sfWhite);
     snprintf(text, sizeof(text), "%d", row->plays);
@@ -82,7 +85,7 @@ static void draw_line(app_t *app, int i, float y)
     widget_text(app, text, (float [3]){130, y, 26}, &gray);
     widget_image(app, image_get(app, &rank, 1),
         (float [4]){190, y - 8, THUMB, THUMB}, row->artist != NULL);
-    widget_rank(app, &rank, (float [4]){252, y - 8, 870, BOARD_STEP - 4},
+    widget_rank(app, &rank, (float [4]){252, y - 8, 710, BOARD_STEP - 4},
         &sfWhite);
     numbers(app, row, y);
 }

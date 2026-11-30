@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** order of the rows of the statistics screen: time listened, sessions,
-** skips, Elo or name, the biggest (or Z) first unless ascending
+** skips, Elo, name or length, the biggest (or Z) first unless ascending
 */
 
 #include "mp3player.h"
@@ -28,6 +28,8 @@ static int compare(stat_row_t const *a, stat_row_t const *b, int sort)
         return (a->elo > b->elo) - (a->elo < b->elo);
     if (sort == STAT_SORT_NAME)
         return strcasecmp(row_name(a), row_name(b));
+    if (sort == STAT_SORT_LENGTH)
+        return (a->length > b->length) - (a->length < b->length);
     return (a->ms > b->ms) - (a->ms < b->ms);
 }
 

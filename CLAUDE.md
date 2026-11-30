@@ -490,6 +490,12 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - **Bug** : les catégories d'origine (et « Biais de récence ») se renomment.
 - **Fusion** des battles d'une catégorie dans une autre, suppression des catégories
   d'origine (voir « Catégories »).
+- **Bibliothèque** : sur l'onglet d'une playlist, « Classements » ouvre son classement
+  (`app->arena.board`, donc aussi celui de la battle) et « Statistiques » s'ouvre sur
+  elle.
+- **Statistiques** : colonne et tri « Durée » (durée du titre, somme des durées des
+  titres de la vue pour un artiste, `stat_row_t.length`) ; passer en vue artistes trie
+  par durée.
 
 ### Phase 4.28 — Classement des barres de stats (faite)
 - « Classement : nom » au-dessus des barres de la page d'une musique et dans la fenêtre
@@ -772,7 +778,7 @@ playlist (« Synchroniser », titres retirés), écran des doublons (métadonné
 
 ### Phase 5 — Écran de statistiques (commencée en 4.9)
 Fait : leaderboard par temps d'écoute (titres ou artistes = somme de leurs titres, tous
-rôles), Général ou une playlist, écoutes et skips, Elo d'une catégorie à côté (classement
+rôles ; artistes triés d'abord par somme des durées, 4.29), Général ou une playlist, écoutes et skips, Elo d'une catégorie à côté (classement
 Général), tri au choix, recherche. Période « Du / au » : avec une date, seules les
 écoutes de `listens.log` comptent (les seules datées) ; sans date, les compteurs (tout
 l'historique, alias compris). Seules les musiques présentes sont listées.

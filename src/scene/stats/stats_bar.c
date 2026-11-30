@@ -10,6 +10,20 @@
 #include "mp3player.h"
 
 /*
+** the artists are sorted by the length of their songs first, the songs
+** by time listened
+*/
+static void switch_view(stats_opt_t *opt)
+{
+    opt->artists = !opt->artists;
+    if (opt->artists) {
+        opt->sort = STAT_SORT_LENGTH;
+        opt->ascending = 0;
+    } else if (opt->sort == STAT_SORT_LENGTH)
+        opt->sort = STAT_SORT_TIME;
+}
+
+/*
 ** the playlist after (step = 1) or before (-1) the one shown, 0 being
 ** "Général" (every present song)
 */
@@ -65,7 +79,8 @@ static void elo_button(app_t *app, float y)
 static void sort_buttons(app_t *app, float y)
 {
     char const *sorts[NB_STAT_SORTS] = {"Tri : temps d'écoute",
-        "Tri : écoutes", "Tri : skips", "Tri : Elo", "Tri : nom"};
+        "Tri : écoutes", "Tri : skips", "Tri : Elo", "Tri : nom",
+        "Tri : durée"};
     stats_opt_t *opt = &app->stats_opt;
 
     if (widget_button(app, (float [4]){1190, y, 330, 52}, sorts[opt->sort])) {
@@ -91,7 +106,7 @@ void stats_bar(app_t *app)
         &sfWhite);
     if (widget_button(app, (float [4]){130, y, 220, 52}, opt->artists
             ? "Artistes" : "Titres")) {
-        opt->artists = !opt->artists;
+        switch_view(opt);
         app->stats->dirty = 1;
     }
     scope(app, y);

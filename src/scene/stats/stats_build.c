@@ -20,8 +20,11 @@ static void fill_songs(app_t *app, stat_row_t *by_id, song_t **view,
     stats_opt_t const *opt = &app->stats_opt;
     long range[2] = {stat_date(opt->from, 0), stat_date(opt->to, 1)};
 
-    for (int i = 0; i < nb; i++)
+    for (int i = 0; i < nb; i++) {
         by_id[view[i]->id].song = view[i];
+        if (view[i]->duration_ms > 0)
+            by_id[view[i]->id].length = view[i]->duration_ms;
+    }
     if (range[0] > 0 || range[1] > 0) {
         stat_period(app->lib, app->stats, range, by_id);
         return;
@@ -46,7 +49,8 @@ static int compact(stat_row_t const *art, int size, stat_row_t *rows)
 }
 
 /*
-** an artist gets the numbers of every song it is linked to (any role)
+** an artist gets the numbers of every song it is linked to (any role),
+** their durations too
 */
 static int artist_rows(library_t *lib, stat_row_t const *by_id,
     stat_row_t *rows)
@@ -66,6 +70,7 @@ static int artist_rows(library_t *lib, stat_row_t const *by_id,
         art[artist->id].ms += by_id[link->song_id].ms;
         art[artist->id].plays += by_id[link->song_id].plays;
         art[artist->id].skips += by_id[link->song_id].skips;
+        art[artist->id].length += by_id[link->song_id].length;
     }
     nb = compact(art, lib->next_artist + 1, rows);
     free(art);

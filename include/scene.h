@@ -532,12 +532,14 @@ typedef struct listen_s {
 
 /*
 ** a row of the statistics: a song or an artist (the sum of its songs),
-** time listened, sessions, skips, and its Elo in the category chosen
+** time listened, sessions, skips, and its Elo in the category chosen;
+** length : duration of the song, or of the songs of the artist shown
 */
 typedef struct stat_row_s {
     song_t *song;
     artist_t *artist;
     long ms;
+    long length;
     int plays;
     int skips;
     double elo;
@@ -546,8 +548,8 @@ typedef struct stat_row_s {
 /*
 ** choices of the statistics screen, kept during the session
 ** (app->stats_opt): playlist_id : 0 = every present song, artists : 1
-** for the artists, elo : 0 = no Elo column, else category + 1 (TOTAL
-** included), sort : STAT_SORT_..., ascending : 1 for the smallest first,
+** for the artists (sorted by length when chosen), elo : 0 = no Elo
+** column, else category + 1 (TOTAL included), sort : STAT_SORT_..., ascending : 1 for the smallest first,
 ** from / to : dates typed (AAAA-MM-JJ, empty = no limit)
 ** scroll : first row shown again when coming back from a page
 */
@@ -556,7 +558,8 @@ typedef struct stat_row_s {
     #define STAT_SORT_SKIPS 2
     #define STAT_SORT_ELO 3
     #define STAT_SORT_NAME 4
-    #define NB_STAT_SORTS 5
+    #define STAT_SORT_LENGTH 5
+    #define NB_STAT_SORTS 6
     #define STAT_DATE_LEN 11
 
 typedef struct stats_opt_s {

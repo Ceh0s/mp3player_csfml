@@ -86,8 +86,19 @@ static void click(app_t *app)
 }
 
 /*
+** on the tab of a playlist, its ranking (also the one of the battles)
+*/
+static void open_board(app_t *app)
+{
+    int id = app->libscene->playlist_id;
+
+    if (id != 0 && board_by_id(app->lib, -id))
+        app->arena.board = -id;
+}
+
+/*
 ** shortcuts (icons) to the download, statistics, battle and rankings
-** screens; a playlist linked to an address can be downloaded again (its
+** screens (those two on the playlist of the tab); a playlist linked to an address can be downloaded again (its
 ** address is shown over the icon)
 */
 static void shortcuts(app_t *app)
@@ -103,14 +114,18 @@ static void shortcuts(app_t *app)
             "Télécharger"))
         scene_open(app, DOWNLOAD);
     if (widget_icon_tip(app, (float [4]){1673, 20, 56, 56}, ICON_CHART,
-            "Statistiques"))
+            "Statistiques")) {
+        app->stats_opt.playlist_id = app->libscene->playlist_id;
         scene_open(app, STATS);
+    }
     if (widget_icon_tip(app, (float [4]){1741, 20, 56, 56}, ICON_SWORDS,
             "Battle"))
         scene_open(app, BATTLE);
     if (widget_icon_tip(app, (float [4]){1809, 20, 56, 56}, ICON_TROPHY,
-            "Classements"))
+            "Classements")) {
+        open_board(app);
         scene_open(app, RANKING);
+    }
 }
 
 /*
