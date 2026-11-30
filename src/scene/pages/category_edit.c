@@ -3,8 +3,8 @@
 ** mp3player
 ** File description:
 ** window of a category, over the screen (opened by a right click in the
-** list of the categories or on the stats of a page): its description and
-** what it measures; for a category of the author, its name too, and
+** list of the categories or on the stats of a page): its name, its
+** description and what it measures; for a category of the author,
 ** "Supprimer" (two clicks); also the window of a new category
 */
 
@@ -39,18 +39,18 @@ void catdesc_open(app_t *app, int stat)
 }
 
 /*
-** 1 if the name can be typed: a new category or one of the author
+** 1 if the category shown can be removed: one of the author
 */
-static int named(app_t *app)
+static int removable(app_t *app)
 {
     int edit = app->catlist.edit;
 
-    return edit == CAT_NEW || app->lib->cats[edit - 1].custom;
+    return edit != CAT_NEW && app->lib->cats[edit - 1].custom;
 }
 
 /*
-** the new category, or the name of one of the author; returns its index,
-** -1 if the name is refused
+** the new category, or the new name of a stat; returns its index, -1 if
+** the name is refused
 */
 static int save_name(app_t *app)
 {
@@ -59,8 +59,7 @@ static int save_name(app_t *app)
 
     if (list->edit == CAT_NEW)
         return category_add(app->lib, list->name, "", 0);
-    if (app->lib->cats[stat].custom
-        && category_rename(app->lib, stat, list->name) != 0)
+    if (category_rename(app->lib, stat, list->name) != 0)
         return -1;
     return stat;
 }
@@ -82,6 +81,7 @@ int catdesc_save(app_t *app)
     board_flaw_set(app->lib, app->arena.board, stat, list->board_flaw);
     db_save_categories(app->lib);
     db_save_board_flaws(app->lib);
+    db_save_manual(app->lib);
     list->edit = 0;
     return 2;
 }
@@ -152,21 +152,16 @@ static float board_row(app_t *app)
 }
 
 /*
-** the name (a field for a category of the author), then the description;
-** a click on a field gives it the keys
+** the name, then the description; a click on a field gives it the keys
 */
 static void fields(app_t *app)
 {
     catlist_t *list = &app->catlist;
 
-    if (!named(app)) {
-        widget_text(app, list->name, (float [3]){590, 320, 32}, &sfWhite);
-    } else {
-        widget_text(app, "Nom", (float [3]){590, 318, 20}, &gray);
-        if (widget_field(app, (float [4]){700, 312, 630, 52}, list->name,
-                list->field))
-            list->field = 1;
-    }
+    widget_text(app, "Nom", (float [3]){590, 318, 20}, &gray);
+    if (widget_field(app, (float [4]){700, 312, 630, 52}, list->name,
+            list->field))
+        list->field = 1;
     widget_text(app, "Description", (float [3]){590, 394, 20}, &gray);
     if (widget_field(app, (float [4]){700, 388, 630, 52}, list->text,
             !list->field))
@@ -191,8 +186,7 @@ static int buttons(app_t *app)
             ICON_SAVE,
             "Enregistrer"))
         return catdesc_save(app);
-    if (list->edit != CAT_NEW && named(app)
-        && widget_icon_button(app, trash, ICON_TRASH, list->confirm
+    if (removable(app) && widget_icon_button(app, trash, ICON_TRASH, list->confirm
             ? "Confirmer la suppression" : "Supprimer"))
         return remove_category(app);
     return 0;

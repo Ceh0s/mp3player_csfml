@@ -353,8 +353,10 @@ Principes en place :
 - **Catégories** : le tableau `const` de `elo_categories.c` donne les `NB_BUILTIN` catégories
   d'origine et leurs valeurs par défaut, copiées dans `lib->cats` (nom compris) ; les
   catégories créées par l'auteur suivent (`custom`, `lib->nb_cats` en tout, au plus
-  `MAX_CATEGORIES`) : seules elles se renomment (colonne catégorie de `battles.log` et
-  `battles_undone.log` réécrite, `db_category_rename.c`) ou se suppriment (deux clics ; les
+  `MAX_CATEGORIES`). Toute stat se renomme (colonne catégorie de `battles.log` et
+  `battles_undone.log` réécrite, `db_category_rename.c` ; une catégorie d'origine est
+  retrouvée par son nom d'origine, `cat_opt_t.def`, `stat_find_default`) ; seules celles
+  de l'auteur se suppriment (deux clics ; les
   suivantes reculent d'un cran, Elo rejoués, ses battles restent dans le log et sont
   ignorées : la recréer au même nom les retrouve). Noms toujours lus par
   `category_name(lib, cat)` / `stat_name(lib, stat)`. `lib->cats` (`categories.tsv`) garde
@@ -422,7 +424,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `not_duplicates.tsv` | paires marquées « Pas un doublon » (ids bruts) |
 | `tie_orders.tsv` | ordre de départage des ex æquo par classement et type (ids bruts, position) |
 | `likes.tsv` | avis : type, id brut, like/dislike (titres seulement pour l'instant) |
-| `categories.tsv` | choix de l'auteur sur chaque stat (par nom, dans l'ordre d'affichage) : compté dans TOTAL, barre affichée, `quality` / `flaw`, description, `builtin` / `custom` (créée par l'auteur, dans l'ordre du fichier ; colonne absente des anciens fichiers) ; absente = valeurs par défaut, barres affichées = celles du total |
+| `categories.tsv` | choix de l'auteur sur chaque stat (par nom, dans l'ordre d'affichage) : compté dans TOTAL, barre affichée, `quality` / `flaw`, description, `builtin` / `custom` (créée par l'auteur, dans l'ordre du fichier), nom d'origine d'une catégorie du tableau (`-` pour une de l'auteur) ; ces deux colonnes sont absentes des anciens fichiers ; absente = valeurs par défaut, barres affichées = celles du total |
 | `board_flaws.tsv` | qualité / défaut d'une catégorie propre à un classement : id du classement, catégorie (par nom), `flaw` / `quality` ; seuls les classements qui diffèrent de la catégorie, ceux supprimés retirés à l'écriture |
 | `manual_stats.tsv` | stats réglées à la main (« Biais de récence ») : id brut, nom de la stat, valeur de 0 à 100 |
 | `song_notes.tsv` | où et quand une musique a été trouvée (id brut, deux textes libres) |

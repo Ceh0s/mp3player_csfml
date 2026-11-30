@@ -104,7 +104,7 @@
     #define BATTLES_COLUMNS BATTLES_COLS_1 "\twinner_before\tloser_before"
     #define PLAYLISTS_COLUMNS "id\tname\tauto"
     #define LIKES_COLUMNS "kind\tid\tvalue"
-    #define CATEGORIES_COLUMNS "name\ttotal\tshown\tmeasure\tdescription\torigin"
+    #define CATEGORIES_COLUMNS "name\ttotal\tshown\tmeasure\tdescription\torigin\tdefault"
     #define MANUAL_COLUMNS "song_id\tstat\tvalue"
     #define BOARD_FLAWS_COLUMNS "board\tcategory\tmeasure"
     #define EXCLUDED_COLUMNS "video_id\ttimestamp\ttitle\tarchived"
@@ -929,6 +929,7 @@ int suggest_apply_song(library_t *lib, song_t *song);
 int stat_exists(library_t const *lib, int stat);
 int category_find(library_t const *lib, char const *name);
 int stat_find(library_t const *lib, char const *name);
+int stat_find_default(library_t const *lib, char const *name);
 char const *category_name(library_t const *lib, int category);
 char const *stat_name(library_t const *lib, int stat);
 int category_rated(library_t const *lib, int category);

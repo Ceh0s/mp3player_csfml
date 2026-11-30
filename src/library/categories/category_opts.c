@@ -22,9 +22,11 @@ void category_opts_default(library_t *lib)
     for (int i = 0; i < MAX_CATEGORIES; i++)
         lib->cat_order[i] = i;
     for (int i = 0; i < NB_STATS; i++) {
+        lib->cats[i].def = -1;
         def = category_def(i);
         if (!def)
             continue;
+        lib->cats[i].def = i;
         snprintf(lib->cats[i].name, CAT_NAME_LEN, "%s", def->name);
         lib->cats[i].total = i < NB_BUILTIN && def->total;
         lib->cats[i].shown = def->total;

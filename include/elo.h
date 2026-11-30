@@ -44,12 +44,15 @@ typedef struct category_def_s {
 
 /*
 ** the same, as the author set them; shown : its bar is drawn on the pages
-** of the songs and artists; custom : created by the author (he can rename
-** or remove it)
+** of the songs and artists; custom : created by the author; def : index
+** of its default values (category_def), -1 for one of the author: a
+** category of the table keeps it once renamed (categories.tsv finds it
+** by its name of origin)
 */
 typedef struct cat_opt_s {
     char name[CAT_NAME_LEN];
     int custom;
+    int def;
     int total;
     int shown;
     int flaw;

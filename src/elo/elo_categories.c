@@ -82,6 +82,22 @@ int stat_find(library_t const *lib, char const *name)
 }
 
 /*
+** the stat of the table whose name of origin is name (renamed since or
+** not), -1 if none
+*/
+int stat_find_default(library_t const *lib, char const *name)
+{
+    category_def_t const *def = NULL;
+
+    for (int i = 0; i < NB_STATS; i++) {
+        def = stat_exists(lib, i) ? category_def(lib->cats[i].def) : NULL;
+        if (def && strcmp(def->name, name) == 0)
+            return i;
+    }
+    return -1;
+}
+
+/*
 ** TOTAL is virtual: the sum of the categories counted in it, never stored
 ** (its index is the one of the first stat set by hand: see stat_name)
 */

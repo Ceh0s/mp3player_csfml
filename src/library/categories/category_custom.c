@@ -3,8 +3,8 @@
 ** mp3player
 ** File description:
 ** categories created by the author: added after the others (counted in
-** TOTAL, bar shown), renamed (battles.log follows, db_category_rename)
-** or removed (the following ones move back; its battles stay in
+** TOTAL, bar shown), renamed (like every stat: battles.log follows,
+** db_category_rename) or removed (the following ones move back; its battles stay in
 ** battles.log, ignored like those of a category taken out of the table)
 */
 
@@ -38,6 +38,7 @@ int category_add(library_t *lib, char const *name, char const *desc,
     memset(opt, 0, sizeof(cat_opt_t));
     snprintf(opt->name, CAT_NAME_LEN, "%s", name);
     opt->custom = 1;
+    opt->def = -1;
     opt->total = 1;
     opt->shown = 1;
     opt->flaw = flaw;
@@ -48,13 +49,14 @@ int category_add(library_t *lib, char const *name, char const *desc,
 }
 
 /*
-** returns 0 if renamed (the battles follow it), 84 if refused
+** any stat (those of the table and those set by hand too); returns 0 if
+** renamed (the battles follow it), 84 if refused
 */
 int category_rename(library_t *lib, int cat, char const *name)
 {
     char old[CAT_NAME_LEN];
 
-    if (cat < 0 || cat >= lib->nb_cats || !lib->cats[cat].custom)
+    if (!stat_exists(lib, cat))
         return 84;
     if (strcmp(lib->cats[cat].name, name) == 0)
         return 0;
@@ -62,7 +64,8 @@ int category_rename(library_t *lib, int cat, char const *name)
         return 84;
     snprintf(old, sizeof(old), "%s", lib->cats[cat].name);
     snprintf(lib->cats[cat].name, CAT_NAME_LEN, "%s", name);
-    db_category_rename(old, name);
+    if (cat < lib->nb_cats)
+        db_category_rename(old, name);
     return 0;
 }
 

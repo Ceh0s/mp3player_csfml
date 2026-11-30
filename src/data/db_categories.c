@@ -4,7 +4,8 @@
 ** File description:
 ** reads and writes categories.tsv (in the order shown; name, counted in TOTAL, bar shown,
 ** quality / flaw, description, builtin / custom: created by the author,
-** column absent from the old files) and manual_stats.tsv (raw id of the
+** name of origin of a category of the table, "-" for one of the author;
+** the last two columns are absent from the old files) and manual_stats.tsv (raw id of the
 ** song, name of the stat, value from 0 to 100)
 */
 
@@ -32,16 +33,34 @@ static int old_default(char const *name, char const *desc)
 }
 
 /*
+** a category of the table is found by its name of origin, then takes the
+** name given by the author; else (old file, or name of origin changed in
+** the table) by its name
+*/
+static int find_stat(library_t *lib, char **fields, int nb)
+{
+    int stat = -1;
+
+    if (nb == 7 && strcmp(fields[5], "builtin") == 0)
+        stat = stat_find_default(lib, fields[6]);
+    if (stat < 0)
+        return stat_find(lib, fields[0]);
+    if (category_name_free(lib, fields[0], stat))
+        snprintf(lib->cats[stat].name, CAT_NAME_LEN, "%s", fields[0]);
+    return stat;
+}
+
+/*
 ** a category of the author is created in the order of the file
 */
 void db_parse_category(library_t *lib, char **fields, int nb)
 {
     int stat = 0;
 
-    if (nb != 5 && nb != 6)
+    if (nb < 5 || nb > 7)
         return;
-    stat = stat_find(lib, fields[0]);
-    if (stat < 0 && nb == 6 && strcmp(fields[5], "custom") == 0)
+    stat = find_stat(lib, fields, nb);
+    if (stat < 0 && nb >= 6 && strcmp(fields[5], "custom") == 0)
         stat = category_add(lib, fields[0], "", 0);
     if (stat < 0) {
         stat = category_merged(lib, fields, nb);
@@ -62,6 +81,7 @@ int db_save_categories(library_t *lib)
 {
     FILE *file = tsv_create(CATEGORIES_DB, CATEGORIES_COLUMNS);
     cat_opt_t const *opt = NULL;
+    category_def_t const *def = NULL;
 
     if (!file)
         return 84;
@@ -69,9 +89,10 @@ int db_save_categories(library_t *lib)
         if (stat_at(lib, i) < 0)
             continue;
         opt = &lib->cats[stat_at(lib, i)];
-        fprintf(file, "%s\t%d\t%d\t%s\t%s\t%s\n", opt->name, opt->total,
+        def = category_def(opt->def);
+        fprintf(file, "%s\t%d\t%d\t%s\t%s\t%s\t%s\n", opt->name, opt->total,
             opt->shown, opt->flaw ? "flaw" : "quality", opt->desc,
-            opt->custom ? "custom" : "builtin");
+            opt->custom ? "custom" : "builtin", def ? def->name : "-");
     }
     return tsv_commit(file, CATEGORIES_DB);
 }
