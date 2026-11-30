@@ -348,6 +348,7 @@ void ranking_draw(app_t *app);
 void ranking_layout(app_t *app);
 void ranking_destroy(app_t *app);
 void ranking_build(app_t *app);
+int ranking_mean(app_t const *app);
 void ranking_view(app_t *app);
 void ranking_tiers(app_t *app);
 int ranking_tier(int rank, int nb);
@@ -532,7 +533,7 @@ void stat_panel_right(app_t *app, statpanel_t *panel);
 int catdesc_view(app_t *app);
 void catfuse_open(app_t *app);
 int catfuse_view(app_t *app);
-int board_bar(app_t *app, arena_t *arena);
+int board_bar(app_t *app, arena_t *arena, int *mean);
 int board_picker(app_t *app, float x, float y, float const *size);
 int image_box(app_t *app, rank_t const *rank, image_input_t *input,
     float const *pos);
@@ -963,6 +964,7 @@ void elo_score(library_t *lib, arena_t const *arena, rank_t *out);
 int elo_pick_pair(library_t *lib, arena_t const *arena, pool_t *pool,
     rank_t *pair);
 int pool_build(library_t *lib, arena_t const *arena, pool_t *pool);
+int elo_mean_pool(library_t *lib, arena_t const *arena, pool_t *pool);
 
 // src/data : save files
 int tsv_read(char const *path, tsv_fn_t fn, library_t *lib);

@@ -128,6 +128,7 @@ src/ui/                tables d'éléments (atlas), collisions, formes, widgets,
                        widgets image / infobulle (widget_help : seulement si l'aide au
                        survol est activée), cache des textures d'images
 src/elo/               catégories (valeurs par défaut), calcul Elo, score (TOTAL),
+                       artistes par moyenne de leurs titres (elo_mean.c),
                        rang en pourcentage (elo_percent.c), pool d'une arène, paires,
                        reset (ligne « reset » dans battles.log), historique d'une
                        arène (elo_history.c : battles.log rejoué pour ce type et ce
@@ -469,7 +470,11 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - **Classements** : chacun a ses propres Elo. Le « Général » (id 0) contient toutes les
   musiques présentes, n'est ni enregistré ni modifiable. Une musique est dans un classement
   si une règle l'inclut et aucune ne l'exclut (règle artiste = tous rôles). Les artistes
-  d'un classement sont ceux liés à ses musiques.
+  d'un classement sont ceux liés à ses musiques. Vue « Moy. des titres » (écran
+  Classements seulement, `app->ranking_mean`, `ranking_mean()`) : chaque artiste prend la
+  moyenne des scores de ses titres votés dans le classement et la catégorie de l'arène
+  (tous rôles, un titre compté une fois ; battles et victoires = leurs sommes ; aucun titre
+  voté = 1500, « Non classé ») ; ni historique ni reset dans cette vue.
 - **Playlists** : ids bruts résolus à l'usage ; « Tous les titres » = musiques présentes.
   Le lecteur joue dans la file de la playlist choisie (`player_queue`), dans l'ordre affiché
   (ou au hasard, le titre en cours en tête, ordre gardé quand la file est reconstruite ;
@@ -490,6 +495,10 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.30 — Artistes classés par leurs titres
+- Troisième bouton « Moy. des titres » à côté de « Musiques » / « Artistes » dans les
+  Classements (voir « Classements » dans Données, `elo_mean.c`).
 
 ### Phase 4.29 — `Features_and_bugs.md` du 2026-11-30
 - **Bug** : les catégories d'origine (et « Biais de récence ») se renomment.

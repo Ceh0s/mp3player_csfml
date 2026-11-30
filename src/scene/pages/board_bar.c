@@ -29,16 +29,36 @@ static int next_board(library_t *lib, board_t const *cur)
     return lib->boards->id;
 }
 
-static void kind_buttons(app_t *app, arena_t *arena)
+/*
+** mean : NULL on the battle screen, else the choice of the rankings
+** screen to show the artists by the mean of their songs (elo_mean.c),
+** third button (NB_KINDS stands for it)
+*/
+static void kind_buttons(app_t *app, arena_t *arena, int *mean)
 {
     int songs = arena->kind == KIND_SONG;
+    int avg = mean && *mean && !songs;
+    float mean_rect[4] = {1150, BOARD_BAR_Y, 260, 56};
+    int chosen = -1;
 
     if (widget_button(app, (float [4]){650, BOARD_BAR_Y, 230, 56},
             songs ? "> Musiques <" : "Musiques"))
-        arena->kind = KIND_SONG;
+        chosen = KIND_SONG;
     if (widget_button(app, (float [4]){900, BOARD_BAR_Y, 230, 56},
-            songs ? "Artistes" : "> Artistes <"))
-        arena->kind = KIND_ARTIST;
+            songs || avg ? "Artistes" : "> Artistes <"))
+        chosen = KIND_ARTIST;
+    if (mean) {
+        widget_help(app, mean_rect, "Artistes : moyenne de leurs titres "
+            "votés");
+        if (widget_button(app, mean_rect, avg ? "> Moy. des titres <"
+                : "Moy. des titres"))
+            chosen = NB_KINDS;
+    }
+    if (chosen < 0)
+        return;
+    arena->kind = chosen == KIND_SONG ? KIND_SONG : KIND_ARTIST;
+    if (mean)
+        *mean = chosen == NB_KINDS;
 }
 
 /*
@@ -64,12 +84,13 @@ int board_picker(app_t *app, float x, float y, float const *size)
 
 /*
 ** "<  name  >" browses the rankings; returns 1 if the ranking or the
-** kind changed
+** kind changed (or mean, see kind_buttons)
 */
-int board_bar(app_t *app, arena_t *arena)
+int board_bar(app_t *app, arena_t *arena, int *mean)
 {
     board_t *board = board_by_id(app->lib, arena->board);
     arena_t old = *arena;
+    int old_mean = mean ? *mean : 0;
 
     if (widget_button(app, (float [4]){130, BOARD_BAR_Y, 60, 56}, "<"))
         arena->board = previous_board(app->lib, board);
@@ -77,9 +98,10 @@ int board_bar(app_t *app, arena_t *arena)
         (float [3]){215, BOARD_BAR_Y + 6, 32}, &sfWhite);
     if (widget_button(app, (float [4]){560, BOARD_BAR_Y, 60, 56}, ">"))
         arena->board = next_board(app->lib, board);
-    kind_buttons(app, arena);
+    kind_buttons(app, arena, mean);
     if (widget_button(app, (float [4]){1430, BOARD_BAR_Y, 350, 56},
             "Gérer les classements"))
         scene_open(app, BOARDS);
-    return arena->board != old.board || arena->kind != old.kind;
+    return arena->board != old.board || arena->kind != old.kind
+        || (mean && *mean != old_mean);
 }

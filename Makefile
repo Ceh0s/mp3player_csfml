@@ -136,6 +136,7 @@ SRC_UI	=	src/ui/image_cache.c\
 SRC_ELO	=	src/elo/elo_categories.c\
 		src/elo/elo_pair.c\
 		src/elo/elo_percent.c\
+		src/elo/elo_mean.c\
 		src/elo/elo_pool.c\
 		src/elo/elo_rating.c\
 		src/elo/elo_reset.c\

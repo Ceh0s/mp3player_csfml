@@ -58,7 +58,8 @@ static void battle_key(app_t *app, sfKeyCode code)
 */
 /*
 ** the rankings screen on its "Historique" tab; the same pair is shown
-** again when coming back (battle_restore)
+** again when coming back (battle_restore), with the battles of the
+** artists, not their mean
 */
 void battle_open_history(app_t *app)
 {
@@ -71,6 +72,7 @@ void battle_open_history(app_t *app)
         app->battle_keep[1] = battle->pair[1].song->id;
     }
     app->ranking_keep = keep;
+    app->ranking_mean = 0;
     scene_open(app, RANKING);
 }
 

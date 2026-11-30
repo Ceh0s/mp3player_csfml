@@ -162,7 +162,7 @@ void battle_view(app_t *app)
         return;
     }
     widget_text(app, "Battle", (float [3]){130, 115, 40}, &sfWhite);
-    if (board_bar(app, &app->arena))
+    if (board_bar(app, &app->arena, NULL))
         battle_reload(app);
     if (category_bar(app, &app->arena.category, 1))
         battle_next(app);

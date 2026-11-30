@@ -36,8 +36,9 @@ static void tabs(app_t *app)
         "Leaderboard");
     tab_button(app, (float [4]){1365, CAT_BAR_Y, 205, 56}, TAB_TIES,
         "Départage");
-    tab_button(app, (float [4]){1585, CAT_BAR_Y, 195, 56}, TAB_HISTORY,
-        "Historique");
+    if (!ranking_mean(app))
+        tab_button(app, (float [4]){1585, CAT_BAR_Y, 195, 56}, TAB_HISTORY,
+            "Historique");
     widget_tip(app, names, app->show_images ? "Voir les noms"
         : "Voir les images");
     if (widget_icon(app, names, ICON_IMAGE, app->show_images ? ICON_FILLED
@@ -81,7 +82,8 @@ static void bottom(app_t *app, ranking_t *ranking)
 
     if (widget_back(app))
         scene_back(app);
-    if (widget_icon_button(app, reset, ICON_UNDO, "Réinitialiser"))
+    if (!ranking_mean(app)
+        && widget_icon_button(app, reset, ICON_UNDO, "Réinitialiser"))
         ranking->reset = 1;
 }
 
@@ -104,7 +106,7 @@ void ranking_view(app_t *app)
     }
     widget_text(app, "Classements", (float [3]){130, 115, 40}, &sfWhite);
     ranking_search(app);
-    if (board_bar(app, &app->arena))
+    if (board_bar(app, &app->arena, &app->ranking_mean))
         ranking_build(app);
     if (category_bar(app, &app->arena.category, 0))
         ranking_build(app);

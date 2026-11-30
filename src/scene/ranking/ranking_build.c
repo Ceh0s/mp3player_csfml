@@ -72,7 +72,10 @@ static void fill(ranking_t *ranking, ranked_t *items, int nb)
     ranking_assign_tiers(ranking);
 }
 
-static void score_pool(app_t *app, pool_t const *pool)
+/*
+** scored : 1 if the pool already holds the scores (elo_mean.c)
+*/
+static void score_pool(app_t *app, pool_t const *pool, int scored)
 {
     ranked_t *items = malloc(sizeof(ranked_t) * (pool->nb + 1));
 
@@ -80,11 +83,28 @@ static void score_pool(app_t *app, pool_t const *pool)
         return;
     for (int i = 0; i < pool->nb; i++) {
         items[i].rank = pool->items[i];
-        elo_score(app->lib, &app->arena, &items[i].rank);
+        if (!scored)
+            elo_score(app->lib, &app->arena, &items[i].rank);
     }
     ranking_tie_keys(app, items, pool->nb);
     fill(app->ranking, items, pool->nb);
     free(items);
+}
+
+/*
+** 1 if the artists are shown by the mean of their songs: no battle of
+** their own, so neither history nor reset
+*/
+int ranking_mean(app_t const *app)
+{
+    return app->ranking_mean && app->arena.kind == KIND_ARTIST;
+}
+
+static int build_pool(app_t *app, pool_t *pool)
+{
+    if (ranking_mean(app))
+        return elo_mean_pool(app->lib, &app->arena, pool);
+    return pool_build(app->lib, &app->arena, pool);
 }
 
 void ranking_build(app_t *app)
@@ -96,8 +116,10 @@ void ranking_build(app_t *app)
     app->ranking->undo_ask = 0;
     if (!board_by_id(app->lib, app->arena.board))
         app->arena.board = BOARD_GENERAL;
-    if (pool_build(app->lib, &app->arena, &pool) == 84)
+    if (ranking_mean(app) && app->ranking->tab == TAB_HISTORY)
+        app->ranking->tab = TAB_BOARD;
+    if (build_pool(app, &pool) == 84)
         return;
-    score_pool(app, &pool);
+    score_pool(app, &pool, ranking_mean(app));
     free(pool.items);
 }
