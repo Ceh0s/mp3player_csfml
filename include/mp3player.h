@@ -1068,6 +1068,16 @@ size_t utf8_next(char const *str, size_t pos);
 int utf8_count(char const *str, size_t bytes);
 caret_t *caret_of(app_t *app, char *buf);
 int caret_insert(app_t *app, char *buf, size_t size, sfUint32 code);
+long caret_now_ms(void);
+void caret_selection(caret_t const *caret, size_t *from, size_t *to);
+int caret_erase_selection(app_t *app, char *buf);
+size_t caret_word(char const *buf, size_t pos, int step);
+float field_part_x(app_t *app, char const *value, size_t first, int index);
+void field_select_click(app_t *app, float const *rect, char *value,
+    int focused);
+void field_select_drag(app_t *app, float const *rect, char *value);
+void field_select_draw(app_t *app, float const *rect, char const *value,
+    size_t first);
 int caret_erase(app_t *app, char *buf, int forward);
 int caret_key(app_t *app, sfEvent const *event);
 char **stwa_delimiter(char const *str, char const *delim, int didx,

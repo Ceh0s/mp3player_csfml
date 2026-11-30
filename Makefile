@@ -127,6 +127,7 @@ SRC_UI	=	src/ui/image_cache.c\
 		src/ui/widget_shapes.c\
 		src/ui/widgets.c\
 		src/ui/widget_field.c\
+		src/ui/field_select.c\
 		src/ui/widget_icon.c\
 		src/ui/widget_song.c\
 		src/ui/text_fit.c\

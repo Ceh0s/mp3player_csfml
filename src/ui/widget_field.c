@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** text field: a click puts the cursor on the character under the
-** mouse, the field with the focus draws its cursor and scrolls so that
+** mouse (a drag or a double click selects: field_select.c), the field
+** with the focus draws its selection and its cursor and scrolls so that
 ** it stays visible (a long text goes past the box otherwise)
 */
 
@@ -43,7 +44,7 @@ static void copy_part(char *part, char const *src)
 ** the text from the byte first goes in the shared sfText; returns the
 ** x of the character index (counted from first)
 */
-static float set_part(app_t *app, char const *value, size_t first,
+float field_part_x(app_t *app, char const *value, size_t first,
     int index)
 {
     char part[FIELD_SHOWN + 1];
@@ -64,40 +65,13 @@ static size_t scroll(app_t *app, float const *rect, caret_t *caret)
     float x = 0;
 
     while (caret->first < caret->pos) {
-        x = set_part(app, caret->buf, caret->first, index);
+        x = field_part_x(app, caret->buf, caret->first, index);
         if (caret->pos - caret->first <= FIELD_SHOWN && x <= right)
             break;
         caret->first = utf8_next(caret->buf, caret->first);
         index--;
     }
     return caret->first;
-}
-
-/*
-** the cursor goes on the character nearest the mouse (the middle of
-** each character is compared to it)
-*/
-static void click(app_t *app, float const *rect, char *value, int focused)
-{
-    caret_t *caret = caret_of(app, value);
-    sfText *text = app->wg->text;
-    size_t pos = 0;
-    float middle = 0;
-
-    if (!focused)
-        caret->first = 0;
-    pos = caret->first;
-    widget_place(app, rect);
-    set_part(app, value, caret->first, 0);
-    for (int i = 0; value[pos] != '\0' && pos - caret->first < FIELD_SHOWN;
-        i++) {
-        middle = (text_char_x(app, text, i)
-            + text_char_x(app, text, i + 1)) / 2;
-        if (middle >= app->mouse.x)
-            break;
-        pos = utf8_next(value, pos);
-    }
-    caret->pos = pos;
 }
 
 /*
@@ -144,7 +118,7 @@ static size_t focused_part(app_t *app, float const *rect, char *value,
     int index = utf8_count(value + first, caret->pos - first);
 
     caret->shown = 1;
-    *x = set_part(app, value, first, index);
+    *x = field_part_x(app, value, first, index);
     return first;
 }
 
@@ -158,15 +132,18 @@ int widget_field(app_t *app, float const *rect, char *value, int focused)
     float x = 0;
 
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, rect)) {
-        click(app, rect, value, focused);
+        field_select_click(app, rect, value, focused);
         app->wg->mode = WG_IDLE;
         return 1;
     }
     if (app->wg->mode != WG_DRAW)
         return 0;
     widget_box(app, rect, focused);
-    if (focused)
+    if (focused) {
+        field_select_drag(app, rect, value);
         first = focused_part(app, rect, value, &x);
+        field_select_draw(app, rect, value, first);
+    }
     draw_clipped(app, value + first, rect);
     if (focused)
         draw_caret(app, rect, x);

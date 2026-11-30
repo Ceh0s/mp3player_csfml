@@ -116,6 +116,9 @@ static void poll_events(app_t *app)
     while (sfRenderWindow_pollEvent(app->window, &event)) {
         if (key_repeated(app, &event))
             continue;
+        if (event.type == sfEvtMouseButtonPressed
+            && event.mouseButton.button == sfMouseLeft)
+            app->wg->press = app->mouse;
         arrow_scroll(&event);
         if ((typing(app) && caret_key(app, &event))
             || search_event(app, &event))

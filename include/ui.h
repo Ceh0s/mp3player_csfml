@@ -116,13 +116,20 @@ typedef enum wg_mode_e {
 ** cursor of the field receiving the keys (one at a time): buf : its
 ** text, pos : byte where the next character goes, first : first byte
 ** shown (a long text scrolls), shown : 1 if the field was drawn with
-** the focus at the last frame (the arrows move the cursor only then)
+** the focus at the last frame (the arrows move the cursor only then);
+** anchor : other end of the selection (none if equal to pos), drag : 1
+** while the mouse selects, click_ms / click_pos : last click (a second
+** one soon after at the same place selects the word)
 */
 typedef struct caret_s {
     char *buf;
     size_t pos;
     size_t first;
     int shown;
+    size_t anchor;
+    int drag;
+    long click_ms;
+    size_t click_pos;
 } caret_t;
 
 /*
@@ -132,6 +139,7 @@ typedef struct caret_s {
 ** : while it is used, and the part ({x, y, w, h}): the mouse out of it is
 ** over nothing
 ** caret : cursor of the field being typed in (text_caret.c)
+** press : where the left button was last pressed (field_select.c)
 ** icon : sprite of the atlas drawing the icons (widget_icon.c)
 */
 typedef struct widgets_s {
@@ -146,6 +154,7 @@ typedef struct widgets_s {
     char tip[TIP_LEN];
     wg_mode_t mode;
     caret_t caret;
+    sfVector2f press;
 } widgets_t;
 
 /*

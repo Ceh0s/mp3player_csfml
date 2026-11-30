@@ -119,7 +119,8 @@ src/ui/                tables d'éléments (atlas), collisions, formes, widgets,
                        l'atlas (widget_icon.c : contour, disque plein = état actif,
                        estompé = inactif), ligne de titre (widget_song.c : titre en
                        gros, artistes dessous), « … » (text_fit.c), champ de
-                       saisie (widget_field.c : curseur cliquable, texte qui défile),
+                       saisie (widget_field.c : curseur cliquable, texte qui défile ;
+                       field_select.c : sélection en glissant, double-clic = mot),
                        polices de secours (text_fallback.c : un caractère absent de
                        font.ttf prend Noto Sans JP puis FreeSerif, caractère par
                        caractère ; tout texte passe par text_draw / text_width /
@@ -189,7 +190,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
-                       Suppr ; avec Ctrl+V)
+                       Suppr, Maj = sélection, Ctrl = mot par mot ; text_input.c :
+                       Ctrl+A / C / X / V, la frappe remplace la sélection)
 assets/       atlas.png (45 icônes 256 px sur 10 colonnes : contours, puis les mêmes
               en disque plein à l'indice + NB_ICONS, enum icon_e de ui.h ; refait par
               tools/atlas/make_atlas.sh), fonds JPEG, font.ttf,
