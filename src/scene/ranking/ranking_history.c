@@ -29,7 +29,7 @@ static sfColor const *change_color(long change)
 
 static rank_t subject(app_t *app, int id)
 {
-    rank_t rank = {NULL, NULL, 0, 0, 0};
+    rank_t rank = {NULL, NULL, 0, 0, 0, 0, 0};
 
     if (app->arena.kind == KIND_SONG)
         rank.song = song_by_id(app->lib, id);

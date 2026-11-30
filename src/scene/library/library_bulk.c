@@ -52,7 +52,7 @@ void bulk_playlist(app_t *app, int add)
 void bulk_images(app_t *app, int from_cover)
 {
     selection_t *sel = &app->libscene->sel;
-    rank_t rank = {NULL, NULL, 0, 0, 0};
+    rank_t rank = {NULL, NULL, 0, 0, 0, 0, 0};
     int done = 0;
 
     for (int i = 0; i < sel->nb; i++) {

@@ -22,7 +22,7 @@ static const sfColor gray = {180, 180, 180, 255};
 void edit_summary_read(app_t *app)
 {
     edit_t *edit = app->edit;
-    rank_t rank = {song_resolve(app->lib, edit->song), NULL, 0, 0, 0};
+    rank_t rank = {song_resolve(app->lib, edit->song), NULL, 0, 0, 0, 0, 0};
 
     stat_values_read(app, &rank, edit->stat_values);
     edit->stat_board = app->arena.board;

@@ -474,7 +474,8 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
   Classements seulement, `app->ranking_mean`, `ranking_mean()`) : chaque artiste prend la
   moyenne des scores de ses titres votés dans le classement et la catégorie de l'arène
   (tous rôles, un titre compté une fois ; battles et victoires = leurs sommes ; aucun titre
-  voté = 1500, « Non classé ») ; ni historique ni reset dans cette vue.
+  voté = 1500, « Non classé » ; colonne « Titres » : votés / total, `rank_t.voted` /
+  `songs`) ; ni historique ni reset dans cette vue.
 - **Playlists** : ids bruts résolus à l'usage ; « Tous les titres » = musiques présentes.
   Le lecteur joue dans la file de la playlist choisie (`player_queue`), dans l'ordre affiché
   (ou au hasard, le titre en cours en tête, ordre gardé quand la file est reconstruite ;
@@ -498,7 +499,8 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ### Phase 4.30 — Artistes classés par leurs titres
 - Troisième bouton « Moy. des titres » à côté de « Musiques » / « Artistes » dans les
-  Classements (voir « Classements » dans Données, `elo_mean.c`).
+  Classements (voir « Classements » dans Données, `elo_mean.c`), avec le compte des
+  titres de chaque artiste (votés / total).
 
 ### Phase 4.29 — `Features_and_bugs.md` du 2026-11-30
 - **Bug** : les catégories d'origine (et « Biais de récence ») se renomment.

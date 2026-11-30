@@ -79,7 +79,7 @@ static void log_filter(char const *path, int id, int (*names)(char *, int))
 
 void song_forget_logs(song_t *song)
 {
-    rank_t rank = {song, NULL, 0, 0, 0};
+    rank_t rank = {song, NULL, 0, 0, 0, 0, 0};
     char path[PATH_LEN];
 
     log_filter(LISTENS_LOG, song->id, &names_listen);

@@ -14,7 +14,7 @@
 
 static void image(app_t *app, edit_t *edit)
 {
-    rank_t rank = {NULL, edit->artist, 0, 0, 0};
+    rank_t rank = {NULL, edit->artist, 0, 0, 0, 0, 0};
 
     widget_image(app, image_get(app, &rank, 0),
         (float [4]){1430, 130, 260, 260}, 1);
@@ -75,7 +75,7 @@ static void rename_box(app_t *app, edit_t *edit)
 */
 static void stats_button(app_t *app, edit_t *edit)
 {
-    rank_t rank = {NULL, edit->artist, 0, 0, 0};
+    rank_t rank = {NULL, edit->artist, 0, 0, 0, 0, 0};
 
     if (widget_icon_button(app, (float [4]){1040, 130, 240, 56}, ICON_CHART,
             "Stats"))

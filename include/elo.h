@@ -120,6 +120,8 @@ typedef struct elo_s {
 ** score of a song or of an artist (the other pointer is NULL) in a
 ** category (TOTAL: sum of the real categories), used by the rankings
 ** and to choose the battle pairs
+** voted / songs : for an artist shown by the mean of its songs only
+** (elo_mean.c), its songs of the ranking with a battle / all of them
 */
 typedef struct rank_s {
     struct song_s *song;
@@ -127,6 +129,8 @@ typedef struct rank_s {
     double rating;
     int battles;
     int wins;
+    int voted;
+    int songs;
 } rank_t;
 
 /*

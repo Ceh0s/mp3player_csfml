@@ -23,7 +23,8 @@ static int song_index(pool_t const *songs, song_t const *song)
 
 /*
 ** seen : one per song of the pool, a song linked twice to the artist
-** (two roles, or a merged song) counts once
+** (two roles, or a merged song) counts once; out->songs : its songs
+** of the ranking, out->voted : those with a battle, which make the mean
 */
 static void artist_mean(library_t *lib, pool_t const *songs, int *seen,
     rank_t *out)
@@ -38,9 +39,13 @@ static void artist_mean(library_t *lib, pool_t const *songs, int *seen,
             continue;
         i = song_index(songs, song_resolve(lib,
             song_by_id(lib, link->song_id)));
-        if (i < 0 || seen[i] || songs->items[i].battles == 0)
+        if (i < 0 || seen[i])
             continue;
         seen[i] = 1;
+        out->songs++;
+        if (songs->items[i].battles == 0)
+            continue;
+        out->voted++;
         sum += songs->items[i].rating;
         out->battles += songs->items[i].battles;
         out->wins += songs->items[i].wins;
@@ -63,6 +68,8 @@ static void score_artists(library_t *lib, pool_t const *songs, pool_t *pool)
         pool->items[i].rating = 0;
         pool->items[i].battles = 0;
         pool->items[i].wins = 0;
+        pool->items[i].voted = 0;
+        pool->items[i].songs = 0;
         artist_mean(lib, songs, seen, &pool->items[i]);
     }
     free(seen);

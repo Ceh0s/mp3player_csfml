@@ -55,8 +55,8 @@ static void move_links(library_t *lib, int from, int to)
 */
 static void move_image(artist_t *from, artist_t *to)
 {
-    rank_t old = {NULL, from, 0, 0, 0};
-    rank_t new = {NULL, to, 0, 0, 0};
+    rank_t old = {NULL, from, 0, 0, 0, 0, 0};
+    rank_t new = {NULL, to, 0, 0, 0, 0, 0};
     char src[PATH_LEN];
     char dst[PATH_LEN];
 

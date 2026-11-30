@@ -2,7 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** leaderboard: rank, song, Elo, battles and % of victories,
+** leaderboard: rank, song, Elo, battles and % of victories (and the
+** songs behind the mean of an artist, see elo_mean.c),
 ** scrolled with the mouse wheel; the songs with the same Elo (as it is
 ** shown) share a rank: the first one shows it, the others "-"
 ** (1, 2, -, -, 5)
@@ -53,6 +54,8 @@ static void header(app_t *app)
     widget_text(app, "#", (float [3]){130, CONTENT_Y, 22}, &gray);
     widget_text(app, app->arena.kind == KIND_SONG ? "Musique" : "Artiste",
         (float [3]){252, CONTENT_Y, 22}, &gray);
+    if (ranking_mean(app))
+        widget_text(app, "Titres", (float [3]){1180, CONTENT_Y, 22}, &gray);
     widget_text(app, "Elo", (float [3]){1330, CONTENT_Y, 22}, &gray);
     widget_text(app, "Battles", (float [3]){1480, CONTENT_Y, 22}, &gray);
     widget_text(app, "Victoires", (float [3]){1640, CONTENT_Y, 22}, &gray);
@@ -79,8 +82,12 @@ static void draw_line(app_t *app, int i, float y)
     position(app, i, y);
     ranking_hover(app, rank, (float [4]){130, y - 8, 1650, BOARD_STEP - 4});
     widget_image(app, image_get(app, rank, 1), thumb, rank->artist != NULL);
-    widget_rank(app, rank, (float [4]){252, y - 8, 1050, BOARD_STEP - 4},
-        &sfWhite);
+    widget_rank(app, rank, (float [4]){252, y - 8, ranking_mean(app) ? 900
+        : 1050, BOARD_STEP - 4}, &sfWhite);
+    if (ranking_mean(app)) {
+        snprintf(text, sizeof(text), "%d / %d", rank->voted, rank->songs);
+        widget_text(app, text, (float [3]){1180, y, 26}, &sfWhite);
+    }
     snprintf(text, sizeof(text), "%.0f", rank->rating);
     widget_text(app, text, (float [3]){1330, y, 26}, &sfWhite);
     snprintf(text, sizeof(text), "%d", rank->battles);

@@ -79,7 +79,7 @@ static int distance(unsigned char const *a, unsigned char const *b)
 static void read_song(song_t *song, cover_sig_t *sig)
 {
     char path[PATH_LEN];
-    rank_t rank = {song, NULL, 0, 0, 0};
+    rank_t rank = {song, NULL, 0, 0, 0, 0, 0};
     long size = 0;
     unsigned char *bytes = id3_cover(song->path, &size);
 
@@ -108,7 +108,7 @@ static int shifted(cover_sig_t const *sigs, int nb, int i)
 void covers_repair(library_t *lib)
 {
     cover_sig_t *sigs = NULL;
-    rank_t rank = {NULL, NULL, 0, 0, 0};
+    rank_t rank = {NULL, NULL, 0, 0, 0, 0, 0};
 
     if (access(COVER_CHECKED, F_OK) == 0 || lib->nb == 0)
         return;

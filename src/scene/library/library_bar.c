@@ -61,7 +61,7 @@ int bar_seek(app_t *app)
 */
 void bar_cover(app_t *app)
 {
-    rank_t rank = {app->player->song, NULL, 0, 0, 0};
+    rank_t rank = {app->player->song, NULL, 0, 0, 0, 0, 0};
     float cover[4] = {cover_rect[0], cover_rect[1] + app->extra_h,
         cover_rect[2], cover_rect[3]};
 
@@ -72,7 +72,7 @@ void bar_cover(app_t *app)
 
 int bar_open_song(app_t *app)
 {
-    rank_t rank = {app->player->song, NULL, 0, 0, 0};
+    rank_t rank = {app->player->song, NULL, 0, 0, 0, 0, 0};
     float zone[4] = {song_rect[0], song_rect[1] + app->extra_h,
         song_rect[2], song_rect[3]};
 

@@ -109,7 +109,7 @@ static void numbers(app_t *app, stat_row_t const *row, float y)
 static void draw_line(app_t *app, int i, float y)
 {
     stat_row_t const *row = &app->stats->rows[i];
-    rank_t rank = {row->song, row->artist, 0, 0, 0};
+    rank_t rank = {row->song, row->artist, 0, 0, 0, 0, 0};
     char text[16];
     float line[4] = {130, y - 8, 1650, BOARD_STEP - 4};
 

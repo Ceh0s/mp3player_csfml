@@ -78,7 +78,7 @@ int image_from_cover(rank_t const *rank)
 void images_from_covers(library_t *lib)
 {
     char path[PATH_LEN];
-    rank_t rank = {NULL, NULL, 0, 0, 0};
+    rank_t rank = {NULL, NULL, 0, 0, 0, 0, 0};
 
     for (int i = 0; i < lib->nb; i++) {
         rank.song = lib->present[i];

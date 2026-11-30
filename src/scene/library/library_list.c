@@ -59,7 +59,7 @@ static sfColor const *row_color(app_t *app, int i, int over)
 void list_draw(app_t *app)
 {
     libscene_t *scene = app->libscene;
-    rank_t rank = {NULL, NULL, 0, 0, 0};
+    rank_t rank = {NULL, NULL, 0, 0, 0, 0, 0};
     float thumb[4] = {LIST_X, 0, LIST_THUMB, LIST_THUMB};
     float text[4] = {LIST_TEXT_X, 0, LIST_LIKES_X - LIST_TEXT_X - 20,
         LIST_STEP - 8};

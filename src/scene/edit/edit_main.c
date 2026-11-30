@@ -70,7 +70,7 @@ static void notes_button(app_t *app)
 */
 static void stats_button(app_t *app, edit_t *edit)
 {
-    rank_t rank = {edit->song, NULL, 0, 0, 0};
+    rank_t rank = {edit->song, NULL, 0, 0, 0, 0, 0};
 
     if (widget_icon_button(app, (float [4]){960, 130, 260, 56}, ICON_CHART,
             "Stats"))
@@ -143,7 +143,7 @@ static void aliases(app_t *app, edit_t *edit)
 */
 static void image(app_t *app, edit_t *edit)
 {
-    rank_t rank = {edit->song, NULL, 0, 0, 0};
+    rank_t rank = {edit->song, NULL, 0, 0, 0, 0, 0};
 
     widget_image(app, image_get(app, &rank, 0),
         (float [4]){1260, 228, 150, 150}, 0);
