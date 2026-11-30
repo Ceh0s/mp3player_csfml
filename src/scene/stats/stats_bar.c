@@ -19,8 +19,10 @@ static void switch_view(stats_opt_t *opt)
     if (opt->artists) {
         opt->sort = STAT_SORT_LENGTH;
         opt->ascending = 0;
-    } else if (opt->sort == STAT_SORT_LENGTH)
+    } else if (opt->sort == STAT_SORT_LENGTH
+        || opt->sort == STAT_SORT_SONGS) {
         opt->sort = STAT_SORT_TIME;
+    }
 }
 
 /*
@@ -80,13 +82,15 @@ static void sort_buttons(app_t *app, float y)
 {
     char const *sorts[NB_STAT_SORTS] = {"Tri : temps d'écoute",
         "Tri : écoutes", "Tri : skips", "Tri : Elo", "Tri : nom",
-        "Tri : durée"};
+        "Tri : durée", "Tri : titres"};
     stats_opt_t *opt = &app->stats_opt;
 
     if (widget_button(app, (float [4]){1190, y, 330, 52}, sorts[opt->sort])) {
         opt->sort = (opt->sort + 1) % NB_STAT_SORTS;
         if (opt->sort == STAT_SORT_ELO && opt->elo == 0)
             opt->sort++;
+        if (opt->sort == STAT_SORT_SONGS && !opt->artists)
+            opt->sort = STAT_SORT_TIME;
         app->stats->dirty = 1;
     }
     if (widget_icon_tip(app, (float [4]){1540, y, 52, 52}, opt->ascending

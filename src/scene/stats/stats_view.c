@@ -4,7 +4,8 @@
 ** File description:
 ** leaderboard of the statistics screen: rank, song (or artist and its
 ** number of songs), length (of its songs), time listened, sessions, skips and Elo if asked, scrolled with the mouse
-** wheel; the search only hides rows (the rank stays the real one)
+** wheel; a click on a column name sorts by it; the search only hides
+** rows (the rank stays the real one)
 */
 
 #include "mp3player.h"
@@ -42,19 +43,47 @@ static void frame(app_t *app, statscene_t *scene)
     scroll_frame(&scene->list, area, nb * BOARD_STEP);
 }
 
+/*
+** a column name: a click sorts by it, a second click turns the order;
+** its arrow is lit when the rows are sorted by it
+*/
+static void column(app_t *app, char const *name, float x, int sort)
+{
+    stats_opt_t *opt = &app->stats_opt;
+    float width = widget_text_width(app, name, 22);
+    float rect[4] = {x, STATS_Y - 4, width + 34, 34};
+    int on = opt->sort == sort;
+
+    if (app->wg->mode == WG_CLICK && mouse_in_rect(app, rect)) {
+        app->wg->mode = WG_IDLE;
+        opt->ascending = on ? !opt->ascending : sort == STAT_SORT_NAME;
+        opt->sort = sort;
+        app->stats->dirty = 1;
+        return;
+    }
+    if (app->wg->mode != WG_DRAW)
+        return;
+    widget_text(app, name, (float [3]){x, STATS_Y, 22},
+        mouse_in_rect(app, rect) ? &sfWhite : &gray);
+    widget_icon(app, (float [4]){x + width + 6, STATS_Y + 1, 24, 24},
+        on && opt->ascending ? ICON_ASC : ICON_DESC,
+        on ? ICON_FILLED : ICON_DIM);
+}
+
 static void header(app_t *app)
 {
+    int artists = app->stats_opt.artists;
+
     widget_text(app, "#", (float [3]){130, STATS_Y, 22}, &gray);
-    widget_text(app, app->stats_opt.artists ? "Artiste" : "Musique",
-        (float [3]){252, STATS_Y, 22}, &gray);
-    if (app->stats_opt.artists)
-        widget_text(app, "Titres", (float [3]){860, STATS_Y, 22}, &gray);
-    widget_text(app, "Durée", (float [3]){990, STATS_Y, 22}, &gray);
-    widget_text(app, "Temps", (float [3]){1150, STATS_Y, 22}, &gray);
-    widget_text(app, "Écoutes", (float [3]){1330, STATS_Y, 22}, &gray);
-    widget_text(app, "Skips", (float [3]){1480, STATS_Y, 22}, &gray);
+    column(app, artists ? "Artiste" : "Musique", 252, STAT_SORT_NAME);
+    if (artists)
+        column(app, "Titres", 860, STAT_SORT_SONGS);
+    column(app, "Durée", 990, STAT_SORT_LENGTH);
+    column(app, "Temps", 1150, STAT_SORT_TIME);
+    column(app, "Écoutes", 1330, STAT_SORT_PLAYS);
+    column(app, "Skips", 1480, STAT_SORT_SKIPS);
     if (app->stats_opt.elo)
-        widget_text(app, "Elo", (float [3]){1630, STATS_Y, 22}, &gray);
+        column(app, "Elo", 1630, STAT_SORT_ELO);
 }
 
 static void numbers(app_t *app, stat_row_t const *row, float y)

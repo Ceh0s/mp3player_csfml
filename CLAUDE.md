@@ -501,7 +501,10 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - **Statistiques** : colonne et tri « Durée » (durée du titre, somme des durées des
   titres de la vue pour un artiste, `stat_row_t.length`) ; passer en vue artistes trie
   par durée.
-  Vue artistes : nombre de titres de la vue où l'artiste apparaît (`stat_row_t.songs`).
+  Vue artistes : nombre de titres de la vue où l'artiste apparaît (`stat_row_t.songs`,
+  tri « Titres »). Clic sur le nom d'une colonne = tri par elle, second clic = sens
+  (flèche pleine sur la colonne triée, estompée sur les autres) ; le bouton « Tri : … »
+  reste.
 - **Page artiste** : clic sur un titre = sa page (chargée dans la scène d'édition,
   `edit_load` ; Retour, Échap, Enregistrer… reviennent à l'artiste par `edit_leave`, avec
   la copie de travail de la musique d'avant, `edit_t.trail`). Comme `scene_back`,

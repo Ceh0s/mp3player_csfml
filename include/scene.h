@@ -582,7 +582,8 @@ typedef struct stat_row_s {
     #define STAT_SORT_ELO 3
     #define STAT_SORT_NAME 4
     #define STAT_SORT_LENGTH 5
-    #define NB_STAT_SORTS 6
+    #define STAT_SORT_SONGS 6
+    #define NB_STAT_SORTS 7
     #define STAT_DATE_LEN 11
 
 typedef struct stats_opt_s {

@@ -125,7 +125,8 @@ void stats_build(app_t *app)
     stats_opt_t const *opt = &app->stats_opt;
     stat_row_t *by_id = calloc(app->lib->next_song + 1, sizeof(stat_row_t));
     song_t **view = malloc(sizeof(song_t *) * (app->lib->nb + 1));
-    int sort = opt->sort == STAT_SORT_ELO && !opt->elo ? STAT_SORT_TIME
+    int sort = (opt->sort == STAT_SORT_ELO && !opt->elo)
+        || (opt->sort == STAT_SORT_SONGS && !opt->artists) ? STAT_SORT_TIME
         : opt->sort;
 
     free(scene->rows);
