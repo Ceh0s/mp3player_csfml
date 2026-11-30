@@ -89,6 +89,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/pages/category_bar.c\
 		src/scene/pages/category_list.c\
 		src/scene/pages/category_edit.c\
+		src/scene/pages/category_fuse_view.c\
 		src/scene/pages/stat_panel.c\
 		src/scene/pages/image_box.c\
 		src/scene/pages/like_buttons.c\
@@ -197,6 +198,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/likes/likes.c\
 		src/library/categories/category_opts.c\
 		src/library/categories/category_custom.c\
+		src/library/categories/category_fuse.c\
 		src/library/categories/manual_stats.c\
 		src/library/categories/board_flaws.c\
 		src/library/categories/category_merge.c\

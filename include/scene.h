@@ -354,8 +354,11 @@ typedef struct ranking_s {
 ** edit : stat + 1 shown in the window of a category (category_edit.c; 0
 ** if none, CAT_NEW for a new one, also opened from the stats of a page),
 ** name / text / flaw : its working copy, field : 1 if the name gets the
-** keys (else the description), confirm : 1 once "Supprimer" was clicked,
-** refused : 1 if the name typed is empty or taken
+** keys (else the description), confirm : 1 once "Supprimer" was clicked
+** (or the number of clicks on "Fusionner"), refused : 1 if the name typed
+** is empty or taken; merge : 1 while the window gives the battles of the
+** category to another one (category_fuse_view.c): dest : that one, move :
+** 1 to empty the source, drop : 1 to remove it
 */
 typedef struct catlist_s {
     int open;
@@ -370,6 +373,10 @@ typedef struct catlist_s {
     int field;
     int confirm;
     int refused;
+    int merge;
+    int dest;
+    int move;
+    int drop;
 } catlist_t;
 
 typedef struct ranking_keep_s {

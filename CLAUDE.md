@@ -355,8 +355,10 @@ Principes en place :
   catégories créées par l'auteur suivent (`custom`, `lib->nb_cats` en tout, au plus
   `MAX_CATEGORIES`). Toute stat se renomme (colonne catégorie de `battles.log` et
   `battles_undone.log` réécrite, `db_category_rename.c` ; une catégorie d'origine est
-  retrouvée par son nom d'origine, `cat_opt_t.def`, `stat_find_default`) ; seules celles
-  de l'auteur se suppriment (deux clics ; les
+  retrouvée par son nom d'origine, `cat_opt_t.def`, `stat_find_default`). Toute catégorie
+  sauf « Tout confondu » se supprime (une d'origine est notée `removed` dans
+  `categories.tsv`, `lib->builtin_gone`, et retirée au chargement par
+  `category_drop_gone` ; deux clics ; les
   suivantes reculent d'un cran, Elo rejoués, ses battles restent dans le log et sont
   ignorées : la recréer au même nom les retrouve). Noms toujours lus par
   `category_name(lib, cat)` / `stat_name(lib, stat)`. `lib->cats` (`categories.tsv`) garde
@@ -373,8 +375,12 @@ Principes en place :
   « TOTAL ». Le bouton de catégorie (`category_bar`) ouvre une liste par-dessus
   (`category_list`, état dans `app->catlist`, deuxième colonne au-delà de 16 lignes) :
   clic = choisir, case = total, survol = description, clic droit = fenêtre de la catégorie
-  (`category_edit.c` : nom pour celles de l'auteur, description, qualité / défaut,
-  « Supprimer »), dernière ligne « Nouvelle catégorie ». La liste prend
+  (`category_edit.c` : nom, description, qualité / défaut, « Fusionner… »,
+  « Supprimer »), dernière ligne « Nouvelle catégorie ». « Fusionner… »
+  (`category_fuse_view.c`, `category_fuse.c`) donne les battles de la catégorie à une
+  autre : copiées (chaque ligne de `battles.log` / `battles_undone.log` suivie de sa
+  copie, `db_category_copy`) ou déplacées (« Vider la source », renommage), source
+  supprimée ou non (supprimer force vider), trois clics, Elo rejoués. La liste prend
   les clics avant l'écran (`category_overlay` en tête de la vue au clic, en fin au dessin)
   et ses touches par `catlist_event`, appelé en premier par les scènes.
 - **Barres de stats** (`stat_panel.c`, bouton « Stats » de la page d'une musique ou d'un
@@ -424,7 +430,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `not_duplicates.tsv` | paires marquées « Pas un doublon » (ids bruts) |
 | `tie_orders.tsv` | ordre de départage des ex æquo par classement et type (ids bruts, position) |
 | `likes.tsv` | avis : type, id brut, like/dislike (titres seulement pour l'instant) |
-| `categories.tsv` | choix de l'auteur sur chaque stat (par nom, dans l'ordre d'affichage) : compté dans TOTAL, barre affichée, `quality` / `flaw`, description, `builtin` / `custom` (créée par l'auteur, dans l'ordre du fichier), nom d'origine d'une catégorie du tableau (`-` pour une de l'auteur) ; ces deux colonnes sont absentes des anciens fichiers ; absente = valeurs par défaut, barres affichées = celles du total |
+| `categories.tsv` | choix de l'auteur sur chaque stat (par nom, dans l'ordre d'affichage) : compté dans TOTAL, barre affichée, `quality` / `flaw`, description, `builtin` / `custom` (créée par l'auteur, dans l'ordre du fichier), nom d'origine d'une catégorie du tableau (`-` pour une de l'auteur) ; ces deux colonnes sont absentes des anciens fichiers ; une catégorie d'origine supprimée = ligne `removed` en fin ; absente = valeurs par défaut, barres affichées = celles du total |
 | `board_flaws.tsv` | qualité / défaut d'une catégorie propre à un classement : id du classement, catégorie (par nom), `flaw` / `quality` ; seuls les classements qui diffèrent de la catégorie, ceux supprimés retirés à l'écriture |
 | `manual_stats.tsv` | stats réglées à la main (« Biais de récence ») : id brut, nom de la stat, valeur de 0 à 100 |
 | `song_notes.tsv` | où et quand une musique a été trouvée (id brut, deux textes libres) |
@@ -479,6 +485,11 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.29 — `Features_and_bugs.md` du 2026-11-30
+- **Bug** : les catégories d'origine (et « Biais de récence ») se renomment.
+- **Fusion** des battles d'une catégorie dans une autre, suppression des catégories
+  d'origine (voir « Catégories »).
 
 ### Phase 4.28 — Classement des barres de stats (faite)
 - « Classement : nom » au-dessus des barres de la page d'une musique et dans la fenêtre

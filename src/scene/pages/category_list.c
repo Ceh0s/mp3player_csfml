@@ -109,12 +109,14 @@ int catlist_event(app_t *app, sfEvent *event)
         && event->mouseButton.button == sfMouseLeft)
         return 0;
     if (event->type == sfEvtKeyPressed && event->key.code == sfKeyEscape) {
-        if (list->edit)
+        if (list->merge)
+            list->merge = 0;
+        else if (list->edit)
             list->edit = 0;
         else
             list->open = 0;
     }
-    if (event->type == sfEvtTextEntered && list->edit) {
+    if (event->type == sfEvtTextEntered && list->edit && !list->merge) {
         if (event->text.unicode == 13)
             catdesc_save(app);
         else if (list->field)

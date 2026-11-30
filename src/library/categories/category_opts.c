@@ -17,6 +17,7 @@ void category_opts_default(library_t *lib)
     category_def_t const *def = NULL;
 
     memset(lib->cats, 0, sizeof(lib->cats));
+    memset(lib->builtin_gone, 0, sizeof(lib->builtin_gone));
     lib->nb_cats = NB_BUILTIN;
     lib->cats_read = 0;
     for (int i = 0; i < MAX_CATEGORIES; i++)

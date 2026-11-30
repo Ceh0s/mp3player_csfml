@@ -4,7 +4,8 @@
 ** File description:
 ** categories created by the author: added after the others (counted in
 ** TOTAL, bar shown), renamed (like every stat: battles.log follows,
-** db_category_rename) or removed (the following ones move back; its battles stay in
+** db_category_rename) or removed, like those of the table but "Tout
+** confondu" (the following ones move back; its battles stay in
 ** battles.log, ignored like those of a category taken out of the table)
 */
 
@@ -70,18 +71,34 @@ int category_rename(library_t *lib, int cat, char const *name)
 }
 
 /*
-** the Elo are replayed: the indices of the following categories changed
+** the category leaves the table, the following ones move back by one; one
+** of the table is remembered (lib->builtin_gone) so that it does not come
+** back at the next launch
 */
-int category_remove(library_t *lib, int cat)
+void category_shift(library_t *lib, int cat)
 {
-    if (cat < 0 || cat >= lib->nb_cats || !lib->cats[cat].custom)
-        return 84;
+    int def = lib->cats[cat].def;
+
+    if (def >= 0 && def < NB_BUILTIN)
+        lib->builtin_gone[def] = 1;
     for (int i = cat; i + 1 < lib->nb_cats; i++)
         lib->cats[i] = lib->cats[i + 1];
     lib->nb_cats--;
     board_flaws_remove_cat(lib, cat);
     category_order_remove(lib, cat);
     memset(&lib->cats[lib->nb_cats], 0, sizeof(cat_opt_t));
+    lib->cats[lib->nb_cats].def = -1;
+}
+
+/*
+** any category but "Tout confondu"; the Elo are replayed: the indices of
+** the following categories changed
+*/
+int category_remove(library_t *lib, int cat)
+{
+    if (cat <= CAT_ALL || cat >= lib->nb_cats)
+        return 84;
+    category_shift(lib, cat);
     db_save_categories(lib);
     db_save_board_flaws(lib);
     db_load_elo(lib);

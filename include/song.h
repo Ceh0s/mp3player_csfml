@@ -587,6 +587,7 @@ typedef struct library_s {
     int nb_cats;
     int cat_order[MAX_CATEGORIES];
     int cats_read;
+    int builtin_gone[NB_BUILTIN];
     manual_t *manual;
     board_flaw_t *board_flaws;
     int envelopes_changed;

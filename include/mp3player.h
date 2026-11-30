@@ -526,6 +526,8 @@ void stat_bar(app_t *app, int stat, int value, float const *rect);
 void stat_panel(app_t *app, statpanel_t *panel);
 void stat_panel_right(app_t *app, statpanel_t *panel);
 int catdesc_view(app_t *app);
+void catfuse_open(app_t *app);
+int catfuse_view(app_t *app);
 int board_bar(app_t *app, arena_t *arena);
 int board_picker(app_t *app, float x, float y, float const *size);
 int image_box(app_t *app, rank_t const *rank, image_input_t *input,
@@ -1013,8 +1015,12 @@ int category_add(library_t *lib, char const *name, char const *desc,
     int flaw);
 int category_rename(library_t *lib, int cat, char const *name);
 int category_remove(library_t *lib, int cat);
+void category_shift(library_t *lib, int cat);
+void category_drop_gone(library_t *lib);
+void category_merge_battles(library_t *lib, int src, int dest, int move);
 int category_after_remove(int category, int cat);
 void db_category_rename(char const *old, char const *name);
+void db_category_copy(char const *old, char const *name);
 int category_merged(library_t *lib, char **fields, int nb);
 int stat_at(library_t const *lib, int i);
 void category_place(library_t *lib, int stat, int pos);

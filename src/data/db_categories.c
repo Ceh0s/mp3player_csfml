@@ -5,7 +5,8 @@
 ** reads and writes categories.tsv (in the order shown; name, counted in TOTAL, bar shown,
 ** quality / flaw, description, builtin / custom: created by the author,
 ** name of origin of a category of the table, "-" for one of the author;
-** the last two columns are absent from the old files) and manual_stats.tsv (raw id of the
+** the last two columns are absent from the old files; a category of the
+** table removed by the author is a line "removed", at the end) and manual_stats.tsv (raw id of the
 ** song, name of the stat, value from 0 to 100)
 */
 
@@ -59,6 +60,12 @@ void db_parse_category(library_t *lib, char **fields, int nb)
 
     if (nb < 5 || nb > 7)
         return;
+    if (nb == 7 && strcmp(fields[5], "removed") == 0) {
+        stat = stat_find_default(lib, fields[6]);
+        if (stat >= 0 && stat < NB_BUILTIN && stat != CAT_ALL)
+            lib->builtin_gone[stat] = 1;
+        return;
+    }
     stat = find_stat(lib, fields, nb);
     if (stat < 0 && nb >= 6 && strcmp(fields[5], "custom") == 0)
         stat = category_add(lib, fields[0], "", 0);
@@ -94,6 +101,10 @@ int db_save_categories(library_t *lib)
             opt->shown, opt->flaw ? "flaw" : "quality", opt->desc,
             opt->custom ? "custom" : "builtin", def ? def->name : "-");
     }
+    for (int i = 0; i < NB_BUILTIN; i++)
+        if (lib->builtin_gone[i])
+            fprintf(file, "%s\t0\t0\tquality\t-\tremoved\t%s\n",
+                category_def(i)->name, category_def(i)->name);
     return tsv_commit(file, CATEGORIES_DB);
 }
 

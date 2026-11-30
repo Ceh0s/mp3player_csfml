@@ -4,8 +4,9 @@
 ** File description:
 ** window of a category, over the screen (opened by a right click in the
 ** list of the categories or on the stats of a page): its name, its
-** description and what it measures; for a category of the author,
-** "Supprimer" (two clicks); also the window of a new category
+** description and what it measures; for a battle category, "Fusionner…"
+** (category_fuse_view.c) and "Supprimer" (two clicks, never "Tout
+** confondu"); also the window of a new category
 */
 
 #include "mp3player.h"
@@ -22,6 +23,7 @@ void catdesc_open(app_t *app, int stat)
     list->edit = stat + 1;
     list->confirm = 0;
     list->refused = 0;
+    list->merge = 0;
     list->open = 0;
     if (list->edit == CAT_NEW) {
         list->name[0] = '\0';
@@ -39,13 +41,23 @@ void catdesc_open(app_t *app, int stat)
 }
 
 /*
-** 1 if the category shown can be removed: one of the author
+** 1 if the category shown is a battle category (it can give its battles
+** to another one)
 */
-static int removable(app_t *app)
+static int battle_cat(app_t *app)
 {
     int edit = app->catlist.edit;
 
-    return edit != CAT_NEW && app->lib->cats[edit - 1].custom;
+    return edit != CAT_NEW && edit - 1 < app->lib->nb_cats;
+}
+
+/*
+** 1 if the category shown can be removed: any battle category but "Tout
+** confondu"
+*/
+static int removable(app_t *app)
+{
+    return battle_cat(app) && app->catlist.edit - 1 != CAT_ALL;
 }
 
 /*
@@ -181,6 +193,9 @@ static int buttons(app_t *app)
     float trash[4] = {870, 570 + row, 360, 56};
 
     measure_button(app, 590, 486);
+    if (battle_cat(app) && widget_icon_button(app,
+            (float [4]){990, 486, 340, 52}, ICON_COPY, "Fusionner…"))
+        catfuse_open(app);
     board_button(app, 590, 546);
     if (widget_icon_button(app, (float [4]){590, 570 + row, 260, 56},
             ICON_SAVE,
@@ -211,11 +226,17 @@ int catdesc_view(app_t *app)
     widget_rect(app, (float [4]){view.left, view.top, view.width,
         view.height}, &shade);
     widget_rect(app, win, &back);
-    fields(app);
-    result = buttons(app);
+    if (list->merge) {
+        result = catfuse_view(app);
+    } else {
+        fields(app);
+        result = buttons(app);
+    }
     if (result == 0 && widget_icon_tip(app, (float [4]){1372, 290, 48, 48},
-            ICON_CLOSE, "Fermer"))
-        list->edit = 0;
+            ICON_CLOSE, "Fermer")) {
+        list->edit = list->merge ? list->edit : 0;
+        list->merge = 0;
+    }
     if (app->wg->mode == WG_CLICK)
         app->wg->mode = WG_IDLE;
     return result;
