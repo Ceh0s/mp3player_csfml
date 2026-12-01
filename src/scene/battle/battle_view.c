@@ -7,22 +7,43 @@
 */
 
 #include "mp3player.h"
+#include <math.h>
 
 static const sfColor gray = {180, 180, 180, 255};
+
+/*
+** shared rank, as the leaderboard: 1 + the members of the pool with a
+** higher rounded Elo (the pool is scored in the category in play at
+** every draw, elo_pick_pair)
+*/
+static int card_place(battle_t const *battle, double rating)
+{
+    long mine = lround(rating);
+    int above = 0;
+
+    for (int i = 0; i < battle->pool.nb; i++)
+        above += lround(battle->pool.items[i].rating) > mine;
+    return above + 1;
+}
 
 static void card_stats(app_t *app, rank_t const *rank, float x)
 {
     rank_t score = *rank;
-    char line[160];
+    char line[200];
     int percent = 0;
+    int place = 0;
 
     elo_score(app->lib, &app->arena, &score);
     if (score.battles > 0)
         percent = score.wins * 100 / score.battles;
-    snprintf(line, sizeof(line), "Elo %.0f en %s   -   %d battle%s   -   "
-        "%d %%", score.rating, category_name(app->lib, app->arena.category),
-        score.battles, score.battles > 1 ? "s" : "", percent);
-    widget_text(app, line, (float [3]){x, BATTLE_CARD_Y + 326, 22}, &gray);
+    place = card_place(app->battle, score.rating);
+    snprintf(line, sizeof(line), "%d%s / %d   -   Elo %.0f en %s   -   "
+        "%d battle%s   -   %d %%", place, place == 1 ? "er" : "e",
+        app->battle->pool.nb, score.rating,
+        category_name(app->lib, app->arena.category), score.battles,
+        score.battles > 1 ? "s" : "", percent);
+    widget_fit(app, line, (float [4]){x, BATTLE_CARD_Y + 326, 22, 700},
+        &gray);
 }
 
 /*
