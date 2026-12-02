@@ -19,6 +19,10 @@
     #define CAT_TOTAL MAX_CATEGORIES
     #define BOARD_GENERAL 0
     #define ELO_START 1500.0
+    /* weighted mean of the songs of an artist (elo_mean.c): imagined
+    battles of each song and songs of each artist at the mean of the pool */
+    #define MEAN_PRIOR_BATTLES 10.0
+    #define MEAN_PRIOR_SONGS 3.0
     #define ELO_K_NEW 40.0
     #define ELO_K_OLD 20.0
     #define ELO_NEW_BATTLES 10

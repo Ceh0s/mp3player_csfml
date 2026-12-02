@@ -476,7 +476,12 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
   moyenne des scores de ses titres votés dans le classement et la catégorie de l'arène
   (tous rôles, un titre compté une fois ; battles et victoires = leurs sommes ; aucun titre
   voté = 1500, « Non classé » ; colonne « Titres » : votés / total, `rank_t.voted` /
-  `songs`) ; ni historique ni reset dans cette vue.
+  `songs`) ; ni historique ni reset dans cette vue. Moyenne pondérée, pour qu'un seul
+  bon titre ne suffise pas : chaque titre est rapproché de la moyenne `m` des titres votés
+  de la poule tant qu'il a peu de battles (`MEAN_PRIOR_BATTLES` = 10 battles fictives à
+  `m`, × nombre de catégories du total sur TOTAL), puis l'artiste part de
+  `MEAN_PRIOR_SONGS` = 3 titres fictifs à `m` (`elo.h`). Le % de victoires n'entre pas
+  dans le poids (déjà dans l'Elo).
 - **Playlists** : ids bruts résolus à l'usage ; « Tous les titres » = musiques présentes.
   Le lecteur joue dans la file de la playlist choisie (`player_queue`), dans l'ordre affiché
   (ou au hasard, le titre en cours en tête, ordre gardé quand la file est reconstruite ;
