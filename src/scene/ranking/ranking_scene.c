@@ -25,6 +25,7 @@ int ranking_init(app_t *app)
     app->ranking->tab = TAB_BOARD;
     app->ranking->open_tier = -1;
     ranking_build(app);
+    ranking_list_start(app);
     ranking_restore(app);
     return 0;
 }

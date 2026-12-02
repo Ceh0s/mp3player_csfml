@@ -35,6 +35,19 @@ void ranking_list_frame(app_t *app, float top, float content)
 }
 
 /*
+** a list shown anew: the leaderboard starts at its bottom, to discover the
+** ranking from the last one without seeing the first ones; the other tabs
+** at their top
+*/
+void ranking_list_start(app_t *app)
+{
+    if (app->ranking->tab == TAB_BOARD)
+        scroll_jump_end(&app->ranking->list);
+    else
+        scroll_jump(&app->ranking->list, 0);
+}
+
+/*
 ** the wheel moves two rows of the tab shown (or of images)
 */
 void ranking_scroll(app_t *app, float delta)

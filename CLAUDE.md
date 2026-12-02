@@ -81,7 +81,8 @@ src/scene/             table des scènes
                        battle_listen : avis, écoute sous la carte
                        pour ne jamais voter en la réglant, cadre du choix au clavier)
     ranking/           tier list (noms ou images : ranking_tiles.c ; clic sur un tier =
-                       lui seul en grand), leaderboard (ex æquo « - », vue par défaut),
+                       lui seul en grand), leaderboard (ex æquo « - », vue par défaut, ouvert
+                       en bas : découverte sans spoiler),
                        départage (ranking_ties, _drag, _order), reset (_reset),
                        historique des battles (ranking_history.c : dernière en
                        haut, Elo et places avant / après en vert / rouge / gris,

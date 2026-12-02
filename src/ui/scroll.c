@@ -60,6 +60,15 @@ void scroll_jump(scroll_t *s, float pixels)
 }
 
 /*
+** goes at once to the bottom of the list (bounded by the next scroll_frame)
+*/
+void scroll_jump_end(scroll_t *s)
+{
+    s->to = 1e9;
+    s->pos = s->to;
+}
+
+/*
 ** y on the screen of what is offset pixels below the top of the content
 */
 float scroll_y(scroll_t const *s, float offset)

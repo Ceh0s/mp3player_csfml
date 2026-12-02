@@ -23,7 +23,7 @@ static void tab_button(app_t *app, float const *rect, ranking_tab_t tab,
         return;
     app->ranking->tab = tab;
     app->ranking->undo_ask = 0;
-    scroll_jump(&app->ranking->list, 0);
+    ranking_list_start(app);
 }
 
 static void tabs(app_t *app)
@@ -88,6 +88,15 @@ static void bottom(app_t *app, ranking_t *ranking)
 }
 
 /*
+** another ranking, category or view: a list shown anew
+*/
+static void rebuild(app_t *app)
+{
+    ranking_build(app);
+    ranking_list_start(app);
+}
+
+/*
 ** the reset window takes the clicks while it is open, then the list of
 ** the categories (drawn above the screen)
 */
@@ -101,21 +110,21 @@ void ranking_view(app_t *app)
     }
     if (app->wg->mode == WG_CLICK && category_overlay(app,
             &app->arena.category, 1)) {
-        ranking_build(app);
+        rebuild(app);
         return;
     }
     widget_text(app, "Classements", (float [3]){130, 115, 40}, &sfWhite);
     ranking_search(app);
     if (board_bar(app, &app->arena, &app->ranking_mean))
-        ranking_build(app);
+        rebuild(app);
     if (category_bar(app, &app->arena.category, 0))
-        ranking_build(app);
+        rebuild(app);
     tabs(app);
     content(app, ranking);
     bottom(app, ranking);
     if (app->wg->mode == WG_DRAW && category_overlay(app,
             &app->arena.category, 1))
-        ranking_build(app);
+        rebuild(app);
     if (ranking->reset)
         ranking_reset_view(app);
 }
