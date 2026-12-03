@@ -131,9 +131,9 @@ void edit_notes_scroll(app_t *app, float delta)
     notes_edit_t *notes = &app->edit->notes;
 
     if (app->mouse.x < 1080)
-        scroll_by(&notes->lists, -delta * 2 * 56);
+        scroll_wheel(app, &notes->lists, delta, 56);
     else
-        scroll_by(&notes->periods, -delta * 2 * 58);
+        scroll_wheel(app, &notes->periods, delta, 58);
 }
 
 /*

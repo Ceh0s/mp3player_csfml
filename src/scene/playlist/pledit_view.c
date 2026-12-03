@@ -35,7 +35,7 @@ void pledit_search(app_t *app)
 */
 void pledit_scroll(app_t *app, float delta)
 {
-    scroll_by(&app->pledit->list, -delta * 2 * PL_ROW_STEP);
+    scroll_wheel(app, &app->pledit->list, delta, PL_ROW_STEP);
 }
 
 static void header(app_t *app, pledit_t *pl)

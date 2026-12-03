@@ -152,9 +152,11 @@ static void handle_event(app_t *app, sfEvent *event)
         edit_notes_scroll(app, event->mouseWheelScroll.delta);
     if (event->type == sfEvtMouseWheelScrolled && edit->mode == EDIT_MAIN
         && mouse_in_rect(app, edit->summary.area))
-        scroll_by(&edit->summary, -event->mouseWheelScroll.delta * 72);
+        scroll_wheel(app, &edit->summary,
+            event->mouseWheelScroll.delta, 36);
     if (event->type == sfEvtMouseWheelScrolled && edit->mode == EDIT_ARTIST)
-        scroll_by(&edit->titles, -event->mouseWheelScroll.delta * 80);
+        scroll_wheel(app, &edit->titles,
+            event->mouseWheelScroll.delta, 40);
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;

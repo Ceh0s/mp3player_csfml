@@ -146,7 +146,6 @@
     #define LIST_TEXT_X (LIST_X + LIST_THUMB + 18)
     #define LIST_LIKES_X 1556
     #define LIST_RIGHT 1830
-    #define LIST_NOTCH (2 * LIST_STEP)
     #define SCROLL_US 70000.0
     #define DRAG_SPEED 600
     #define PANEL_X 87
@@ -206,7 +205,7 @@ app_t *app_create(void);
 int app_destroy(app_t *app, int rtn_value);
 int loop_run(app_t *app);
 int key_repeated(app_t *app, sfEvent const *event);
-void arrow_scroll(sfEvent *event);
+void arrow_scroll(app_t *app, sfEvent *event);
 int window_create(app_t *app);
 void window_apply_toggle(app_t *app);
 int view_create(app_t *app);
@@ -565,6 +564,8 @@ void text_draw(app_t *app, sfText *text);
 sfColor dark_soften(app_t const *app, sfColor color);
 void scroll_frame(scroll_t *s, float const *area, float content);
 void scroll_by(scroll_t *s, float pixels);
+void scroll_snap(scroll_t *s, float to);
+void scroll_wheel(app_t *app, scroll_t *s, float delta, float step);
 void scroll_jump(scroll_t *s, float pixels);
 void scroll_jump_end(scroll_t *s);
 float scroll_y(scroll_t const *s, float offset);

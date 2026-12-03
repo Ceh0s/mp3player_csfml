@@ -23,14 +23,6 @@ static int shown(app_t *app, dup_group_t const *group)
     return 0;
 }
 
-/*
-** the wheel moves about two songs
-*/
-void dupscene_scroll(app_t *app, float delta)
-{
-    scroll_by(&app->dupscene->rows, -delta * 2 * DUP_ROW_H);
-}
-
 static void status(app_t *app, dupscene_t *scene)
 {
     char line[160];
@@ -139,4 +131,52 @@ void dupscene_view(app_t *app)
     scroll_bar_draw(app, &scene->rows);
     if (widget_back(app))
         scene_back(app);
+}
+
+/*
+** an arrow goes to the next (or previous) top of a group, of its rows
+** below the first, or of a file of identical sound: *best is the
+** closest one after to (down) or before it (up)
+*/
+static void edge(float y, float to, float delta, float *best)
+{
+    if (delta < 0 && y > to + 0.5 && (*best < 0 || y < *best))
+        *best = y;
+    if (delta > 0 && y < to - 0.5 && (*best < 0 || y > *best))
+        *best = y;
+}
+
+static float arrow_target(app_t *app, float to, float delta)
+{
+    dupscene_t *scene = app->dupscene;
+    int nb_same = dup_same_count(app);
+    float offset = 0;
+    float best = -1;
+    dup_group_t *group = NULL;
+
+    for (int n = 0; scene->ready && n < nb_same + scene->list.nb; n++) {
+        if (item_h(app, n, nb_same) <= 0)
+            continue;
+        edge(offset, to, delta, &best);
+        group = n < nb_same ? NULL : &scene->list.groups[n - nb_same];
+        for (int i = 1; group && i < group->nb; i++)
+            edge(offset + DUP_HEAD_H + i * DUP_ROW_H, to, delta, &best);
+        offset += item_h(app, n, nb_same);
+    }
+    if (best < 0)
+        return delta < 0 ? offset : 0;
+    return best;
+}
+
+/*
+** the wheel slides about two songs, an arrow goes to the next row
+*/
+void dupscene_scroll(app_t *app, float delta)
+{
+    scroll_t *rows = &app->dupscene->rows;
+
+    if (app->arrow_key)
+        scroll_snap(rows, arrow_target(app, rows->to, delta));
+    else
+        scroll_by(rows, -delta * 2 * DUP_ROW_H);
 }

@@ -64,6 +64,7 @@ struct app_s {
     long save_us;
     long tick_loop;
     int scroll_held;
+    int arrow_key;
     scene_id_t scene;
     scene_id_t next_scene;
     scene_id_t path[NB_SCENES];

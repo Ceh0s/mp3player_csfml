@@ -47,7 +47,8 @@ void boards_event(app_t *app, sfEvent *event)
         boards_leave(app);
     }
     if (event->type == sfEvtMouseWheelScrolled)
-        scroll_by(&bd->list, -event->mouseWheelScroll.delta * 2 * 62);
+        scroll_wheel(app, &bd->list, event->mouseWheelScroll.delta,
+            bd->mode == BOARDS_LIST ? 62 : 56);
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;

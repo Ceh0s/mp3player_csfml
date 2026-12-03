@@ -48,7 +48,8 @@ void ranking_list_start(app_t *app)
 }
 
 /*
-** the wheel moves two rows of the tab shown (or of images)
+** the wheel moves two rows of the tab shown (or of images, or of names
+** in a tier shown alone: 30 px), an arrow one
 */
 void ranking_scroll(app_t *app, float delta)
 {
@@ -59,7 +60,9 @@ void ranking_scroll(app_t *app, float delta)
         step = HISTORY_STEP;
     if (ranking->tab == TAB_TIERS)
         step = TILE_MAX + TILE_GAP;
-    scroll_by(&ranking->list, -delta * 2 * step);
+    if (ranking->tab == TAB_TIERS && !app->show_images)
+        step = 30;
+    scroll_wheel(app, &ranking->list, delta, step);
 }
 
 static void header(app_t *app)

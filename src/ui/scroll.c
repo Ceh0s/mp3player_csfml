@@ -50,6 +50,34 @@ void scroll_by(scroll_t *s, float pixels)
 }
 
 /*
+** goes to the place to at once, without sliding (an arrow)
+*/
+void scroll_snap(scroll_t *s, float to)
+{
+    s->to = bounded(to, scroll_max(s));
+    s->pos = s->to;
+}
+
+/*
+** a notch of the wheel slides two rows (step px high); an arrow
+** (app->arrow_key) goes at once to the top of the next or previous row
+*/
+void scroll_wheel(app_t *app, scroll_t *s, float delta, float step)
+{
+    float row = 0;
+
+    if (!app->arrow_key || step <= 0) {
+        scroll_by(s, -delta * 2 * step);
+        return;
+    }
+    if (delta < 0)
+        row = floor(s->to / step + 0.01) + 1;
+    else
+        row = ceil(s->to / step - 0.01) - 1;
+    scroll_snap(s, row * step);
+}
+
+/*
 ** goes there at once (top of a new list, place kept when coming back);
 ** made valid by the next scroll_frame
 */

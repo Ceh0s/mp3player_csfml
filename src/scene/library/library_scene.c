@@ -213,8 +213,11 @@ static void key(app_t *app, sfEvent const *event)
 void libscene_event(app_t *app, sfEvent *event)
 {
     key(app, event);
-    if (event->type == sfEvtMouseWheelScrolled)
-        list_scroll(app, -event->mouseWheelScroll.delta * LIST_NOTCH);
+    if (event->type == sfEvtMouseWheelScrolled) {
+        list_scroll(app, 0);
+        scroll_wheel(app, &app->libscene->list,
+            event->mouseWheelScroll.delta, LIST_STEP);
+    }
     if (event->type == sfEvtMouseButtonPressed
         && event->mouseButton.button == sfMouseLeft
         && !app->libscene->selecting)

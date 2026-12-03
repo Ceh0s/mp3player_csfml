@@ -60,7 +60,8 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            prototypes)
 src/core/              création/destruction de l'app, boucle à tick, fenêtre, vue, signaux,
                        touches maintenues (keys.c : seuls Retour arrière et flèches répètent ;
-                       ↑ / ↓ = un cran de molette, donc défilement de toutes les listes)
+                       ↑ / ↓ = un cran de molette, donc défilement de toutes les listes,
+                       mais d'une ligne d'un coup : app->arrow_key, scroll_wheel)
 src/scene/             table des scènes
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
                        Classements / Doublons / Paramètres)
@@ -341,7 +342,9 @@ Principes en place :
   (`scroll_frame`), place ses lignes avec `scroll_y`, saute celles hors de vue
   (`scroll_seen`) et les entoure de `scroll_rows_begin` / `_end` (coupe ; au clic, rien
   hors de la zone ; `mouse_in_rect` ignore la souris hors de la coupe). Molette =
-  `scroll_by` (deux lignes), remise en haut ou place gardée = `scroll_jump`. Dans
+  `scroll_wheel` (deux lignes en douceur ; une flèche ↑ / ↓ va d'un coup au haut de la ligne
+  suivante ou précédente, `scroll_snap` ; doublons : bords des groupes et de leurs lignes),
+  remise en haut ou place gardée = `scroll_jump`. Dans
   `update` : `scroll_grab` (appui sur la barre) puis `scroll_update` ; le relâchement qui
   suit est avalé par `loop.c` (`app->scroll_held`). Listes : bibliothèque, classements
   (leaderboard, départage avec défilement auto en glissant, historique, tier ouvert),
@@ -502,6 +505,25 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.32 — Tournois (à faire, `Features_and_bugs.md` du 2026-12-03, partie 2)
+Décisions de l'auteur (2026-12-03) :
+- Nouveau mode à part de la battle : créer un tournoi, choisir les participants (option
+  « tous »), choisir à la création un ou plusieurs formats à enchaîner (élimination
+  directe, double élimination, ronde suisse, groupes…), ajustés ou non au nombre de
+  participants ; règles de seeding et de départage (Buchholz, H2H, bracket reset, seed
+  initial…) par défaut ou laissées au format.
+- Match : option entre un vainqueur en une battle et des Best Of (manches = catégories
+  tirées au hasard, comme des maps).
+- Résultats dans leur propre historique, **séparés** de `battles.log` ; classement
+  compétitif à part (type VRS : decay, tiers de tournoi, invitations, qualifs), avec la
+  possibilité d'un troisième classement mélangeant les deux scores.
+- Ensuite : organisations fictives, cashprize, leaderboard global, régions (si l'info est
+  trouvable). L'auteur fournira des assets si demandé (affichage type Liquipedia / HLTV).
+
+### Phase 4.31 — Flèches ligne par ligne (faite, `Features_and_bugs.md` du 2026-12-03)
+- ↑ / ↓ retrouvent l'ancien comportement : une ligne par appui, sans glissement, la liste
+  calée sur le haut d'une ligne (`scroll_wheel`, `scroll_snap`). La molette ne change pas.
 
 ### Phase 4.30 — Artistes classés par leurs titres
 - Troisième bouton « Moy. des titres » à côté de « Musiques » / « Artistes » dans les

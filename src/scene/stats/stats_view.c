@@ -24,7 +24,7 @@ static int match(app_t *app, stat_row_t const *row)
 */
 void stats_scroll(app_t *app, float delta)
 {
-    scroll_by(&app->stats->list, -delta * 2 * BOARD_STEP);
+    scroll_wheel(app, &app->stats->list, delta, BOARD_STEP);
 }
 
 /*

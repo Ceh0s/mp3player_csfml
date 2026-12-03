@@ -119,7 +119,7 @@ static void poll_events(app_t *app)
         if (event.type == sfEvtMouseButtonPressed
             && event.mouseButton.button == sfMouseLeft)
             app->wg->press = app->mouse;
-        arrow_scroll(&event);
+        arrow_scroll(app, &event);
         if ((typing(app) && caret_key(app, &event))
             || search_event(app, &event))
             continue;

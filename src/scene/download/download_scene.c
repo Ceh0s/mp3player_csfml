@@ -45,7 +45,7 @@ static void key_pressed(app_t *app, sfKeyCode key)
 
 static void wheel(app_t *app, float delta)
 {
-    scroll_by(&app->dlscene->list, -delta * 2 * DLPOPUP_STEP);
+    scroll_wheel(app, &app->dlscene->list, delta, DLPOPUP_STEP);
 }
 
 /*

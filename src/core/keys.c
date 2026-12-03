@@ -57,12 +57,14 @@ int key_repeated(app_t *app, sfEvent const *event)
 
 /*
 ** an up or down arrow becomes one notch of the wheel: every screen with
-** a list already follows it (the fields only use left and right)
+** a list already follows it (the fields only use left and right);
+** app->arrow_key tells scroll_wheel to move one row at once
 */
-void arrow_scroll(sfEvent *event)
+void arrow_scroll(app_t *app, sfEvent *event)
 {
     sfKeyCode code = sfKeyUnknown;
 
+    app->arrow_key = 0;
     if (event->type != sfEvtKeyPressed)
         return;
     code = event->key.code;
@@ -71,4 +73,5 @@ void arrow_scroll(sfEvent *event)
     memset(event, 0, sizeof(sfEvent));
     event->type = sfEvtMouseWheelScrolled;
     event->mouseWheelScroll.delta = code == sfKeyUp ? 1 : -1;
+    app->arrow_key = 1;
 }
