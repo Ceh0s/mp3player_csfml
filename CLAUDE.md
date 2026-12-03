@@ -524,6 +524,16 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.33 — Retouches des tournois (à faire, plan validé puis mis de côté)
+Plan complet : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du
+2026-12-03, mis à jour). À faire avant l'étape 2 des tournois :
+- curseur sur la rencontre jouée après un vote, écran centré dessus ;
+- plus de limite de participants (bracket alloué, manches rangées par match, défilement
+  aussi en largeur) ;
+- touche d'action (Tab par défaut, réglable dans les Paramètres) : mode navigation entre
+  rencontres jouables, case qui scintille, Entrée la joue, l'écran la suit ;
+- renommer un tournoi (crayon à côté du nom).
+
 ### Phase 4.32 — Tournois (`Features_and_bugs.md` du 2026-12-03, partie 2)
 En trois étapes (choix de l'auteur) :
 1. **Socle (fait)** : écran « Tournois » (accueil), création (nom, musiques ou artistes,
