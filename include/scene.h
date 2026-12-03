@@ -34,6 +34,7 @@ typedef enum scene_id_e {
     DUPLICATES,
     SETTINGS,
     STATS,
+    TOURNAMENT,
     NB_SCENES
 } scene_id_t;
 
@@ -617,5 +618,56 @@ typedef struct statscene_s {
     int dirty;
     rank_t hover;
 } statscene_t;
+
+typedef enum tour_mode_e {
+    TOUR_LIST,
+    TOUR_CREATE,
+    TOUR_BRACKET,
+    TOUR_MATCH
+} tour_mode_t;
+
+/*
+** a song or an artist that may play in the tournament being created
+*/
+typedef struct tour_cand_s {
+    rank_t rank;
+    int checked;
+} tour_cand_t;
+
+/*
+** tournaments screen: list, creation, bracket of one, match in play
+** draft : settings of the tournament being created (players unused),
+** seed_cat : category of its seeding (CAT_TOTAL allowed)
+** cands : who may play, in the order of the seeds; swap : candidate
+** whose seed was clicked first (two clicks swap them), -1 if none
+** tour / bracket / ranks : tournament shown, its bracket played again,
+** ranks[i] = its player of seed i + 1
+** match : index in the bracket of the match in play, category : the
+** one of its game, focus : side chosen with the arrows (-1 = none)
+** remove_ask : 1 once "Supprimer le tournoi" was clicked
+** hover : song or artist under the mouse at the last drawing (right
+** click = its page)
+** list : scroll of the tournaments, the candidates or the bracket
+*/
+typedef struct tourscene_s {
+    sfTexture *bg_texture;
+    sfSprite *bg;
+    sfRectangleShape *panel;
+    tour_mode_t mode;
+    tournament_t draft;
+    int seed_cat;
+    tour_cand_t *cands;
+    int nb_cands;
+    int swap;
+    tournament_t *tour;
+    bracket_t bracket;
+    rank_t *ranks;
+    int match;
+    int category;
+    int focus;
+    int remove_ask;
+    rank_t hover;
+    scroll_t list;
+} tourscene_t;
 
 #endif

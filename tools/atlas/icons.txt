@@ -18,3 +18,4 @@ image
 dice
 skip
 ban
+bracket

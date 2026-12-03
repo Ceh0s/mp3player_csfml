@@ -8,6 +8,10 @@
 
 #include "mp3player.h"
 
+#define HOME_X 90
+#define HOME_W 240
+#define HOME_STEP 250
+
 enum home_ids {
     HOME_PLAY,
     HOME_CLOSE
@@ -35,18 +39,22 @@ int home_init(app_t *app)
 }
 
 /*
-** drawn with the widgets, under the play button (centered anchor)
+** drawn with the widgets, under the play button (centered anchor), one
+** button every HOME_STEP pixels
 */
 static void menu_left(app_t *app, float y)
 {
-    if (widget_icon_button(app, (float [4]){160, y, 250, 64}, ICON_NOTE,
-            "Bibliothèque"))
+    if (widget_icon_button(app, (float [4]){HOME_X, y, HOME_W, 64},
+            ICON_NOTE, "Bibliothèque"))
         scene_open(app, LIBRARY);
-    if (widget_icon_button(app, (float [4]){430, y, 250, 64}, ICON_SWORDS,
-            "Battle"))
+    if (widget_icon_button(app, (float [4]){HOME_X + HOME_STEP, y, HOME_W,
+            64}, ICON_SWORDS, "Battle"))
         scene_open(app, BATTLE);
-    if (widget_icon_button(app, (float [4]){700, y, 250, 64}, ICON_TROPHY,
-            "Classements"))
+    if (widget_icon_button(app, (float [4]){HOME_X + 2 * HOME_STEP, y,
+            HOME_W, 64}, ICON_BRACKET, "Tournois"))
+        scene_open(app, TOURNAMENT);
+    if (widget_icon_button(app, (float [4]){HOME_X + 3 * HOME_STEP, y,
+            HOME_W, 64}, ICON_TROPHY, "Classements"))
         scene_open(app, RANKING);
 }
 
@@ -55,16 +63,16 @@ static void menu(app_t *app)
     float y = 740 + app->extra_h / 2;
 
     menu_left(app, y);
-    if (widget_icon_button(app, (float [4]){970, y, 250, 64}, ICON_CHART,
-            "Statistiques"))
+    if (widget_icon_button(app, (float [4]){HOME_X + 4 * HOME_STEP, y,
+            HOME_W, 64}, ICON_CHART, "Statistiques"))
         scene_open(app, STATS);
-    if (widget_icon_button(app, (float [4]){1240, y, 250, 64}, ICON_COPY,
-            "Doublons")) {
+    if (widget_icon_button(app, (float [4]){HOME_X + 5 * HOME_STEP, y,
+            HOME_W, 64}, ICON_COPY, "Doublons")) {
         app->dup_since = 0;
         scene_open(app, DUPLICATES);
     }
-    if (widget_icon_button(app, (float [4]){1510, y, 250, 64}, ICON_GEAR,
-            "Paramètres"))
+    if (widget_icon_button(app, (float [4]){HOME_X + 6 * HOME_STEP, y,
+            HOME_W, 64}, ICON_GEAR, "Paramètres"))
         scene_open(app, SETTINGS);
 }
 

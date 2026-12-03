@@ -85,6 +85,7 @@ void library_destroy(library_t *lib)
     video_aliases_free(lib);
     manual_forget(lib, -1);
     board_flaws_free(lib);
+    tournament_remove(lib, NULL);
     free(lib->present);
     free(lib);
 }

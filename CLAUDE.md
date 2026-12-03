@@ -50,10 +50,12 @@ l'interface les exemples donnés par l'auteur pour expliquer une demande.
 ```
 main.c
 include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t, ranking_t,
-           pledit_t, boards_t, dlscene_t, dupscene_t, setscene_t, selection_t)  song.h
+           pledit_t, boards_t, dlscene_t, dupscene_t, setscene_t, selection_t,
+           tourscene_t)  song.h
            (song_t, fprint_t, artist_t, link_t, playlist_t, board_t, rule_t, rejected_t,
            source_t, note_t, period_t, video_alias_t, envelope_t, not_dup_t, dup_info_t, dup_pair_t, like_t, tie_order_t,
-           suggest_t, sug_state_t, settings_t, library_t, id3_tag_t)  download.h
+           suggest_t, sug_state_t, settings_t, library_t, id3_tag_t)  tournament.h
+           (tournament_t, tgame_t, tmatch_t, bracket_t)  download.h
            (download_t, dl_options_t, dl_entry_t, dl_report_t)  elo.h (arena_t, elo_t,
            rank_t, ranked_t, pool_t)
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
@@ -64,7 +66,7 @@ src/core/              création/destruction de l'app, boucle à tick, fenêtre,
                        mais d'une ligne d'un coup : app->arrow_key, scroll_wheel)
 src/scene/             table des scènes
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
-                       Classements / Doublons / Paramètres)
+                       Tournois / Classements / Statistiques / Doublons / Paramètres)
     library/           liste des musiques + barre de lecture (pochette du titre en
                        cours, clic = sa page) + onglets de playlists
                        + barre de tri et glisser-déposer (library_scene.c, _list,
@@ -91,6 +93,14 @@ src/scene/             table des scènes
                        la battle), clic droit = page de la musique ou de
                        l'artiste, état gardé au retour (_open, app->ranking_keep)
     settings/          paramètres (aide au survol)
+    tournament/        tournois : liste (_list), création à gauche (_create) et
+                       participants à droite (_players : cases, deux clics sur des
+                       numéros = échange de têtes de série), page d'un tournoi
+                       (_view : prochain match ou vainqueur, annuler le dernier
+                       vote, suppression en deux clics), bracket (_bracket), match
+                       (_match : cartes de la battle, catégorie tirée), passage
+                       d'un mode à l'autre (_open), tournoi ouvert gardé au retour
+                       d'une page (app->tourney_open)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
                        _build, _view)
@@ -190,12 +200,17 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (link_order.c)
     stats/             statistiques : lecture de listens.log, sommes (compteurs ou
                        période), tri
+    tournaments/       tournois : liste, joueurs, manches (tournament.c), bracket
+                       rejoué depuis les têtes de série et les manches
+                       (tournament_bracket.c), lecture du bracket (tour, nom, prochain
+                       match, vainqueur : _rounds), catégorie d'une manche et vote
+                       (_game)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
                        Suppr, Maj = sélection, Ctrl = mot par mot ; text_input.c :
                        Ctrl+A / C / X / V, la frappe remplace la sélection)
-assets/       atlas.png (45 icônes 256 px sur 10 colonnes : contours, puis les mêmes
+assets/       atlas.png (46 icônes 256 px sur 10 colonnes : contours, puis les mêmes
               en disque plein à l'indice + NB_ICONS, enum icon_e de ui.h ; refait par
               tools/atlas/make_atlas.sh), fonds JPEG, font.ttf,
               font_jp.otf (Noto Sans JP Medium, licence OFL : japonais, chinois,
@@ -451,6 +466,9 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
+| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), BO (1, 3, 5), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), match pour la 3e place, date |
+| `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut |
+| `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
 | `images/songs/`, `images/artists/` | `<id>.jpg` (400 px) et `<id>_s.jpg` (120 px), carrés |
@@ -506,7 +524,19 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.32 — Tournois (à faire, `Features_and_bugs.md` du 2026-12-03, partie 2)
+### Phase 4.32 — Tournois (`Features_and_bugs.md` du 2026-12-03, partie 2)
+En trois étapes (choix de l'auteur) :
+1. **Socle (fait)** : écran « Tournois » (accueil), création (nom, musiques ou artistes,
+   participants tirés d'un classement ou d'une playlist, tous cochés, 256 au plus ; têtes
+   de série par l'Elo d'une catégorie ou au hasard, puis échanges), élimination directe
+   (places 1-8-4-5-2-7-3-6, exempts pour les meilleures têtes de série), BO1 / BO3 / BO5,
+   catégorie de chaque manche tirée parmi celles du total sans se répéter dans un match
+   (ou toujours « Tout confondu »), match pour la 3e place en option, bracket à colonnes
+   défilant, annulation du dernier vote, suppression.
+2. **À faire** : double élimination, ronde suisse, groupes, enchaînement de phases,
+   règles de départage.
+3. **À faire** : classement compétitif (type VRS), puis classement mixte avec l'Elo.
+
 Décisions de l'auteur (2026-12-03) :
 - Nouveau mode à part de la battle : créer un tournoi, choisir les participants (option
   « tous »), choisir à la création un ou plusieurs formats à enchaîner (élimination

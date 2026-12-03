@@ -113,11 +113,11 @@ static void cards(app_t *app, battle_t *battle)
 
 /*
 ** the category in play, centered under the cards: its name, then its
-** description (useful when it was drawn by "Catégorie aléatoire")
+** description (useful when it was drawn by "Catégorie aléatoire"); also
+** under the cards of a match of a tournament
 */
-static void category_shown(app_t *app)
+void battle_category(app_t *app, int category)
 {
-    int category = app->arena.category;
     char const *name = category_name(app->lib, category);
     char const *desc = category < CAT_TOTAL
         ? app->lib->cats[category].desc : "Somme des catégories cochées.";
@@ -188,7 +188,7 @@ void battle_view(app_t *app)
     if (category_bar(app, &app->arena.category, 1))
         battle_next(app);
     if (battle->has_pair) {
-        category_shown(app);
+        battle_category(app, app->arena.category);
         cards(app, battle);
     } else
         widget_text(app, app->arena.kind == KIND_SONG ? "Pas assez de "

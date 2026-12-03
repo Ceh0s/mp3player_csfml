@@ -1,0 +1,143 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** tournaments screen: list of the tournaments, creation of one, its
+** bracket and the match in play (drawn with the widgets); Escape goes
+** back from the match to the bracket, then to the list
+*/
+
+#include "mp3player.h"
+
+/*
+** back from a page, the bracket shown before is shown again
+*/
+int tour_init(app_t *app)
+{
+    float panel[4] = {87, 110, 1745, PANEL_H};
+    sfColor dark = {0, 0, 0, 140};
+    tournament_t *tour = NULL;
+
+    app->tourscene = calloc(1, sizeof(tourscene_t));
+    if (!app->tourscene)
+        return 84;
+    app->tourscene->bg = background_create(BG_BLUR_PATH,
+        &app->tourscene->bg_texture);
+    app->tourscene->panel = rect_create(panel, &dark);
+    if (!app->tourscene->bg || !app->tourscene->panel)
+        return 84;
+    app->tourscene->swap = -1;
+    app->tourscene->focus = -1;
+    tour = tournament_by_id(app->lib, app->tourney_open);
+    if (tour)
+        return tour_open(app, tour);
+    return 0;
+}
+
+static void build(app_t *app)
+{
+    void (*const screens[4])(app_t *) = {&tour_list_view, &tour_create_view,
+        &tour_bracket_view, &tour_match_view};
+
+    screens[app->tourscene->mode](app);
+}
+
+static void escape(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (scene->mode == TOUR_LIST)
+        scene_back(app);
+    else if (scene->mode == TOUR_MATCH)
+        tour_match_leave(app);
+    else
+        tour_back_to_list(app);
+}
+
+static void key(app_t *app, sfKeyCode code)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (code == sfKeyEscape) {
+        escape(app);
+        return;
+    }
+    if (scene->mode == TOUR_MATCH)
+        tour_match_key(app, code);
+    else if (scene->mode == TOUR_BRACKET && code == sfKeyEnter)
+        tour_play(app, bracket_next(&scene->bracket));
+}
+
+static float wheel_step(tourscene_t const *scene)
+{
+    if (scene->mode == TOUR_BRACKET)
+        return TOUR_UNIT;
+    return scene->mode == TOUR_LIST ? 62 : 56;
+}
+
+void tour_event(app_t *app, sfEvent *event)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_CREATE)
+        text_input_n(app, scene->draft.name, TOURNEY_NAME,
+            event->text.unicode);
+    if (event->type == sfEvtKeyPressed)
+        key(app, event->key.code);
+    if (event->type == sfEvtMouseWheelScrolled)
+        scroll_wheel(app, &scene->list, event->mouseWheelScroll.delta,
+            wheel_step(scene));
+    if (event->type == sfEvtMouseButtonReleased
+        && event->mouseButton.button == sfMouseRight)
+        tour_right_click(app);
+    if (event->type != sfEvtMouseButtonReleased
+        || event->mouseButton.button != sfMouseLeft)
+        return;
+    app->wg->mode = WG_CLICK;
+    build(app);
+    app->wg->mode = WG_DRAW;
+}
+
+void tour_update(app_t *app)
+{
+    scroll_grab(app, &app->tourscene->list);
+    scroll_update(app, &app->tourscene->list);
+}
+
+void tour_draw(app_t *app)
+{
+    background_draw(app, app->tourscene->bg);
+    sfRenderWindow_drawRectangleShape(app->window, app->tourscene->panel,
+        NULL);
+    app->wg->mode = WG_DRAW;
+    memset(&app->tourscene->hover, 0, sizeof(rank_t));
+    build(app);
+    widget_tip_draw(app);
+}
+
+void tour_layout(app_t *app)
+{
+    sfVector2f size = {1745, PANEL_H + app->extra_h};
+
+    background_layout(app, app->tourscene->bg);
+    sfRectangleShape_setSize(app->tourscene->panel, size);
+}
+
+void tour_destroy(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (!scene)
+        return;
+    preview_stop(app);
+    if (scene->bg)
+        sfSprite_destroy(scene->bg);
+    if (scene->bg_texture)
+        sfTexture_destroy(scene->bg_texture);
+    if (scene->panel)
+        sfRectangleShape_destroy(scene->panel);
+    free(scene->cands);
+    free(scene->ranks);
+    free(scene);
+    app->tourscene = NULL;
+}

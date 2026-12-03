@@ -33,6 +33,9 @@ static void load_more(library_t *lib)
     category_drop_gone(lib);
     tsv_read(MANUAL_DB, &db_parse_manual, lib);
     tsv_read(BOARD_FLAWS_DB, &db_parse_board_flaw, lib);
+    tsv_read(TOURNEYS_DB, &db_parse_tournament, lib);
+    tsv_read(TOURNEY_PLAYERS_DB, &db_parse_tournament_player, lib);
+    tsv_read(TOURNEY_GAMES_DB, &db_parse_tournament_game, lib);
 }
 
 void db_load_all(library_t *lib)
@@ -80,7 +83,7 @@ int db_save_all(library_t *lib)
         ret = 84;
     if (db_save_splits(lib) == 84 || db_save_categories(lib) == 84)
         ret = 84;
-    if (db_save_manual(lib) == 84)
+    if (db_save_manual(lib) == 84 || db_save_tournaments(lib) == 84)
         ret = 84;
     return ret;
 }

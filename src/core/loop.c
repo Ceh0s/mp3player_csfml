@@ -32,6 +32,8 @@ static int typing(app_t *app)
         return app->libscene && app->libscene->sel.open;
     if (scene == STATS)
         return app->stats && app->stats->focus;
+    if (scene == TOURNAMENT)
+        return app->tourscene && app->tourscene->mode == TOUR_CREATE;
     return scene == EDIT || scene == PLAYLIST || scene == BOARDS
         || scene == DOWNLOAD;
 }
@@ -47,7 +49,8 @@ static int own_escape(app_t *app)
     if (app->catlist.open || app->catlist.edit)
         return 1;
     return scene == EDIT || scene == BOARDS || scene == DOWNLOAD
-        || scene == RANKING || scene == LIBRARY || scene == STATS;
+        || scene == RANKING || scene == LIBRARY || scene == STATS
+        || scene == TOURNAMENT;
 }
 
 static void global_event(app_t *app, sfEvent *event)

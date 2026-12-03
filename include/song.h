@@ -9,6 +9,7 @@
     #define SONG_H_
 
     #include "elo.h"
+    #include "tournament.h"
 
 typedef enum role_e {
     ROLE_MAIN,
@@ -590,6 +591,8 @@ typedef struct library_s {
     int builtin_gone[NB_BUILTIN];
     manual_t *manual;
     board_flaw_t *board_flaws;
+    tournament_t *tournaments;
+    int next_tournament;
     int envelopes_changed;
     song_t **present;
     int nb;

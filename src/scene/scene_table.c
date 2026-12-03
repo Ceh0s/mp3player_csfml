@@ -29,7 +29,9 @@ const scene_t scenes[NB_SCENES] = {
     {SETTINGS, &settings_init, &settings_event, NULL, &settings_draw,
         &settings_layout, &settings_destroy},
     {STATS, &stats_init, &stats_event, &stats_update, &stats_draw, &stats_layout,
-        &stats_destroy}
+        &stats_destroy},
+    {TOURNAMENT, &tour_init, &tour_event, &tour_update, &tour_draw,
+        &tour_layout, &tour_destroy}
 };
 
 /*

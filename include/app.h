@@ -38,6 +38,8 @@
 ** dl_range : duration range typed last on the download screen (seconds,
 ** -1 = no limit), kept until the app closes
 ** stats_opt : choices of the statistics screen, kept until the app closes
+** tourney_open : id of the tournament whose bracket is shown, shown again
+** when coming back from a page (0 = the list)
 */
 struct app_s {
     sfRenderWindow *window;
@@ -80,6 +82,8 @@ struct app_s {
     dupscene_t *dupscene;
     setscene_t *settings;
     statscene_t *stats;
+    tourscene_t *tourscene;
+    int tourney_open;
     song_t *edit_song;
     int battle_keep[2];
     ranking_keep_t ranking_keep;

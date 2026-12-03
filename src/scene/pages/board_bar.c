@@ -11,9 +11,10 @@
 #include "mp3player.h"
 
 /*
-** the first board has no previous one: the last one is returned
+** the first board has no previous one: the last one is returned (also
+** used by the creation of a tournament)
 */
-static int previous_board(library_t *lib, board_t const *cur)
+int previous_board(library_t *lib, board_t const *cur)
 {
     board_t *board = lib->boards;
 
@@ -22,7 +23,7 @@ static int previous_board(library_t *lib, board_t const *cur)
     return board->id;
 }
 
-static int next_board(library_t *lib, board_t const *cur)
+int next_board(library_t *lib, board_t const *cur)
 {
     if (cur && cur->next)
         return cur->next->id;

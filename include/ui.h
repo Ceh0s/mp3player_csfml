@@ -79,6 +79,7 @@ typedef enum icon_e {
     ICON_DICE,
     ICON_SKIP,
     ICON_BAN,
+    ICON_BRACKET,
     NB_ICONS
 } icon_t;
 
