@@ -26,6 +26,8 @@ int tour_open(app_t *app, tournament_t *tour)
     tourscene_t *scene = app->tourscene;
 
     preview_stop(app);
+    if (bracket_build(tour, &scene->bracket) == 84)
+        return 84;
     free(scene->ranks);
     scene->ranks = calloc(tour->nb_players + 1, sizeof(rank_t));
     if (!scene->ranks)
@@ -35,8 +37,13 @@ int tour_open(app_t *app, tournament_t *tour)
     scene->tour = tour;
     scene->mode = TOUR_BRACKET;
     scene->remove_ask = 0;
-    bracket_build(tour, &scene->bracket);
+    scene->navigate = 0;
+    scene->renaming = 0;
     scroll_jump(&scene->list, 0);
+    scene->x_pos = 0;
+    scene->x_to = 0;
+    scene->cursor = bracket_next(&scene->bracket);
+    tour_follow(app, 0);
     app->tourney_open = tour->id;
     return 0;
 }
@@ -48,6 +55,8 @@ void tour_back_to_list(app_t *app)
     preview_stop(app);
     scene->mode = TOUR_LIST;
     scene->tour = NULL;
+    scene->navigate = 0;
+    scene->renaming = 0;
     free(scene->cands);
     scene->cands = NULL;
     scene->nb_cands = 0;
@@ -94,10 +103,47 @@ void tour_play(app_t *app, int index)
     scene->mode = TOUR_MATCH;
 }
 
+/*
+** back to the bracket, the cursor on the match left (out of the keyboard
+** mode once no match is left to play)
+*/
 void tour_match_leave(app_t *app)
 {
+    tourscene_t *scene = app->tourscene;
+
     preview_stop(app);
-    app->tourscene->mode = TOUR_BRACKET;
+    scene->mode = TOUR_BRACKET;
+    scene->cursor = scene->match;
+    if (bracket_next(&scene->bracket) < 0)
+        scene->navigate = 0;
+    tour_follow(app, 0);
+}
+
+void tour_rename_start(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    snprintf(scene->rename, TOURNEY_NAME, "%s", scene->tour->name);
+    scene->renaming = 1;
+    scene->navigate = 0;
+    scene->remove_ask = 0;
+}
+
+/*
+** save : 1 to keep the name typed (not if it is empty)
+*/
+void tour_rename_end(app_t *app, int save)
+{
+    tourscene_t *scene = app->tourscene;
+    char const *name = scene->rename;
+
+    scene->renaming = 0;
+    while (*name == ' ')
+        name++;
+    if (!save || *name == '\0')
+        return;
+    snprintf(scene->tour->name, TOURNEY_NAME, "%s", name);
+    db_save_tournaments(app->lib);
 }
 
 void tour_right_click(app_t *app)

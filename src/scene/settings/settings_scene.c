@@ -61,6 +61,47 @@ static void switch_row(app_t *app, float y, int *value,
     db_save_settings(app->lib);
 }
 
+/*
+** a click waits for a key (a second click or Escape gives up)
+*/
+static void action_key_row(app_t *app, float y)
+{
+    setscene_t *scene = app->settings;
+    char line[64];
+    char key[32];
+
+    if (scene->wait_key)
+        snprintf(line, sizeof(line), "Appuie sur une touche…");
+    else
+        snprintf(line, sizeof(line), "Touche d'action : %s",
+            key_name(app->lib->settings.action_key, key));
+    widget_text(app, scene->wait_key ? "Échap : annuler"
+        : "Tournois : choisir un match au clavier",
+        (float [3]){680, y + 14, 24}, &gray);
+    if (widget_button(app, (float [4]){130, y, 520, 56}, line))
+        scene->wait_key = !scene->wait_key;
+}
+
+/*
+** the keys that already do something are not taken
+*/
+static void take_key(app_t *app, sfKeyCode code)
+{
+    sfKeyCode const used[] = {sfKeyEnter, sfKeySpace, sfKeyUp, sfKeyDown,
+        sfKeyLeft, sfKeyRight, sfKeyF11, sfKeyUnknown};
+
+    if (code == sfKeyEscape) {
+        app->settings->wait_key = 0;
+        return;
+    }
+    for (size_t i = 0; i < sizeof(used) / sizeof(used[0]); i++)
+        if (code == used[i])
+            return;
+    app->lib->settings.action_key = code;
+    app->settings->wait_key = 0;
+    db_save_settings(app->lib);
+}
+
 static void view(app_t *app)
 {
     settings_t *set = &app->lib->settings;
@@ -69,12 +110,17 @@ static void view(app_t *app)
     switch_row(app, 250, &set->help, help);
     switch_row(app, 330, &set->ellipsis, ellipsis);
     switch_row(app, 410, &set->dark, dark_mode);
+    action_key_row(app, 490);
     if (widget_back(app))
         scene_back(app);
 }
 
 void settings_event(app_t *app, sfEvent *event)
 {
+    if (event->type == sfEvtKeyPressed && app->settings->wait_key) {
+        take_key(app, event->key.code);
+        return;
+    }
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;

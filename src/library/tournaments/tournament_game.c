@@ -72,8 +72,8 @@ int tournament_vote(library_t *lib, tournament_t *tour, bracket_t *b,
     game.loser = m->ids[1 - game_at[1]];
     if (tournament_game_add(tour, &game) == 84)
         return 84;
-    bracket_build(tour, b);
-    return db_save_tournaments(lib);
+    db_save_tournaments(lib);
+    return bracket_build(tour, b);
 }
 
 int tournament_undo(library_t *lib, tournament_t *tour, bracket_t *b)
@@ -81,6 +81,6 @@ int tournament_undo(library_t *lib, tournament_t *tour, bracket_t *b)
     if (tour->nb_games == 0)
         return 0;
     tour->nb_games--;
-    bracket_build(tour, b);
-    return db_save_tournaments(lib);
+    db_save_tournaments(lib);
+    return bracket_build(tour, b);
 }

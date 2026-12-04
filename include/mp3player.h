@@ -376,6 +376,17 @@ void tour_match_leave(app_t *app);
 void tour_match_key(app_t *app, sfKeyCode code);
 void tour_vote(app_t *app, int side);
 void tour_right_click(app_t *app);
+float tour_column_w(bracket_t const *b);
+float tour_box_center(bracket_t const *b, int round, int match);
+void tour_bracket_frame(app_t *app);
+void tour_follow(app_t *app, int slide);
+void tour_x_by(app_t *app, float pixels);
+void tour_x_update(app_t *app);
+int tour_navigate_key(app_t *app, sfKeyCode code);
+void tour_navigate_toggle(app_t *app);
+void tour_rename_start(app_t *app);
+void tour_rename_end(app_t *app, int save);
+char const *key_name(int code, char *buf);
 void battle_reload(app_t *app);
 void battle_restore(app_t *app);
 
@@ -1069,7 +1080,8 @@ void tournament_remove(library_t *lib, tournament_t *tour);
 int tournament_player_add(tournament_t *tour, int id);
 int tournament_game_add(tournament_t *tour, tgame_t const *game);
 int bracket_base(bracket_t const *b, int round);
-void bracket_build(tournament_t const *tour, bracket_t *b);
+int bracket_build(tournament_t const *tour, bracket_t *b);
+void bracket_free(bracket_t *b);
 void bracket_place(bracket_t const *b, int index, int *round, int *match);
 void bracket_round_name(bracket_t const *b, int round, int match,
     char *buf);

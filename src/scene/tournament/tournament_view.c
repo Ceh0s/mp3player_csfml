@@ -4,24 +4,59 @@
 ** File description:
 ** page of a tournament: its name and format, the next match or its
 ** winner, the bracket (tournament_bracket.c), the last vote taken back,
-** its removal (two clicks)
+** its removal (two clicks), its name changed (pencil)
 */
 
 #include "mp3player.h"
 
 static const sfColor gray = {180, 180, 180, 255};
 
-static void header(app_t *app, tourscene_t *scene)
+/*
+** the name typed in a field; Enter or the check keeps it, Escape or a
+** click elsewhere (swallowed) leaves it; returns 1 if the click is used
+*/
+static int rename_field(app_t *app, tourscene_t *scene)
+{
+    widget_field(app, (float [4]){130, 110, 900, 56}, scene->rename, 1);
+    if (widget_icon_tip(app, (float [4]){1046, 114, 48, 48}, ICON_CHECK,
+            "Enregistrer")) {
+        tour_rename_end(app, 1);
+        return 1;
+    }
+    if (app->wg->mode != WG_CLICK)
+        return app->wg->mode == WG_IDLE;
+    tour_rename_end(app, 0);
+    app->wg->mode = WG_IDLE;
+    return 1;
+}
+
+/*
+** returns 1 if a click was used by the name
+*/
+static int header(app_t *app, tourscene_t *scene)
 {
     tournament_t const *tour = scene->tour;
     char line[NAME_LEN];
+    float width = 0;
 
-    widget_fit(app, tour->name, (float [4]){130, 115, 40, 1000}, &sfWhite);
+    if (scene->renaming && rename_field(app, scene))
+        return 1;
+    if (!scene->renaming) {
+        widget_fit(app, tour->name, (float [4]){130, 115, 40, 1000},
+            &sfWhite);
+        width = widget_text_width(app, tour->name, 40);
+        if (widget_icon_tip(app, (float [4]){130 + (width > 1000 ? 1000
+                : width) + 20, 118, 44, 44}, ICON_EDIT, "Renommer")) {
+            tour_rename_start(app);
+            return 1;
+        }
+    }
     snprintf(line, sizeof(line), "%d %s   -   BO%d   -   %s",
         tour->nb_players, tour->kind == KIND_SONG ? "musiques" : "artistes",
         tour->bo, tour->drawn ? "catégories tirées au hasard"
         : "Tout confondu");
     widget_text(app, line, (float [3]){130, 170, 22}, &gray);
+    return 0;
 }
 
 /*
@@ -51,6 +86,25 @@ static int next(app_t *app, tourscene_t *scene)
 }
 
 /*
+** the gestures that are not seen: right click, the action key
+*/
+static void keys_help(app_t *app, tourscene_t const *scene, float y)
+{
+    char line[96];
+    char key[32];
+
+    widget_text(app, "Clic droit sur un nom : sa page",
+        (float [3]){620, y + 2, 20}, &gray);
+    if (scene->navigate)
+        snprintf(line, sizeof(line), "Entrée : jouer ce match");
+    else
+        snprintf(line, sizeof(line), "%s : choisir un match au clavier",
+            key_name(app->lib->settings.action_key, key));
+    if (bracket_next(&scene->bracket) >= 0)
+        widget_text(app, line, (float [3]){620, y + 30, 20}, &gray);
+}
+
+/*
 ** returns 1 if the tournament was removed
 */
 static int bottom(app_t *app, tourscene_t *scene)
@@ -63,8 +117,7 @@ static int bottom(app_t *app, tourscene_t *scene)
         scene->remove_ask = 0;
         tournament_undo(app->lib, scene->tour, &scene->bracket);
     }
-    widget_text(app, "Clic droit sur un nom : sa page",
-        (float [3]){620, y + 16, 22}, &gray);
+    keys_help(app, scene, y);
     if (!widget_icon_button(app, (float [4]){1380, y, 400, 56}, ICON_TRASH,
             scene->remove_ask ? "Confirmer la suppression"
             : "Supprimer le tournoi"))
@@ -83,8 +136,7 @@ void tour_bracket_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    header(app, scene);
-    if (next(app, scene) || bottom(app, scene))
+    if (header(app, scene) || next(app, scene) || bottom(app, scene))
         return;
     tour_bracket_rounds(app);
     if (scene->mode == TOUR_BRACKET && widget_back(app))

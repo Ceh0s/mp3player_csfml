@@ -70,11 +70,7 @@ void tournament_remove(library_t *lib, tournament_t *tour)
 
 int tournament_player_add(tournament_t *tour, int id)
 {
-    int *players = NULL;
-
-    if (tour->nb_players >= TOURNEY_MAX)
-        return 84;
-    players = realloc(tour->players, (tour->nb_players + 1) * sizeof(int));
+    int *players = realloc(tour->players, (tour->nb_players + 1) * sizeof(int));
     if (!players)
         return 84;
     tour->players = players;

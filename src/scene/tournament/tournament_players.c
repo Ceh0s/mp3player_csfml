@@ -3,8 +3,7 @@
 ** mp3player
 ** File description:
 ** creation of a tournament, right column: who may play (the songs or
-** artists of the chosen ranking or playlist), all checked at first (the
-** TOURNEY_MAX first seeds if more), in the order of the seeds; two
+** artists of the chosen ranking or playlist), all checked at first, in the order of the seeds; two
 ** clicks on seeds swap them
 */
 
@@ -66,8 +65,6 @@ void tour_candidates(app_t *app)
         qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_rating);
     else
         shuffle(scene->cands, scene->nb_cands);
-    for (int i = TOURNEY_MAX; i < scene->nb_cands; i++)
-        scene->cands[i].checked = 0;
 }
 
 int tour_checked(tourscene_t const *scene)

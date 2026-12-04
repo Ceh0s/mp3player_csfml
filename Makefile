@@ -7,6 +7,7 @@
 
 SRC_CORE	=	src/core/app_destroy.c\
 		src/core/app_init.c\
+		src/core/key_names.c\
 		src/core/keys.c\
 		src/core/loop.c\
 		src/core/signals.c\
@@ -29,6 +30,8 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_players.c\
 		src/scene/tournament/tournament_scene.c\
 		src/scene/tournament/tournament_view.c\
+		src/scene/tournament/tournament_follow.c\
+		src/scene/tournament/tournament_navigate.c\
 		src/scene/battle/battle_listen.c\
 		src/scene/battle/battle_scene.c\
 		src/scene/battle/battle_view.c\

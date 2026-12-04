@@ -22,7 +22,10 @@ static void status(app_t *app, tournament_t const *tour, char *line)
     int round = 0;
     int match = 0;
 
-    bracket_build(tour, b);
+    if (bracket_build(tour, b) == 84) {
+        snprintf(line, NAME_LEN + 64, "%s", "");
+        return;
+    }
     champion = bracket_champion(b);
     if (champion != TOURNEY_TBD) {
         tour_rank_of(app->lib, tour->kind, champion, &rank);

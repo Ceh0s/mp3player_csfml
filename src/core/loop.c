@@ -33,7 +33,10 @@ static int typing(app_t *app)
     if (scene == STATS)
         return app->stats && app->stats->focus;
     if (scene == TOURNAMENT)
-        return app->tourscene && app->tourscene->mode == TOUR_CREATE;
+        return app->tourscene && (app->tourscene->mode == TOUR_CREATE
+            || app->tourscene->renaming);
+    if (scene == SETTINGS)
+        return app->settings && app->settings->wait_key;
     return scene == EDIT || scene == PLAYLIST || scene == BOARDS
         || scene == DOWNLOAD;
 }
@@ -48,6 +51,8 @@ static int own_escape(app_t *app)
 
     if (app->catlist.open || app->catlist.edit)
         return 1;
+    if (scene == SETTINGS)
+        return app->settings && app->settings->wait_key;
     return scene == EDIT || scene == BOARDS || scene == DOWNLOAD
         || scene == RANKING || scene == LIBRARY || scene == STATS
         || scene == TOURNAMENT;

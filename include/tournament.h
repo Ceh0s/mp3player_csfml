@@ -12,8 +12,7 @@
 
     #include "elo.h"
 
-    /* players at most (8 rounds); TBD : not known yet, BYE : no one */
-    #define TOURNEY_MAX 256
+    /* TBD : not known yet, BYE : no one */
     #define TOURNEY_NAME 128
     #define TOURNEY_TBD -1
     #define TOURNEY_BYE -2
@@ -74,13 +73,22 @@ typedef struct tmatch_s {
 ** size : players rounded up to a power of 2; the round r starts at
 ** m[size - (size >> r)], the match for the third place is m[size - 1]
 ** need : games to win a match
+** m, places (seed at each place of the first round) and first are
+** allocated for cap matches, kept from one build to the next; the games
+** of m[i] are games[order[first[i]]] to games[order[first[i + 1] - 1]],
+** in the order they were voted (order : room for cap_games)
 */
 typedef struct bracket_s {
     int size;
     int rounds;
     int third;
     int need;
-    tmatch_t m[TOURNEY_MAX];
+    tmatch_t *m;
+    int *places;
+    int *first;
+    int cap;
+    int *order;
+    int cap_games;
 } bracket_t;
 
 #endif

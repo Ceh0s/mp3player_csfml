@@ -140,10 +140,7 @@ static void bottom(app_t *app, tourscene_t *scene)
             ? "Match pour la 3e place : oui" : "Match pour la 3e place : non",
             0))
         scene->draft.third = !scene->draft.third;
-    if (nb > TOURNEY_MAX)
-        widget_text(app, "256 participants au plus",
-            (float [3]){1030, y + 16, 22}, &gray);
-    if (nb < 2 || nb > TOURNEY_MAX) {
+    if (nb < 2) {
         if (app->wg->mode == WG_DRAW)
             widget_icon(app, (float [4]){create[0] + 8, y + 4, 48, 48},
                 ICON_CHECK, ICON_DIM);

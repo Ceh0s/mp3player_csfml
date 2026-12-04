@@ -4,8 +4,8 @@
 ** File description:
 ** reads and writes settings.tsv: the settings of the application, one
 ** per line (name, value); an unknown name is ignored
-** (help, dup_remove, shuffle, repeat, volume, mute, ellipsis, dark: see
-** settings_t; next_song: see db_parse_setting)
+** (help, dup_remove, shuffle, repeat, volume, mute, ellipsis, dark,
+** action_key: see settings_t; next_song: see db_parse_setting)
 */
 
 #include "mp3player.h"
@@ -52,6 +52,9 @@ void db_parse_setting(library_t *lib, char **fields, int nb)
         lib->settings.links_ordered = value != 0;
     if (strcmp(fields[0], "periods_started") == 0)
         lib->settings.periods_started = value != 0;
+    if (strcmp(fields[0], "action_key") == 0 && value >= 0
+        && value < sfKeyCount)
+        lib->settings.action_key = value;
     if (strcmp(fields[0], "next_song") == 0 && value > lib->next_song)
         lib->next_song = value;
     if (strcmp(fields[0], "next_artist") == 0 && value > lib->next_artist)
@@ -67,6 +70,7 @@ void db_load_settings(library_t *lib)
     lib->settings.help = 1;
     lib->settings.volume = 100;
     lib->settings.ellipsis = 1;
+    lib->settings.action_key = sfKeyTab;
     tsv_read(SETTINGS_DB, &db_parse_setting, lib);
 }
 
@@ -90,5 +94,6 @@ int db_save_settings(library_t *lib)
     fprintf(file, "battle_random\t%d\n", lib->settings.battle_random);
     fprintf(file, "links_ordered\t%d\n", lib->settings.links_ordered);
     fprintf(file, "periods_started\t%d\n", lib->settings.periods_started);
+    fprintf(file, "action_key\t%d\n", lib->settings.action_key);
     return tsv_commit(file, SETTINGS_DB);
 }

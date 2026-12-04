@@ -558,6 +558,8 @@ typedef struct settings_s {
     int battle_random;
     int links_ordered;
     int periods_started;
+    /* sfKeyCode of the key that moves in a bracket with the arrows */
+    int action_key;
 } settings_t;
 
 typedef struct library_s {

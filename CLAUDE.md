@@ -61,9 +61,11 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
            prototypes)
 src/core/              création/destruction de l'app, boucle à tick, fenêtre, vue, signaux,
+                       nom affiché d'une touche (key_names.c),
                        touches maintenues (keys.c : seuls Retour arrière et flèches répètent ;
                        ↑ / ↓ = un cran de molette, donc défilement de toutes les listes,
-                       mais d'une ligne d'un coup : app->arrow_key, scroll_wheel)
+                       mais d'une ligne d'un coup : app->arrow_key, scroll_wheel ;
+                       pas en mode clavier d'un bracket)
 src/scene/             table des scènes
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
                        Tournois / Classements / Statistiques / Doublons / Paramètres)
@@ -92,14 +94,20 @@ src/scene/             table des scènes
                        face à face ; aussi ouvert par le bouton « Historique » de
                        la battle), clic droit = page de la musique ou de
                        l'artiste, état gardé au retour (_open, app->ranking_keep)
-    settings/          paramètres (aide au survol)
+    settings/          paramètres (aide au survol, touche d'action : la touche
+                       suivante est prise, Échap annule)
     tournament/        tournois : liste (_list), création à gauche (_create) et
                        participants à droite (_players : cases, deux clics sur des
                        numéros = échange de têtes de série), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
-                       vote, suppression en deux clics), bracket (_bracket), match
+                       vote, suppression en deux clics, crayon = renommer), bracket
+                       (_bracket : curseur en cadre blanc, défilement en largeur
+                       au-delà de 7 tours : _follow, Maj + molette, ← / →),
+                       choix d'un match au clavier (_navigate : touche d'action,
+                       flèches entre rencontres jouables, Entrée), match
                        (_match : cartes de la battle, catégorie tirée), passage
-                       d'un mode à l'autre (_open), tournoi ouvert gardé au retour
+                       d'un mode à l'autre (_open ; curseur sur la rencontre jouée
+                       au retour d'un match), tournoi ouvert gardé au retour
                        d'une page (app->tourney_open)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
@@ -469,7 +477,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), BO (1, 3, 5), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), match pour la 3e place, date |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
 | `images/songs/`, `images/artists/` | `<id>.jpg` (400 px) et `<id>_s.jpg` (120 px), carrés |
 
@@ -524,20 +532,25 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.33 — Retouches des tournois (à faire, plan validé puis mis de côté)
-Plan complet : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du
-2026-12-03, mis à jour). À faire avant l'étape 2 des tournois :
-- curseur sur la rencontre jouée après un vote, écran centré dessus ;
-- plus de limite de participants (bracket alloué, manches rangées par match, défilement
-  aussi en largeur) ;
-- touche d'action (Tab par défaut, réglable dans les Paramètres) : mode navigation entre
-  rencontres jouables, case qui scintille, Entrée la joue, l'écran la suit ;
-- renommer un tournoi (crayon à côté du nom).
+### Phase 4.33 — Retouches des tournois (faite)
+Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du
+2026-12-03, mis à jour), avant l'étape 2 des tournois :
+- curseur (cadre blanc, distinct du cadre jaune des rencontres jouables) sur la rencontre
+  jouée au retour d'un match ; l'écran la centre si elle n'est pas entièrement visible ;
+- plus de limite de participants : `bracket_t` alloué (`bracket_build` agrandit, `bracket_free`),
+  manches rangées par match (tri par comptage, `first` / `order`) ; 4 000 joueurs < 0,1 ms.
+  Colonnes d'au moins 240 px, défilement en largeur au-delà de 7 tours ;
+- touche d'action (Tab par défaut, `action_key`, réglable dans les Paramètres) : mode
+  clavier, le cadre scintille, ↑ / ↓ dans la colonne, ← / → vers la rencontre jouable la
+  plus proche du tour voisin, Entrée la joue, Échap ou la touche en sortent ; le mode reste
+  actif au retour d'un match tant qu'il reste une rencontre ;
+- renommer un tournoi (crayon à côté du nom ; Entrée ou la coche, Échap ou un clic
+  ailleurs annule).
 
 ### Phase 4.32 — Tournois (`Features_and_bugs.md` du 2026-12-03, partie 2)
 En trois étapes (choix de l'auteur) :
 1. **Socle (fait)** : écran « Tournois » (accueil), création (nom, musiques ou artistes,
-   participants tirés d'un classement ou d'une playlist, tous cochés, 256 au plus ; têtes
+   participants tirés d'un classement ou d'une playlist, tous cochés ; têtes
    de série par l'Elo d'une catégorie ou au hasard, puis échanges), élimination directe
    (places 1-8-4-5-2-7-3-6, exempts pour les meilleures têtes de série), BO1 / BO3 / BO5,
    catégorie de chaque manche tirée parmi celles du total sans se répéter dans un match

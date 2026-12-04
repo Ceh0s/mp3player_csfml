@@ -62,10 +62,14 @@ typedef struct search_s {
     int changed;
 } search_t;
 
+/*
+** wait_key : 1 after a click on the action key, until a key is pressed
+*/
 typedef struct setscene_s {
     sfTexture *bg_texture;
     sfSprite *bg;
     sfRectangleShape *panel;
+    int wait_key;
 } setscene_t;
 
 typedef struct home_s {
@@ -648,6 +652,10 @@ typedef struct tour_cand_s {
 ** hover : song or artist under the mouse at the last drawing (right
 ** click = its page)
 ** list : scroll of the tournaments, the candidates or the bracket
+** x_pos / x_to : scroll of the bracket in width, shown / aimed at
+** cursor : match of the bracket framed (-1 = none); navigate : 1 while
+** the arrows move it (action key), blink : time of its blinking (us)
+** renaming : 1 while the name is typed in rename
 */
 typedef struct tourscene_s {
     sfTexture *bg_texture;
@@ -668,6 +676,13 @@ typedef struct tourscene_s {
     int remove_ask;
     rank_t hover;
     scroll_t list;
+    float x_pos;
+    float x_to;
+    int cursor;
+    int navigate;
+    long blink;
+    int renaming;
+    char rename[TOURNEY_NAME];
 } tourscene_t;
 
 #endif
