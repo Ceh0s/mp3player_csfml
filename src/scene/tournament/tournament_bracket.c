@@ -94,8 +94,8 @@ static int match_box(app_t *app, int index, float const *box)
     char name[64];
 
     if (st->m[index].tag && app->wg->mode == WG_DRAW) {
-        stage_round_name(st, index, name);
-        widget_fit(app, name, (float [4]){box[0], box[1] - 28, 20, box[2]},
+        stage_tag_name(st, index, name);
+        widget_fit(app, name, (float [4]){box[0], box[1] - 34, 20, box[2]},
             &gray);
     }
     if (stage_playable(st, index)) {
@@ -250,6 +250,7 @@ void tour_bracket_rounds(app_t *app)
         return;
     lower_titles(app, &scene->stage);
     tour_groups_draw(app);
+    tour_swiss_draw(app);
     boxes(app);
     scroll_rows_end(app);
 }

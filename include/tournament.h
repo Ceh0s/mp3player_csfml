@@ -19,6 +19,7 @@
     #define TOURNEY_BYE -2
     #define FORMAT_TIES 4
     #define GROUP_MAX 32
+    #define SWISS_MAX 16
 
 /*
 ** kinds of phases (FMT_SINGLE : single elimination)
@@ -137,7 +138,10 @@ typedef struct tournament_s {
 ** round / match : keys of its games; need : games to win it
 ** col / y : column of the view and middle of the box from its top
 ** from : matches drawn linked to it (-1 = none); tag : 1 if its name is
-** written over it (third place)
+** written over it (third place, first match of a record in swiss);
+** real : players that may really come to it (double elimination); skip :
+** not played nor drawn; record : wins and losses of its first player
+** before its round (swiss)
 */
 typedef struct tmatch_s {
     int ids[2];
@@ -153,6 +157,7 @@ typedef struct tmatch_s {
     int tag;
     int real;
     int skip;
+    int record[2];
 } tmatch_t;
 
 /*
@@ -194,6 +199,8 @@ typedef struct tgroup_s {
 ** places : seed at each place of the first round; the games of m[i] are
 ** games[order[first[i]]] to games[order[first[i + 1] - 1]]
 ** rank : standings, in their order; done : 1 when every match is played
+** met : match of each seed in each round (swiss: met[seed * rounds + r],
+** -1 none)
 ** the arrays are kept from one build to the next (cap...)
 */
 typedef struct stage_s {
@@ -222,6 +229,8 @@ typedef struct stage_s {
     tgroup_t *groups;
     int nb_groups;
     int cap_groups;
+    int *met;
+    int cap_met;
     int done;
 } stage_t;
 

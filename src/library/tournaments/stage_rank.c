@@ -12,7 +12,8 @@
 
 /*
 ** wins, losses and games of the matches m[from .. to) for each player
-** (st->rank by seed), then the Buchholz: the wins of its opponents
+** (st->rank by seed; a bye won counts as a win), then the Buchholz: the
+** wins of its opponents
 */
 void stage_tally(stage_t *st, int from, int to)
 {
@@ -21,7 +22,9 @@ void stage_tally(stage_t *st, int from, int to)
 
     for (int i = from; i < to; i++) {
         m = &st->m[i];
-        for (int s = 0; s < 2 && m->seeds[0] >= 0 && m->seeds[1] >= 0; s++) {
+        for (int s = 0; s < 2; s++) {
+            if (m->seeds[s] < 0)
+                continue;
             p = &st->rank[m->seeds[s]];
             p->games += m->wins[s] - m->wins[1 - s];
             p->wins += m->winner == s;
@@ -37,43 +40,57 @@ void stage_tally(stage_t *st, int from, int to)
     }
 }
 
-static int in_block(int const *seeds, int nb, int seed)
+/*
+** a win of the match m between two players of the block (slot : place
+** in the block of each seed, -1 out of it)
+*/
+static void count_win(tmatch_t const *m, int const *slot, int *keys)
 {
-    for (int i = 0; i < nb; i++)
-        if (seeds[i] == seed)
-            return 1;
-    return 0;
+    if (m->winner < 0 || m->seeds[0] < 0 || m->seeds[1] < 0)
+        return;
+    if (slot[m->seeds[0]] >= 0 && slot[m->seeds[1]] >= 0)
+        keys[slot[m->seeds[m->winner]]]++;
 }
 
 /*
-** wins of the player seed in the matches against the players of the
-** block only
+** keys[i] = wins of seeds[i] in the matches against the players of the
+** block only: the matches of each one in swiss (met, each match seen from
+** its winner), else all of them
 */
-static int head_to_head(stage_t const *st, int const *seeds, int nb,
-    int const *range, int seed)
+static void head_to_head(stage_t const *st, int const *seeds, int nb,
+    int const *range, int *keys)
 {
-    tmatch_t const *m = NULL;
-    int wins = 0;
+    int *slot = malloc((st->nb_players + 1) * sizeof(int));
+    int match = 0;
 
-    for (int i = range[0]; i < range[1]; i++) {
-        m = &st->m[i];
-        if (m->winner < 0 || m->seeds[m->winner] != seed)
-            continue;
-        wins += in_block(seeds, nb, m->seeds[1 - m->winner]);
-    }
-    return wins;
+    for (int i = 0; i < nb; i++)
+        keys[i] = 0;
+    if (!slot)
+        return;
+    for (int i = 0; i < st->nb_players; i++)
+        slot[i] = -1;
+    for (int i = 0; i < nb; i++)
+        slot[seeds[i]] = i;
+    for (int i = 0; i < nb && st->fmt.type == FMT_SWISS; i++)
+        for (int r = 0; r < st->rounds; r++) {
+            match = st->met[seeds[i] * st->rounds + r];
+            if (match >= 0 && st->m[match].winner >= 0
+                && st->m[match].seeds[st->m[match].winner] == seeds[i])
+                count_win(&st->m[match], slot, keys);
+        }
+    for (int i = range[0]; i < range[1] && st->fmt.type != FMT_SWISS; i++)
+        count_win(&st->m[i], slot, keys);
+    free(slot);
 }
 
-static int key_of(stage_t const *st, int const *seeds, int nb,
-    int const *range, int i)
+static int key_of(stage_t const *st, int const *seeds, int const *range,
+    int i)
 {
     tplace_t const *p = &st->rank[seeds[i]];
 
     switch (st->fmt.ties[range[2]]) {
     case TIE_WINS:
         return p->wins;
-    case TIE_H2H:
-        return head_to_head(st, seeds, nb, range, seeds[i]);
     case TIE_BUCHHOLZ:
         return p->buchholz;
     case TIE_GAMES:
@@ -125,8 +142,11 @@ static void rank_level(stage_t *st, int *seeds, int nb, int const *range)
     keys = malloc(nb * sizeof(int));
     if (!keys)
         return;
-    for (int i = 0; i < nb; i++)
-        keys[i] = key_of(st, seeds, nb, range, i);
+    if (st->fmt.ties[range[2]] == TIE_H2H)
+        head_to_head(st, seeds, nb, range, keys);
+    else
+        for (int i = 0; i < nb; i++)
+            keys[i] = key_of(st, seeds, range, i);
     sort_keys(seeds, keys, nb);
     for (int i = 1; i <= nb; i++)
         if (i == nb || keys[i] != keys[start]) {

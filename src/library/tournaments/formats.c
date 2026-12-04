@@ -18,7 +18,9 @@ static const format_t builtins[] = {
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
         {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL}
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL},
+    {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -58,7 +60,7 @@ format_t const *format_builtin(int i)
 */
 int format_type_ready(format_type_t type)
 {
-    return type != FMT_SWISS;
+    return type < NB_FORMAT_TYPES;
 }
 
 char const *format_type_name(format_type_t type)
@@ -159,7 +161,7 @@ void format_resolve(format_t *fmt, int nb)
         fmt->group_size = GROUP_MAX;
     if (fmt->type == FMT_GROUPS && nb > 0)
         resolve_groups(fmt, nb);
-    if (fmt->modulable && fmt->type == FMT_SWISS) {
+    if (fmt->modulable && fmt->type == FMT_SWISS && nb > 0) {
         fmt->wins = fit < 1 ? 1 : fit;
         fmt->losses = fmt->wins;
     }
@@ -167,6 +169,10 @@ void format_resolve(format_t *fmt, int nb)
         fmt->wins = 1;
     if (fmt->losses < 1)
         fmt->losses = 1;
+    if (fmt->wins > SWISS_MAX)
+        fmt->wins = SWISS_MAX;
+    if (fmt->losses > SWISS_MAX)
+        fmt->losses = SWISS_MAX;
     if (fmt->advance < 1)
         fmt->advance = 1;
 }

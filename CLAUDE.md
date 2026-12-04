@@ -105,7 +105,8 @@ src/scene/             table des scènes
                        format de l'auteur modifié : _format_edit ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
                        derniers), onglets des phases (_tabs, « + » quand la dernière
-                       est finie), tableaux des groupes (_groups), page d'un tournoi
+                       est finie), tableaux des groupes (_groups, aussi
+                       celui de la suisse : _swiss), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
                        (_bracket : curseur en cadre blanc, défilement en largeur
@@ -221,6 +222,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        modulable), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, élimination directe : stage_single.c, double
                        élimination : stage_double.c, groupes : stage_groups.c,
+                       ronde suisse : stage_swiss.c, appariements :
+                       swiss_pairs.c, classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
                        (prochain match, noms des tours, places : stage_read.c),
                        catégorie d'une manche (dans la pool) et vote (_game)
@@ -572,7 +575,19 @@ sous-étapes commitées à part :
    qualifiés une fois le groupe joué ; places partagées par rang dans le groupe (1ers =
    1-G…). Modulable = taille fixe, nombre de groupes qui suit ; au plus 32 par groupe
    (`GROUP_MAX`). Un format lu sur disque n'est résolu qu'au nombre de joueurs de sa phase.
-4. Ronde suisse (modulable).
+4. **Faite** : ronde suisse (`stage_swiss.c`) : rondes appariées une à une quand la
+   précédente est jouée, jusqu'à `wins` victoires (qualifié) ou `losses` défaites
+   (éliminé) ; modulable = max(1, ⌈log2 n⌉ − 1) des deux (3/3 à 16). Appariement
+   (`swiss_pairs.c`) : actifs par victoires, Buchholz, tête de série ; exempt (une
+   victoire) au moins bien placé qui n'en a pas eu ; meilleur contre moins bon de son
+   bilan, le joueur en trop descend, revanches évitées par retour en arrière (sinon
+   acceptées). Matchs décisifs en `bo_final`. Une colonne par ronde, rencontres groupées
+   sous leur bilan (« 2-1 », `tmatch_t.record`), tableau à gauche dans l'ordre
+   victoires − défaites puis départages ; plages de places par bilan final (3-0 : 1-2…),
+   données quand plus personne ne peut finir avec ce bilan (`swiss_standings.c`).
+   `stage_t.met` = match de chaque joueur à chaque ronde (revanches, exempts,
+   confrontation directe). Panneau des réglages resserré (lignes de 60 px, liste des
+   formats sur 3 lignes) : il tenait mal en 16:9.
 5. Onglets Participants (stats dépliables, interrupteur) et Classement final.
 
 ### Phase 4.33 — Retouches des tournois (faite)

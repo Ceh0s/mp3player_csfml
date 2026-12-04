@@ -1158,6 +1158,13 @@ void group_name(int group, char *buf);
 void stage_tally(stage_t *st, int from, int to);
 void stage_rank_block(stage_t *st, int *seeds, int nb, int const *range);
 void tour_groups_draw(app_t *app);
+void tour_swiss_draw(app_t *app);
+void tour_table(app_t *app, int const *at, float y);
+int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+int swiss_pairs(stage_t const *st, int round, int *out);
+int swiss_standings(stage_t *st);
+void swiss_round_name(stage_t const *st, int index, char *buf);
+void stage_tag_name(stage_t const *st, int index, char *buf);
 void double_round_name(stage_t const *st, int round, char *buf);
 int tournament_in_pool(library_t const *lib, tournament_t const *tour,
     int category);

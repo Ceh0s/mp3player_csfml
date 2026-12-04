@@ -11,7 +11,7 @@
 
 static const sfColor gray = {180, 180, 180, 255};
 
-    #define PANEL_ROW 64
+    #define PANEL_ROW 60
 
 static void label(app_t *app, char const *text, float y)
 {
@@ -125,14 +125,24 @@ static void groups_rows(app_t *app, format_t *fmt, float y)
         GROUP_MAX});
 }
 
+/*
+** wins to be qualified and losses to be out, unless it is modulable
+*/
+static void swiss_rows(app_t *app, format_t *fmt, float y)
+{
+    stepper(app, "Victoires : %d", &fmt->wins, (float [4]){130, y, 1, 10});
+    stepper(app, "Défaites : %d", &fmt->losses, (float [4]){520, y, 1, 10});
+}
+
 void tour_format_settings(app_t *app, format_t *fmt, float y)
 {
     type_row(app, fmt, y);
     y += PANEL_ROW;
     bo_row(app, "Matchs", &fmt->bo, y);
     y += PANEL_ROW;
-    if (fmt->type == FMT_SINGLE || fmt->type == FMT_DOUBLE) {
-        bo_row(app, fmt->type == FMT_DOUBLE ? "Grande finale" : "Finale",
+    if (fmt->type != FMT_GROUPS) {
+        bo_row(app, fmt->type == FMT_SWISS ? "Matchs décisifs"
+            : fmt->type == FMT_DOUBLE ? "Grande finale" : "Finale",
             &fmt->bo_final, y);
         y += PANEL_ROW;
     }
@@ -146,6 +156,10 @@ void tour_format_settings(app_t *app, format_t *fmt, float y)
     }
     if (fmt->type == FMT_GROUPS) {
         groups_rows(app, fmt, y);
+        y += PANEL_ROW;
+    }
+    if (fmt->type == FMT_SWISS && !fmt->modulable) {
+        swiss_rows(app, fmt, y);
         y += PANEL_ROW;
     }
     if (format_can_modulate(fmt->type)) {

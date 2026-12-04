@@ -16,7 +16,7 @@ static const sfColor gray = {180, 180, 180, 255};
 
     #define LIST_TOP 212
     #define LIST_ROW 60
-    #define LIST_ROWS 4
+    #define LIST_ROWS 3
 
 /*
 ** the category of the seeding of the tournament (TOTAL too)
@@ -286,7 +286,7 @@ void tour_phase_view(app_t *app)
     formats(app);
     if (scene->mode != TOUR_PHASE)
         return;
-    tour_format_settings(app, &scene->fmt, 480);
+    tour_format_settings(app, &scene->fmt, 404);
     tour_players_view(app);
     bottom(app, scene);
     if (scene->mode == TOUR_PHASE && widget_back(app))

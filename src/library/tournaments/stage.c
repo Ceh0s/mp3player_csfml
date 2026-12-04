@@ -74,6 +74,7 @@ void stage_free(stage_t *st)
     free(st->rank);
     free(st->places);
     free(st->groups);
+    free(st->met);
     memset(st, 0, sizeof(stage_t));
 }
 
@@ -182,6 +183,8 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
         ret = double_build(tour, ph, st);
     if (st->fmt.type == FMT_GROUPS)
         ret = groups_build(tour, ph, st);
+    if (st->fmt.type == FMT_SWISS)
+        ret = swiss_build(tour, ph, st);
     if (ret == 84) {
         st->nb = 0;
         st->nb_rounds = 0;

@@ -107,6 +107,22 @@ void stage_round_name(stage_t const *st, int index, char *buf)
         double_round_name(st, m->round, buf);
     if (st->fmt.type == FMT_GROUPS)
         groups_round_name(st, index, buf);
+    if (st->fmt.type == FMT_SWISS)
+        swiss_round_name(st, index, buf);
+}
+
+/*
+** name written over a match: its record in swiss ("2-1"), else the name
+** of its round (buf : 64 bytes)
+*/
+void stage_tag_name(stage_t const *st, int index, char *buf)
+{
+    tmatch_t const *m = &st->m[index];
+
+    if (st->fmt.type == FMT_SWISS)
+        snprintf(buf, 64, "%d-%d", m->record[0], m->record[1]);
+    else
+        stage_round_name(st, index, buf);
 }
 
 /*
@@ -121,6 +137,13 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf)
     if (st->fmt.type == FMT_GROUPS) {
         if (col >= 2 && !lower)
             snprintf(buf, 64, "Journée %d", col - 1);
+        return;
+    }
+    if (st->fmt.type == FMT_SWISS) {
+        if (col == 0 && !lower)
+            snprintf(buf, 64, "Classement");
+        if (col >= 2 && !lower)
+            snprintf(buf, 64, "Ronde %d", col - 1);
         return;
     }
     for (int i = 0; i < st->nb; i++) {

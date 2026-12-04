@@ -27,6 +27,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_format_edit.c\
 		src/scene/tournament/tournament_format_panel.c\
 		src/scene/tournament/tournament_groups.c\
+		src/scene/tournament/tournament_swiss.c\
 		src/scene/tournament/tournament_list.c\
 		src/scene/tournament/tournament_match.c\
 		src/scene/tournament/tournament_open.c\
@@ -187,6 +188,9 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/stage_rank.c\
 		src/library/tournaments/stage_read.c\
 		src/library/tournaments/stage_single.c\
+		src/library/tournaments/stage_swiss.c\
+		src/library/tournaments/swiss_pairs.c\
+		src/library/tournaments/swiss_standings.c\
 		src/library/tournaments/tournament.c\
 		src/library/tournaments/tournament_game.c\
 		src/library/tournaments/tournament_phase.c\
