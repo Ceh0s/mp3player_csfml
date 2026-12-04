@@ -166,6 +166,8 @@ static int boxes(app_t *app)
     float box[4] = {0, 0, width - 40, TOUR_BOX_H};
 
     for (int i = 0; i < st->nb; i++) {
+        if (st->m[i].skip)
+            continue;
         box[0] = tour_column_x(app, st->m[i].col);
         if (box[0] + width < 120 || box[0] - 40 > 1810)
             continue;
@@ -192,9 +194,35 @@ static void titles(app_t *app, stage_t const *st)
         x = tour_column_x(app, c);
         if (x < 120 || x + width - 40 > 1810)
             continue;
-        stage_column_name(st, c, name);
+        stage_column_name(st, c, 0, name);
         widget_fit(app, name, (float [4]){x, TOUR_TOP - 40, 22, width - 40},
             &gray);
+    }
+}
+
+/*
+** the lower bracket under the upper one: its title and the names of its
+** columns, scrolling with it
+*/
+static void lower_titles(app_t *app, stage_t const *st)
+{
+    tourscene_t *scene = app->tourscene;
+    float width = tour_column_w(st);
+    float y = scroll_y(&scene->list, st->lower_y);
+    float x = 0;
+    char name[64];
+
+    if (st->lower_y <= 0 || app->wg->mode != WG_DRAW
+        || !scroll_seen(&scene->list, y - 70, 70))
+        return;
+    widget_text(app, "Bracket du bas", (float [3]){130 - scene->x_pos,
+        y - 70, 24}, &sfWhite);
+    for (int c = 0; c < st->cols; c++) {
+        x = tour_column_x(app, c);
+        stage_column_name(st, c, 1, name);
+        if (x >= 120 && x + width - 40 <= 1810 && name[0] != ' ')
+            widget_fit(app, name, (float [4]){x, y - 36, 20, width - 40},
+                &gray);
     }
 }
 
@@ -220,6 +248,7 @@ void tour_bracket_rounds(app_t *app)
     scroll_bar_draw(app, &scene->list);
     if (!scroll_rows_begin(app, &scene->list))
         return;
+    lower_titles(app, &scene->stage);
     boxes(app);
     scroll_rows_end(app);
 }

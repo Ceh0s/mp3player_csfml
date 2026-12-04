@@ -125,7 +125,7 @@ void stage_sort_games(tournament_t const *tour, stage_t *st)
 
 /*
 ** the games of the match m[index] between its two players decide its
-** winner; a bye loses at once
+** winner; a bye loses at once (once the other side is known)
 */
 void stage_settle(tournament_t const *tour, stage_t *st, int index)
 {
@@ -133,7 +133,8 @@ void stage_settle(tournament_t const *tour, stage_t *st, int index)
     tgame_t const *game = NULL;
 
     if (m->ids[0] == TOURNEY_BYE || m->ids[1] == TOURNEY_BYE) {
-        m->winner = m->ids[0] == TOURNEY_BYE ? 1 : 0;
+        if (m->ids[0] != TOURNEY_TBD && m->ids[1] != TOURNEY_TBD)
+            m->winner = m->ids[0] == TOURNEY_BYE ? 1 : 0;
         return;
     }
     if (m->ids[0] < 0 || m->ids[1] < 0)
@@ -163,6 +164,7 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
     st->done = 0;
     st->cols = 1;
     st->height = 0;
+    st->lower_y = 0;
     if (phase < 0 || phase >= tour->nb_phases)
         return 84;
     ph = &tour->phases[phase];
@@ -174,6 +176,8 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
     st->nb_players = ph->nb_players;
     if (st->fmt.type == FMT_SINGLE)
         ret = single_build(tour, ph, st);
+    if (st->fmt.type == FMT_DOUBLE)
+        ret = double_build(tour, ph, st);
     if (ret == 84) {
         st->nb = 0;
         st->nb_rounds = 0;

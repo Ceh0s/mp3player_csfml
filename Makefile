@@ -181,6 +181,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/boards/boards.c\
 		src/library/tournaments/formats.c\
 		src/library/tournaments/stage.c\
+		src/library/tournaments/stage_double.c\
 		src/library/tournaments/stage_read.c\
 		src/library/tournaments/stage_single.c\
 		src/library/tournaments/tournament.c\

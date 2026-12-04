@@ -1144,12 +1144,14 @@ void stage_sort_rank(stage_t *st);
 int stage_playable(stage_t const *st, int index);
 int stage_next(stage_t const *st);
 void stage_round_name(stage_t const *st, int index, char *buf);
-void stage_column_name(stage_t const *st, int col, char *buf);
+void stage_column_name(stage_t const *st, int col, int lower, char *buf);
 void place_text(tplace_t const *p, char *buf);
 void seed_places(int size, int *places);
 float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
+int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+void double_round_name(stage_t const *st, int round, char *buf);
 int tournament_in_pool(library_t const *lib, tournament_t const *tour,
     int category);
 int tournament_category(library_t const *lib, tournament_t const *tour,

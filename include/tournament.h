@@ -150,6 +150,8 @@ typedef struct tmatch_s {
     float y;
     int from[2];
     int tag;
+    int real;
+    int skip;
 } tmatch_t;
 
 /*
@@ -203,6 +205,7 @@ typedef struct stage_s {
     int cap_rank;
     int cols;
     float height;
+    float lower_y;
     int done;
 } stage_t;
 

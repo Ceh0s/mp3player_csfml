@@ -78,7 +78,12 @@ void tour_format_settings(app_t *app, format_t *fmt, float y)
     bo_row(app, "Matchs", &fmt->bo, y);
     y += PANEL_ROW;
     if (fmt->type == FMT_SINGLE || fmt->type == FMT_DOUBLE) {
-        bo_row(app, "Finale", &fmt->bo_final, y);
+        bo_row(app, fmt->type == FMT_DOUBLE ? "Grande finale" : "Finale",
+            &fmt->bo_final, y);
+        y += PANEL_ROW;
+    }
+    if (fmt->type == FMT_DOUBLE) {
+        switch_row(app, "Reset de la grande finale", &fmt->reset, y);
         y += PANEL_ROW;
     }
     if (fmt->type == FMT_SINGLE) {

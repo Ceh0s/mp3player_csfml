@@ -14,7 +14,9 @@ static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
         {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL}
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+    {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -54,7 +56,7 @@ format_t const *format_builtin(int i)
 */
 int format_type_ready(format_type_t type)
 {
-    return type == FMT_SINGLE;
+    return type == FMT_SINGLE || type == FMT_DOUBLE;
 }
 
 char const *format_type_name(format_type_t type)

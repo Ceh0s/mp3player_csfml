@@ -49,19 +49,38 @@ int stage_playable(stage_t const *st, int index)
     if (index < 0 || index >= st->nb)
         return 0;
     m = &st->m[index];
-    return m->ids[0] >= 0 && m->ids[1] >= 0 && m->winner < 0;
+    return m->ids[0] >= 0 && m->ids[1] >= 0 && m->winner < 0 && !m->skip;
+}
+
+/*
+** the playable match in the column most on the left, the highest one
+*/
+static int next_by_column(stage_t const *st)
+{
+    int best = -1;
+    tmatch_t const *m = NULL;
+
+    for (int i = 0; i < st->nb; i++) {
+        if (!stage_playable(st, i))
+            continue;
+        m = &st->m[i];
+        if (best < 0 || m->col < st->m[best].col
+            || (m->col == st->m[best].col && m->y < st->m[best].y))
+            best = i;
+    }
+    return best;
 }
 
 /*
 ** the first match to play, round after round (the third place before
-** the final); -1 if none
+** the final; elsewhere column after column); -1 if none
 */
 int stage_next(stage_t const *st)
 {
     int last = st->nb_rounds > 0 ? st->base[st->nb_rounds - 1] : 0;
 
     if (st->fmt.type != FMT_SINGLE)
-        last = st->nb;
+        return next_by_column(st);
     for (int i = 0; i < last; i++)
         if (stage_playable(st, i))
             return i;
@@ -84,19 +103,27 @@ void stage_round_name(stage_t const *st, int index, char *buf)
     m = &st->m[index];
     if (st->fmt.type == FMT_SINGLE)
         single_round_name(st, m->round, m->match, buf);
+    if (st->fmt.type == FMT_DOUBLE)
+        double_round_name(st, m->round, buf);
 }
 
 /*
-** name of a column of the view (buf : 64 bytes)
+** name of a column of the view, over its upper part or (lower = 1) over
+** its lower bracket (buf : 64 bytes)
 */
-void stage_column_name(stage_t const *st, int col, char *buf)
+void stage_column_name(stage_t const *st, int col, int lower, char *buf)
 {
+    int under = 0;
+
     snprintf(buf, 64, " ");
-    for (int i = 0; i < st->nb; i++)
-        if (st->m[i].col == col && !st->m[i].tag) {
+    for (int i = 0; i < st->nb; i++) {
+        under = st->lower_y > 0 && st->m[i].y >= st->lower_y;
+        if (st->m[i].col == col && !st->m[i].tag && !st->m[i].skip
+            && under == lower) {
             stage_round_name(st, i, buf);
             return;
         }
+    }
 }
 
 /*

@@ -219,7 +219,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (tournament_phase.c : ajout, retrait, joueurs en attente),
                        formats (formats.c : ceux d'origine, ceux de l'auteur,
                        modulable), phase rejouée depuis ses joueurs et ses manches
-                       (stage.c, élimination directe : stage_single.c), lecture
+                       (stage.c, élimination directe : stage_single.c, double
+                       élimination : stage_double.c), lecture
                        (prochain match, noms des tours, places : stage_read.c),
                        catégorie d'une manche (dans la pool) et vote (_game)
 src/data/              lecture/écriture TSV, migration, journaux
@@ -556,7 +557,13 @@ sous-étapes commitées à part :
    format ; l'annulation ne touche que la dernière phase ; une phase sans vote se retire.
    Moteur générique `stage_t` (matchs placés en colonne / hauteur, dessin et navigation
    géométriques), élimination directe portée (identique à l'ancien bracket).
-2. Double élimination. 3. Groupes et départages. 4. Ronde suisse (modulable).
+2. **Faite** : double élimination (`stage_double.c`) : bracket du haut, bracket du bas
+   dessiné dessous (perdants du haut inversés puis moitiés échangées un tour sur deux,
+   contre les revanches), grande finale et reset en option (joué seulement si le joueur
+   du bas la gagne, sinon caché : `tmatch_t.skip`). Places par tour du bas (3, 4, 5-6…),
+   comptées sur les joueurs réels (`tmatch_t.real`, exempts écartés). Prochain match :
+   colonne la plus à gauche, puis le plus haut.
+3. Groupes et départages. 4. Ronde suisse (modulable).
 5. Onglets Participants (stats dépliables, interrupteur) et Classement final.
 
 ### Phase 4.33 — Retouches des tournois (faite)
