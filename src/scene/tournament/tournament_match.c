@@ -16,11 +16,10 @@ static const sfColor gray = {180, 180, 180, 255};
 */
 static void card_stats(app_t *app, tmatch_t const *m, int side, float x)
 {
-    tourscene_t *scene = app->tourscene;
     char line[96];
-    int seed = tour_seed(scene->tour, m->ids[side]);
+    int seed = m->seeds[side] + 1;
 
-    if (scene->tour->bo > 1)
+    if (m->need > 1)
         snprintf(line, sizeof(line), "Tête de série %d   -   %d manche%s "
             "gagnée%s", seed, m->wins[side], m->wins[side] > 1 ? "s" : "",
             m->wins[side] > 1 ? "s" : "");
@@ -65,7 +64,7 @@ static int card(app_t *app, tmatch_t const *m, int side, float x)
 }
 
 /*
-** side : 0 on the left, 1 on the right; back to the bracket when the
+** side : 0 on the left, 1 on the right; back to the phase when the
 ** match is won, else a new category for the next game
 */
 void tour_vote(app_t *app, int side)
@@ -74,14 +73,15 @@ void tour_vote(app_t *app, int side)
 
     preview_stop(app);
     scene->focus = -1;
-    tournament_vote(app->lib, scene->tour, &scene->bracket,
+    tournament_vote(app->lib, scene->tour, &scene->stage,
         (int [3]){scene->match, side, scene->category});
-    if (scene->bracket.m[scene->match].winner >= 0) {
+    tour_refresh(app);
+    if (scene->stage.m[scene->match].winner >= 0) {
         tour_match_leave(app);
         return;
     }
     scene->category = tournament_category(app->lib, scene->tour,
-        &scene->bracket, scene->match);
+        &scene->stage, scene->match);
 }
 
 void tour_match_key(app_t *app, sfKeyCode code)
@@ -99,15 +99,18 @@ void tour_match_key(app_t *app, sfKeyCode code)
 static void header(app_t *app, tourscene_t *scene, tmatch_t const *m)
 {
     char line[NAME_LEN + 64];
-    int round = 0;
-    int match = 0;
+    char round[64];
 
-    bracket_place(&scene->bracket, scene->match, &round, &match);
-    bracket_round_name(&scene->bracket, round, match, line);
+    stage_round_name(&scene->stage, scene->match, round);
+    if (scene->tour->nb_phases > 1)
+        snprintf(line, sizeof(line), "Phase %d   -   %s", scene->tab + 1,
+            round);
+    else
+        snprintf(line, sizeof(line), "%s", round);
     widget_text(app, line, (float [3]){130, 115, 40}, &sfWhite);
-    if (scene->tour->bo > 1)
+    if (m->need > 1)
         snprintf(line, sizeof(line), "%s   -   BO%d   -   Manche %d   -   "
-            "%d - %d", scene->tour->name, scene->tour->bo,
+            "%d - %d", scene->tour->name, m->need * 2 - 1,
             m->wins[0] + m->wins[1] + 1, m->wins[0], m->wins[1]);
     else
         snprintf(line, sizeof(line), "%s", scene->tour->name);
@@ -117,7 +120,7 @@ static void header(app_t *app, tourscene_t *scene, tmatch_t const *m)
 void tour_match_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    tmatch_t const *m = &scene->bracket.m[scene->match];
+    tmatch_t const *m = &scene->stage.m[scene->match];
     float middle = BATTLE_CARD_Y + BATTLE_CARD_H / 2 - 30;
 
     header(app, scene, m);

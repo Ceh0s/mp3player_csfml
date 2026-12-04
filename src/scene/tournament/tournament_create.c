@@ -3,8 +3,9 @@
 ** mp3player
 ** File description:
 ** creation of a tournament, left column: name, songs or artists, where
-** the players come from, games of a match, category of the games,
-** seeding, match for the third place
+** the players come from, seeding, category of the games and their pool
+** (checked on the right instead of the players); its first phase is
+** then chosen (tournament_phase_new.c)
 */
 
 #include "mp3player.h"
@@ -21,10 +22,13 @@ void tour_create_start(app_t *app)
         app->lib->next_tournament > 0 ? app->lib->next_tournament : 1);
     draft->kind = app->arena.kind;
     draft->board = app->arena.board;
-    draft->bo = 1;
     draft->drawn = 1;
     draft->seeding = 1;
     scene->seed_cat = CAT_ALL;
+    scene->pool_open = 0;
+    for (int i = 0; i < MAX_CATEGORIES; i++)
+        scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
+            && category_rated(app->lib, i);
     scene->mode = TOUR_CREATE;
     tour_candidates(app);
 }
@@ -32,7 +36,7 @@ void tour_create_start(app_t *app)
 /*
 ** a button showing its choice as "> name <"
 */
-static int choice(app_t *app, float const *rect, char const *name, int on)
+int tour_choice(app_t *app, float const *rect, char const *name, int on)
 {
     char label[64];
 
@@ -54,10 +58,10 @@ static void players(app_t *app, tournament_t *draft)
     int old[2] = {draft->kind, draft->board};
 
     label(app, "Participants", 280);
-    if (choice(app, (float [4]){130, 312, 240, 52}, "Musiques",
+    if (tour_choice(app, (float [4]){130, 312, 240, 52}, "Musiques",
             draft->kind == KIND_SONG))
         draft->kind = KIND_SONG;
-    if (choice(app, (float [4]){390, 312, 240, 52}, "Artistes",
+    if (tour_choice(app, (float [4]){390, 312, 240, 52}, "Artistes",
             draft->kind == KIND_ARTIST))
         draft->kind = KIND_ARTIST;
     label(app, "Tirés de", 390);
@@ -71,25 +75,42 @@ static void players(app_t *app, tournament_t *draft)
         tour_candidates(app);
 }
 
-static void games(app_t *app, tournament_t *draft)
+static int pool_count(tourscene_t const *scene)
 {
-    int bo[3] = {1, 3, 5};
-    char name[8];
+    int nb = 0;
 
-    label(app, "Matchs", 500);
-    for (int i = 0; i < 3; i++) {
-        snprintf(name, sizeof(name), "BO%d", bo[i]);
-        if (choice(app, (float [4]){130 + i * 180, 532, 160, 52}, name,
-                draft->bo == bo[i]))
-            draft->bo = bo[i];
-    }
+    for (int i = 0; i < MAX_CATEGORIES; i++)
+        nb += scene->pool[i];
+    return nb;
+}
+
+/*
+** drawn in the pool (its categories checked on the right) or always
+** "Tout confondu"
+*/
+static void games(app_t *app, tourscene_t *scene)
+{
+    tournament_t *draft = &scene->draft;
+    char line[64];
+
     label(app, "Catégorie des manches", 610);
-    if (choice(app, (float [4]){130, 642, 340, 52}, "Tirée au hasard",
+    if (tour_choice(app, (float [4]){130, 642, 340, 52}, "Tirée au hasard",
             draft->drawn))
         draft->drawn = 1;
-    if (choice(app, (float [4]){490, 642, 340, 52}, "Tout confondu",
-            !draft->drawn))
+    if (tour_choice(app, (float [4]){490, 642, 340, 52}, "Tout confondu",
+            !draft->drawn)) {
         draft->drawn = 0;
+        scene->pool_open = 0;
+    }
+    if (!draft->drawn)
+        return;
+    snprintf(line, sizeof(line), "Pool : %d catégorie%s", pool_count(scene),
+        pool_count(scene) > 1 ? "s" : "");
+    if (tour_choice(app, (float [4]){130, 714, 400, 52}, line,
+            scene->pool_open)) {
+        scene->pool_open = !scene->pool_open;
+        scroll_jump(&scene->list, 0);
+    }
 }
 
 /*
@@ -111,19 +132,19 @@ static void seeding(app_t *app, tourscene_t *scene)
 {
     int old[2] = {scene->draft.seeding, scene->seed_cat};
 
-    label(app, "Têtes de série", 720);
-    if (choice(app, (float [4]){130, 752, 140, 52}, "Elo",
+    label(app, "Têtes de série", 500);
+    if (tour_choice(app, (float [4]){130, 532, 140, 52}, "Elo",
             scene->draft.seeding))
         scene->draft.seeding = 1;
-    if (choice(app, (float [4]){290, 752, 200, 52}, "Au hasard",
+    if (tour_choice(app, (float [4]){290, 532, 200, 52}, "Au hasard",
             !scene->draft.seeding))
         scene->draft.seeding = 0;
     if (scene->draft.seeding) {
-        if (widget_button(app, (float [4]){520, 752, 52, 52}, "<"))
+        if (widget_button(app, (float [4]){520, 532, 52, 52}, "<"))
             scene->seed_cat = next_category(app->lib, scene->seed_cat, -1);
         widget_fit(app, category_name(app->lib, scene->seed_cat),
-            (float [4]){585, 762, 22, 240}, &sfWhite);
-        if (widget_button(app, (float [4]){838, 752, 52, 52}, ">"))
+            (float [4]){585, 542, 22, 240}, &sfWhite);
+        if (widget_button(app, (float [4]){838, 532, 52, 52}, ">"))
             scene->seed_cat = next_category(app->lib, scene->seed_cat, 1);
     }
     if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat)
@@ -136,10 +157,6 @@ static void bottom(app_t *app, tourscene_t *scene)
     float create[4] = {1430, y, 350, 56};
     int nb = tour_checked(scene);
 
-    if (choice(app, (float [4]){130, y, 480, 56}, scene->draft.third
-            ? "Match pour la 3e place : oui" : "Match pour la 3e place : non",
-            0))
-        scene->draft.third = !scene->draft.third;
     if (nb < 2) {
         if (app->wg->mode == WG_DRAW)
             widget_icon(app, (float [4]){create[0] + 8, y + 4, 48, 48},
@@ -162,9 +179,12 @@ void tour_create_view(app_t *app)
     widget_field(app, (float [4]){130, 212, 760, 52}, scene->draft.name,
         !app->search.focus);
     players(app, &scene->draft);
-    games(app, &scene->draft);
     seeding(app, scene);
-    tour_players_view(app);
+    games(app, scene);
+    if (scene->pool_open)
+        tour_pool_view(app);
+    else
+        tour_players_view(app);
     bottom(app, scene);
     if (app->tourscene->mode == TOUR_CREATE && widget_back(app))
         tour_back_to_list(app);

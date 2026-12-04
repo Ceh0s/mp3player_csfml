@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** page of a tournament: its name and format, the next match or its
-** winner, the bracket (tournament_bracket.c), the last vote taken back,
+** winner, its phases in tabs (tournament_tabs.c) and the one shown
+** (tournament_bracket.c), the last vote taken back,
 ** its removal (two clicks), its name changed (pencil)
 */
 
@@ -51,10 +52,15 @@ static int header(app_t *app, tourscene_t *scene)
             return 1;
         }
     }
-    snprintf(line, sizeof(line), "%d %s   -   BO%d   -   %s",
-        tour->nb_players, tour->kind == KIND_SONG ? "musiques" : "artistes",
-        tour->bo, tour->drawn ? "catégories tirées au hasard"
-        : "Tout confondu");
+    if (tour->drawn && tour->nb_pool > 0)
+        snprintf(line, sizeof(line), "%d %s   -   %d catégorie%s tirée%s au "
+            "hasard", tour->nb_players, tour->kind == KIND_SONG
+            ? "musiques" : "artistes", tour->nb_pool, tour->nb_pool > 1
+            ? "s" : "", tour->nb_pool > 1 ? "s" : "");
+    else
+        snprintf(line, sizeof(line), "%d %s   -   %s", tour->nb_players,
+            tour->kind == KIND_SONG ? "musiques" : "artistes", tour->drawn
+            ? "catégories tirées au hasard" : "Tout confondu");
     widget_text(app, line, (float [3]){130, 170, 22}, &gray);
     return 0;
 }
@@ -64,14 +70,14 @@ static int header(app_t *app, tourscene_t *scene)
 */
 static int next(app_t *app, tourscene_t *scene)
 {
-    int champion = bracket_champion(&scene->bracket);
-    rank_t const *rank = tour_rank(scene, champion);
+    rank_t const *rank = tour_rank(scene, scene->champion);
     char line[NAME_LEN + 16];
 
     if (!rank) {
-        if (widget_icon_button(app, (float [4]){1430, 115, 350, 56},
-                ICON_SWORDS, "Prochain match")) {
-            tour_play(app, bracket_next(&scene->bracket));
+        if (stage_next(&scene->stage) >= 0 && widget_icon_button(app,
+                (float [4]){1430, 115, 350, 56}, ICON_SWORDS,
+                "Prochain match")) {
+            tour_play(app, stage_next(&scene->stage));
             return 1;
         }
         return 0;
@@ -100,8 +106,35 @@ static void keys_help(app_t *app, tourscene_t const *scene, float y)
     else
         snprintf(line, sizeof(line), "%s : choisir un match au clavier",
             key_name(app->lib->settings.action_key, key));
-    if (bracket_next(&scene->bracket) >= 0)
+    if (stage_next(&scene->stage) >= 0)
         widget_text(app, line, (float [3]){620, y + 30, 20}, &gray);
+}
+
+/*
+** the last vote of the last phase, or this phase while it has none;
+** returns 1 if the phase was removed
+*/
+static int take_back(app_t *app, tourscene_t *scene, float y)
+{
+    tournament_t *tour = scene->tour;
+    float rect[4] = {130, y, 440, 56};
+
+    if (tournament_can_undo(tour, scene->tab)) {
+        if (widget_icon_button(app, rect, ICON_UNDO,
+                "Annuler le dernier vote")) {
+            scene->remove_ask = 0;
+            tournament_undo(app->lib, tour, &scene->stage);
+            tour_refresh(app);
+        }
+        return 0;
+    }
+    if (scene->tab != tour->nb_phases - 1 || !widget_icon_button(app, rect,
+            ICON_MINUS, "Retirer cette phase"))
+        return 0;
+    tournament_phase_drop(tour);
+    db_save_tournaments(app->lib);
+    tour_open(app, tour);
+    return 1;
 }
 
 /*
@@ -111,12 +144,8 @@ static int bottom(app_t *app, tourscene_t *scene)
 {
     float y = 840 + app->extra_h;
 
-    if (scene->tour->nb_games > 0 && widget_icon_button(app,
-            (float [4]){130, y, 440, 56}, ICON_UNDO,
-            "Annuler le dernier vote")) {
-        scene->remove_ask = 0;
-        tournament_undo(app->lib, scene->tour, &scene->bracket);
-    }
+    if (take_back(app, scene, y))
+        return 1;
     keys_help(app, scene, y);
     if (!widget_icon_button(app, (float [4]){1380, y, 400, 56}, ICON_TRASH,
             scene->remove_ask ? "Confirmer la suppression"
@@ -136,7 +165,8 @@ void tour_bracket_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    if (header(app, scene) || next(app, scene) || bottom(app, scene))
+    if (header(app, scene) || next(app, scene) || tour_tabs(app)
+        || bottom(app, scene))
         return;
     tour_bracket_rounds(app);
     if (scene->mode == TOUR_BRACKET && widget_back(app))

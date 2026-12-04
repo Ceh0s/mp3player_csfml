@@ -24,11 +24,16 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/stats/stats_view.c\
 		src/scene/tournament/tournament_bracket.c\
 		src/scene/tournament/tournament_create.c\
+		src/scene/tournament/tournament_format_edit.c\
+		src/scene/tournament/tournament_format_panel.c\
 		src/scene/tournament/tournament_list.c\
 		src/scene/tournament/tournament_match.c\
 		src/scene/tournament/tournament_open.c\
+		src/scene/tournament/tournament_phase_new.c\
 		src/scene/tournament/tournament_players.c\
+		src/scene/tournament/tournament_pool.c\
 		src/scene/tournament/tournament_scene.c\
+		src/scene/tournament/tournament_tabs.c\
 		src/scene/tournament/tournament_view.c\
 		src/scene/tournament/tournament_follow.c\
 		src/scene/tournament/tournament_navigate.c\
@@ -174,10 +179,13 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/boards/tie_order.c\
 		src/library/boards/board_rules.c\
 		src/library/boards/boards.c\
+		src/library/tournaments/formats.c\
+		src/library/tournaments/stage.c\
+		src/library/tournaments/stage_read.c\
+		src/library/tournaments/stage_single.c\
 		src/library/tournaments/tournament.c\
-		src/library/tournaments/tournament_bracket.c\
 		src/library/tournaments/tournament_game.c\
-		src/library/tournaments/tournament_rounds.c\
+		src/library/tournaments/tournament_phase.c\
 		src/library/artists/artists.c\
 		src/library/artists/artists_names.c\
 		src/library/artists/artists_stats.c\
@@ -275,7 +283,9 @@ SRC_DOWNLOAD	=	src/download/dl_reason.c\
 
 SRC_DATA	=	src/data/db_all.c\
 		src/data/db_boards.c\
+		src/data/db_formats.c\
 		src/data/db_tournaments.c\
+		src/data/db_tournaments_save.c\
 		src/data/db_dups.c\
 		src/data/db_elo.c\
 		src/data/db_merge.c\

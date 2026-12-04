@@ -595,6 +595,8 @@ typedef struct library_s {
     board_flaw_t *board_flaws;
     tournament_t *tournaments;
     int next_tournament;
+    format_t *formats;
+    int next_format;
     int envelopes_changed;
     song_t **present;
     int nb;

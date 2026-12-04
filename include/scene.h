@@ -627,15 +627,19 @@ typedef enum tour_mode_e {
     TOUR_LIST,
     TOUR_CREATE,
     TOUR_BRACKET,
-    TOUR_MATCH
+    TOUR_MATCH,
+    TOUR_PHASE,
+    TOUR_FORMAT
 } tour_mode_t;
 
 /*
-** a song or an artist that may play in the tournament being created
+** a song or an artist that may play in the tournament being created or
+** in the phase being added; note : where it comes from (phase)
 */
 typedef struct tour_cand_s {
     rank_t rank;
     int checked;
+    char note[48];
 } tour_cand_t;
 
 /*
@@ -656,6 +660,17 @@ typedef struct tour_cand_s {
 ** cursor : match of the bracket framed (-1 = none); navigate : 1 while
 ** the arrows move it (action key), blink : time of its blinking (us)
 ** renaming : 1 while the name is typed in rename
+** tab : phase shown (stage : it played again); champion : raw id of the
+** winner once the tournament is over, TOURNEY_TBD before; last_done : 1
+** when its last phase is played (or it has none): a phase may be added
+** pool : categories checked for the games of the tournament created,
+** pool_open : 1 while they are shown instead of its players
+** fmt : format of the phase being added, fmt_edit : format of the author
+** being changed, flist : scroll of the list of the formats,
+** fmt_pick : id of the format of the list it comes from, fmt_saving :
+** 1 while its name is typed to keep it in the list, fmt_ask : format
+** whose removal was asked (two clicks), quick : N of "Les N premiers",
+** anchor : last row checked (Shift + click checks the rows between)
 */
 typedef struct tourscene_s {
     sfTexture *bg_texture;
@@ -668,7 +683,10 @@ typedef struct tourscene_s {
     int nb_cands;
     int swap;
     tournament_t *tour;
-    bracket_t bracket;
+    stage_t stage;
+    int tab;
+    int champion;
+    int last_done;
     rank_t *ranks;
     int match;
     int category;
@@ -683,6 +701,16 @@ typedef struct tourscene_s {
     long blink;
     int renaming;
     char rename[TOURNEY_NAME];
+    int pool[MAX_CATEGORIES];
+    int pool_open;
+    format_t fmt;
+    format_t fmt_edit;
+    scroll_t flist;
+    int fmt_pick;
+    int fmt_saving;
+    int fmt_ask;
+    int quick;
+    int anchor;
 } tourscene_t;
 
 #endif

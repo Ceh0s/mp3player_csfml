@@ -21,13 +21,51 @@ void tour_rank_of(library_t *lib, elo_kind_t kind, int id, rank_t *rank)
         rank->artist = artist_by_id(lib, id);
 }
 
+/*
+** the phase shown in the page of the tournament (its last one at first),
+** the cursor on its next match
+*/
+void tour_show_phase(app_t *app, int phase)
+{
+    tourscene_t *scene = app->tourscene;
+
+    scene->tab = phase;
+    scene->navigate = 0;
+    stage_build(scene->tour, phase, &scene->stage);
+    scroll_jump(&scene->list, 0);
+    scene->x_pos = 0;
+    scene->x_to = 0;
+    scene->cursor = stage_next(&scene->stage);
+    tour_follow(app, 0);
+}
+
+/*
+** the winner once the tournament is over (its last phase played and
+** nobody waiting for a later one)
+*/
+void tour_refresh(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    tournament_t const *tour = scene->tour;
+    stage_t last = {0};
+
+    scene->champion = TOURNEY_TBD;
+    scene->last_done = tour->nb_phases == 0;
+    if (tour->nb_phases > 0
+        && stage_build(tour, tour->nb_phases - 1, &last) == 0) {
+        scene->last_done = last.done;
+        if (last.done && last.nb_players > 0
+            && tournament_nb_waiting(tour) == 0)
+            scene->champion = last.rank[0].id;
+    }
+    stage_free(&last);
+}
+
 int tour_open(app_t *app, tournament_t *tour)
 {
     tourscene_t *scene = app->tourscene;
 
     preview_stop(app);
-    if (bracket_build(tour, &scene->bracket) == 84)
-        return 84;
     free(scene->ranks);
     scene->ranks = calloc(tour->nb_players + 1, sizeof(rank_t));
     if (!scene->ranks)
@@ -37,13 +75,9 @@ int tour_open(app_t *app, tournament_t *tour)
     scene->tour = tour;
     scene->mode = TOUR_BRACKET;
     scene->remove_ask = 0;
-    scene->navigate = 0;
     scene->renaming = 0;
-    scroll_jump(&scene->list, 0);
-    scene->x_pos = 0;
-    scene->x_to = 0;
-    scene->cursor = bracket_next(&scene->bracket);
-    tour_follow(app, 0);
+    tour_show_phase(app, tour->nb_phases > 0 ? tour->nb_phases - 1 : 0);
+    tour_refresh(app);
     app->tourney_open = tour->id;
     return 0;
 }
@@ -93,18 +127,18 @@ void tour_play(app_t *app, int index)
 {
     tourscene_t *scene = app->tourscene;
 
-    if (index < 0 || !bracket_playable(&scene->bracket, index))
+    if (!stage_playable(&scene->stage, index))
         return;
     preview_stop(app);
     scene->match = index;
     scene->category = tournament_category(app->lib, scene->tour,
-        &scene->bracket, index);
+        &scene->stage, index);
     scene->focus = -1;
     scene->mode = TOUR_MATCH;
 }
 
 /*
-** back to the bracket, the cursor on the match left (out of the keyboard
+** back to the phase, the cursor on the match left (out of the keyboard
 ** mode once no match is left to play)
 */
 void tour_match_leave(app_t *app)
@@ -114,7 +148,7 @@ void tour_match_leave(app_t *app)
     preview_stop(app);
     scene->mode = TOUR_BRACKET;
     scene->cursor = scene->match;
-    if (bracket_next(&scene->bracket) < 0)
+    if (stage_next(&scene->stage) < 0)
         scene->navigate = 0;
     tour_follow(app, 0);
 }

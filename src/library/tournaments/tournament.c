@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** list of the tournaments: creation, search by id, removal, players
-** and games added one by one
+** and games added one by one (the phases: tournament_phase.c)
 */
 
 #include "mp3player.h"
@@ -20,7 +20,6 @@ tournament_t *tournament_add(library_t *lib, int id, int first)
     if (!tour)
         return NULL;
     tour->id = id;
-    tour->bo = 1;
     tour->drawn = 1;
     if (id >= lib->next_tournament)
         lib->next_tournament = id + 1;
@@ -45,6 +44,9 @@ tournament_t *tournament_by_id(library_t *lib, int id)
 
 static void tournament_free(tournament_t *tour)
 {
+    for (int i = 0; i < tour->nb_phases; i++)
+        free(tour->phases[i].players);
+    free(tour->phases);
     free(tour->players);
     free(tour->games);
     free(tour);

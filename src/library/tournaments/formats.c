@@ -1,0 +1,197 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** formats of the phases of a tournament: the built-in ones (this table,
+** ids 0, -1, -2...) then those of the author (lib->formats, ids > 0,
+** tournament_formats.tsv); a modulable one is fitted to the number of
+** players of its phase
+*/
+
+#include "mp3player.h"
+
+static const format_t builtins[] = {
+    {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+    {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL}
+};
+
+static char const *const type_names[NB_FORMAT_TYPES] = {
+    "Élimination directe",
+    "Double élimination",
+    "Groupes",
+    "Ronde suisse"
+};
+
+static char const *const type_keys[NB_FORMAT_TYPES] = {
+    "single", "double", "groups", "swiss"
+};
+
+static char const *const tie_names[NB_TIEBREAKS] = {
+    "-", "Victoires", "Confrontation directe", "Buchholz",
+    "Différence de manches", "Tête de série"
+};
+
+static char const *const tie_keys[NB_TIEBREAKS] = {
+    "none", "wins", "h2h", "buchholz", "games", "seed"
+};
+
+int format_builtin_count(void)
+{
+    return sizeof(builtins) / sizeof(builtins[0]);
+}
+
+format_t const *format_builtin(int i)
+{
+    if (i < 0 || i >= format_builtin_count())
+        return NULL;
+    return &builtins[i];
+}
+
+/*
+** the types done so far, in the order of the list
+*/
+int format_type_ready(format_type_t type)
+{
+    return type == FMT_SINGLE;
+}
+
+char const *format_type_name(format_type_t type)
+{
+    return type < NB_FORMAT_TYPES ? type_names[type] : "?";
+}
+
+char const *format_type_key(format_type_t type)
+{
+    return type < NB_FORMAT_TYPES ? type_keys[type] : "single";
+}
+
+format_type_t format_type_find(char const *key)
+{
+    for (int i = 0; i < NB_FORMAT_TYPES; i++)
+        if (strcmp(key, type_keys[i]) == 0)
+            return i;
+    return FMT_SINGLE;
+}
+
+char const *tiebreak_name(int tie)
+{
+    return tie >= 0 && tie < NB_TIEBREAKS ? tie_names[tie] : "-";
+}
+
+char const *tiebreak_key(int tie)
+{
+    return tie >= 0 && tie < NB_TIEBREAKS ? tie_keys[tie] : "none";
+}
+
+int tiebreak_find(char const *key)
+{
+    for (int i = 0; i < NB_TIEBREAKS; i++)
+        if (strcmp(key, tie_keys[i]) == 0)
+            return i;
+    return TIE_NONE;
+}
+
+/*
+** 1 if the option "modulable" means something for this type
+*/
+int format_can_modulate(format_type_t type)
+{
+    return type == FMT_GROUPS || type == FMT_SWISS;
+}
+
+static int log2_up(int nb)
+{
+    int log = 0;
+
+    while ((1 << log) < nb)
+        log++;
+    return log;
+}
+
+/*
+** the settings fitted to nb players, and kept in their bounds
+*/
+void format_resolve(format_t *fmt, int nb)
+{
+    int fit = log2_up(nb) - 1;
+
+    if (fmt->bo != 3 && fmt->bo != 5)
+        fmt->bo = 1;
+    if (fmt->bo_final != 3 && fmt->bo_final != 5)
+        fmt->bo_final = 1;
+    if (fmt->group_size < 2)
+        fmt->group_size = 2;
+    if (fmt->nb_groups < 1)
+        fmt->nb_groups = 1;
+    if (fmt->modulable && fmt->type == FMT_GROUPS)
+        fmt->nb_groups = (nb + fmt->group_size - 1) / fmt->group_size;
+    else if (fmt->type == FMT_GROUPS)
+        fmt->group_size = (nb + fmt->nb_groups - 1) / fmt->nb_groups;
+    if (fmt->modulable && fmt->type == FMT_SWISS) {
+        fmt->wins = fit < 1 ? 1 : fit;
+        fmt->losses = fmt->wins;
+    }
+    if (fmt->wins < 1)
+        fmt->wins = 1;
+    if (fmt->losses < 1)
+        fmt->losses = 1;
+    if (fmt->advance < 1)
+        fmt->advance = 1;
+}
+
+/*
+** a format of the list by its id (a built-in one or one of the author)
+*/
+format_t const *format_by_id(library_t const *lib, int id)
+{
+    for (int i = 0; i < format_builtin_count(); i++)
+        if (builtins[i].id == id)
+            return &builtins[i];
+    for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next)
+        if (fmt->id == id)
+            return fmt;
+    return NULL;
+}
+
+/*
+** a format of the author added at the end of the list (a copy of fmt,
+** given a new id when its id is not > 0)
+*/
+format_t *format_add(library_t *lib, format_t const *fmt)
+{
+    format_t *copy = malloc(sizeof(format_t));
+    format_t **last = &lib->formats;
+
+    if (!copy)
+        return NULL;
+    *copy = *fmt;
+    copy->next = NULL;
+    if (copy->id <= 0)
+        copy->id = lib->next_format > 0 ? lib->next_format : 1;
+    if (copy->id >= lib->next_format)
+        lib->next_format = copy->id + 1;
+    while (*last)
+        last = &(*last)->next;
+    *last = copy;
+    return copy;
+}
+
+/*
+** fmt = NULL removes all of them (when the app closes)
+*/
+void format_remove(library_t *lib, format_t const *fmt)
+{
+    format_t **link = &lib->formats;
+    format_t *next = NULL;
+
+    while (*link) {
+        next = (*link)->next;
+        if (!fmt || *link == fmt) {
+            free(*link);
+            *link = next;
+        } else
+            link = &(*link)->next;
+    }
+}

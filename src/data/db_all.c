@@ -35,7 +35,12 @@ static void load_more(library_t *lib)
     tsv_read(BOARD_FLAWS_DB, &db_parse_board_flaw, lib);
     tsv_read(TOURNEYS_DB, &db_parse_tournament, lib);
     tsv_read(TOURNEY_PLAYERS_DB, &db_parse_tournament_player, lib);
+    tsv_read(TOURNEY_PHASES_DB, &db_parse_tournament_phase, lib);
+    tsv_read(TOURNEY_PHASE_PLAYERS_DB, &db_parse_tournament_phase_player,
+        lib);
     tsv_read(TOURNEY_GAMES_DB, &db_parse_tournament_game, lib);
+    db_tournaments_loaded(lib);
+    tsv_read(FORMATS_DB, &db_parse_format, lib);
 }
 
 void db_load_all(library_t *lib)

@@ -2,8 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** list of the tournaments (the last created first): name, players,
-** format and where it stands; a click opens its bracket
+** list of the tournaments (the last created first): name, players and
+** where it stands; a click opens its page
 */
 
 #include "mp3player.h"
@@ -11,32 +11,46 @@
 static const sfColor gray = {180, 180, 180, 255};
 
 /*
-** "16 musiques - BO3 - Quarts de finale" or "... - Vainqueur : X"
+** where it stands: the round of its next match, its winner, or the end
+** of its last phase (the next one is not added yet); state : NAME_LEN + 16
+*/
+static void state_of(app_t *app, tournament_t const *tour, char *state)
+{
+    stage_t *st = &app->tourscene->stage;
+    char round[64];
+    rank_t rank;
+
+    snprintf(state, NAME_LEN + 16, "Aucune phase");
+    if (tour->nb_phases == 0
+        || stage_build(tour, tour->nb_phases - 1, st) == 84)
+        return;
+    if (st->done && tournament_nb_waiting(tour) == 0 && st->nb_players > 0) {
+        tour_rank_of(app->lib, tour->kind, st->rank[0].id, &rank);
+        snprintf(state, NAME_LEN + 16, "Vainqueur : %s", rank_name(&rank));
+        return;
+    }
+    if (st->done) {
+        snprintf(state, NAME_LEN + 16, "Phase %d terminée", tour->nb_phases);
+        return;
+    }
+    stage_round_name(st, stage_next(st), round);
+    if (tour->nb_phases > 1)
+        snprintf(state, NAME_LEN + 16, "Phase %d : %s", tour->nb_phases,
+            round);
+    else
+        snprintf(state, NAME_LEN + 16, "%s", round);
+}
+
+/*
+** "16 musiques - Élimination directe - Quarts de finale"
 */
 static void status(app_t *app, tournament_t const *tour, char *line)
 {
-    bracket_t *b = &app->tourscene->bracket;
     char state[NAME_LEN + 16];
-    rank_t rank;
-    int champion = 0;
-    int round = 0;
-    int match = 0;
 
-    if (bracket_build(tour, b) == 84) {
-        snprintf(line, NAME_LEN + 64, "%s", "");
-        return;
-    }
-    champion = bracket_champion(b);
-    if (champion != TOURNEY_TBD) {
-        tour_rank_of(app->lib, tour->kind, champion, &rank);
-        snprintf(state, sizeof(state), "Vainqueur : %s", rank_name(&rank));
-    } else {
-        bracket_place(b, bracket_next(b), &round, &match);
-        bracket_round_name(b, round, match, state);
-    }
-    snprintf(line, NAME_LEN + 64, "%d %s   -   BO%d   -   %s",
-        tour->nb_players, tour->kind == KIND_SONG ? "musiques" : "artistes",
-        tour->bo, state);
+    state_of(app, tour, state);
+    snprintf(line, NAME_LEN + 64, "%d %s   -   %s", tour->nb_players,
+        tour->kind == KIND_SONG ? "musiques" : "artistes", state);
 }
 
 static int row(app_t *app, tournament_t *tour, float y)

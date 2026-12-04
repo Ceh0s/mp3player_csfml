@@ -29,6 +29,8 @@ int tour_init(app_t *app)
     app->tourscene->swap = -1;
     app->tourscene->focus = -1;
     app->tourscene->cursor = -1;
+    app->tourscene->anchor = -1;
+    app->tourscene->champion = TOURNEY_TBD;
     tour = tournament_by_id(app->lib, app->tourney_open);
     if (tour)
         return tour_open(app, tour);
@@ -37,8 +39,9 @@ int tour_init(app_t *app)
 
 static void build(app_t *app)
 {
-    void (*const screens[4])(app_t *) = {&tour_list_view, &tour_create_view,
-        &tour_bracket_view, &tour_match_view};
+    void (*const screens[6])(app_t *) = {&tour_list_view, &tour_create_view,
+        &tour_bracket_view, &tour_match_view, &tour_phase_view,
+        &tour_format_view};
 
     screens[app->tourscene->mode](app);
 }
@@ -49,6 +52,12 @@ static void escape(app_t *app)
 
     if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->mode == TOUR_FORMAT)
+        tour_format_leave(app, 0);
+    else if (scene->mode == TOUR_PHASE && scene->fmt_saving)
+        scene->fmt_saving = 0;
+    else if (scene->mode == TOUR_PHASE)
+        tour_phase_leave(app);
     else if (scene->mode == TOUR_BRACKET && scene->navigate)
         scene->navigate = 0;
     else if (scene->mode == TOUR_LIST)
@@ -86,10 +95,10 @@ static void bracket_key(app_t *app, sfKeyCode code)
     if (tour_navigate_key(app, code))
         return;
     if (code == sfKeyEnter)
-        tour_play(app, bracket_next(&scene->bracket));
+        tour_play(app, stage_next(&scene->stage));
     if (code == sfKeyLeft || code == sfKeyRight)
         tour_x_by(app, (code == sfKeyLeft ? -1 : 1)
-            * tour_column_w(&scene->bracket));
+            * tour_column_w(&scene->stage));
 }
 
 static void key(app_t *app, sfKeyCode code)
@@ -117,7 +126,11 @@ static void wheel(app_t *app, sfMouseWheelScrollEvent const *event)
         || sfKeyboard_isKeyPressed(sfKeyRShift);
 
     if (scene->mode == TOUR_BRACKET && across && !app->arrow_key) {
-        tour_x_by(app, -event->delta * tour_column_w(&scene->bracket) / 2);
+        tour_x_by(app, -event->delta * tour_column_w(&scene->stage) / 2);
+        return;
+    }
+    if (scene->mode == TOUR_PHASE && app->mouse.x < 920) {
+        scroll_wheel(app, &scene->flist, event->delta, 60);
         return;
     }
     scroll_wheel(app, &scene->list, event->delta, wheel_step(scene));
@@ -132,6 +145,12 @@ void tour_event(app_t *app, sfEvent *event)
             event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->renaming)
         text_input_n(app, scene->rename, TOURNEY_NAME, event->text.unicode);
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_PHASE
+        && scene->fmt_saving)
+        text_input_n(app, scene->fmt.name, TOURNEY_NAME, event->text.unicode);
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT)
+        text_input_n(app, scene->fmt_edit.name, TOURNEY_NAME,
+            event->text.unicode);
     if (event->type == sfEvtKeyPressed)
         key(app, event->key.code);
     if (event->type == sfEvtMouseWheelScrolled)
@@ -153,6 +172,10 @@ void tour_update(app_t *app)
 
     scroll_grab(app, &scene->list);
     scroll_update(app, &scene->list);
+    if (scene->mode == TOUR_PHASE) {
+        scroll_grab(app, &scene->flist);
+        scroll_update(app, &scene->flist);
+    }
     if (scene->mode == TOUR_BRACKET)
         tour_x_update(app);
     if (scene->navigate)
@@ -193,7 +216,7 @@ void tour_destroy(app_t *app)
         sfRectangleShape_destroy(scene->panel);
     free(scene->cands);
     free(scene->ranks);
-    bracket_free(&scene->bracket);
+    stage_free(&scene->stage);
     free(scene);
     app->tourscene = NULL;
 }

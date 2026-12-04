@@ -2,29 +2,27 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** games of a tournament: category of the next game (drawn as the maps
-** of a match, never twice in the same match while others are left),
-** vote, last vote taken back
+** games of a tournament: category of the next game (drawn in the pool
+** of the tournament as the maps of a match, never twice in the same
+** match while others are left), vote, last vote taken back
 */
 
 #include "mp3player.h"
 
 /*
-** 1 if the match m[at[0]] already had a game in the category at[1]
+** 1 if the match m[at[0]] of the phase already had a game in the
+** category at[1]
 */
 static int played(library_t const *lib, tournament_t const *tour,
-    bracket_t const *b, int const *at)
+    stage_t const *st, int const *at)
 {
-    int index = at[0];
-    tmatch_t const *m = &b->m[index];
+    tmatch_t const *m = &st->m[at[0]];
     tgame_t const *game = NULL;
-    int round = 0;
-    int match = 0;
 
-    bracket_place(b, index, &round, &match);
     for (int i = 0; i < tour->nb_games; i++) {
         game = &tour->games[i];
-        if (game->round == round && game->match == match
+        if (game->phase == st->phase && game->round == m->round
+            && game->match == m->match
             && strcmp(game->category, category_name(lib, at[1])) == 0
             && (game->winner == m->ids[0] || game->winner == m->ids[1]))
             return 1;
@@ -33,10 +31,26 @@ static int played(library_t const *lib, tournament_t const *tour,
 }
 
 /*
-** CAT_ALL if the categories are not drawn (or none is in the total)
+** 1 if a game may be drawn in this category: one of the pool, or one of
+** the total when the pool is empty (a category of the pool removed since
+** is not found)
+*/
+int tournament_in_pool(library_t const *lib, tournament_t const *tour,
+    int category)
+{
+    if (tour->nb_pool == 0)
+        return category_rated(lib, category);
+    for (int i = 0; i < tour->nb_pool; i++)
+        if (category_find(lib, tour->pool[i]) == category)
+            return 1;
+    return 0;
+}
+
+/*
+** CAT_ALL if the categories are not drawn (or none is in the pool)
 */
 int tournament_category(library_t const *lib, tournament_t const *tour,
-    bracket_t const *b, int index)
+    stage_t const *st, int index)
 {
     int choices[MAX_CATEGORIES];
     int nb = 0;
@@ -45,8 +59,8 @@ int tournament_category(library_t const *lib, tournament_t const *tour,
         return CAT_ALL;
     for (int pass = 0; pass < 2 && nb == 0; pass++)
         for (int i = 0; i < lib->nb_cats; i++) {
-            if (category_rated(lib, i)
-                && (pass == 1 || !played(lib, tour, b, (int [2]){index, i}))) {
+            if (i != CAT_ALL && tournament_in_pool(lib, tour, i)
+                && (pass == 1 || !played(lib, tour, st, (int [2]){index, i}))) {
                 choices[nb] = i;
                 nb++;
             }
@@ -55,17 +69,19 @@ int tournament_category(library_t const *lib, tournament_t const *tour,
 }
 
 /*
-** game_at : {index of the match in the bracket, side of the winner (0 or
+** game_at : {index of the match in the phase, side of the winner (0 or
 ** 1), category of the game}
 */
-int tournament_vote(library_t *lib, tournament_t *tour, bracket_t *b,
+int tournament_vote(library_t *lib, tournament_t *tour, stage_t *st,
     int const *game_at)
 {
-    tmatch_t const *m = &b->m[game_at[0]];
+    tmatch_t const *m = &st->m[game_at[0]];
     tgame_t game = {0};
 
     game.date = time(NULL);
-    bracket_place(b, game_at[0], &game.round, &game.match);
+    game.phase = st->phase;
+    game.round = m->round;
+    game.match = m->match;
     snprintf(game.category, CAT_NAME_LEN, "%s",
         category_name(lib, game_at[2]));
     game.winner = m->ids[game_at[1]];
@@ -73,14 +89,27 @@ int tournament_vote(library_t *lib, tournament_t *tour, bracket_t *b,
     if (tournament_game_add(tour, &game) == 84)
         return 84;
     db_save_tournaments(lib);
-    return bracket_build(tour, b);
+    return stage_build(tour, st->phase, st);
 }
 
-int tournament_undo(library_t *lib, tournament_t *tour, bracket_t *b)
+/*
+** 1 if the phase shown has a game to take back (the last phase)
+*/
+int tournament_can_undo(tournament_t const *tour, int phase)
 {
-    if (tour->nb_games == 0)
+    return phase == tour->nb_phases - 1 && tour->nb_games > 0
+        && tour->games[tour->nb_games - 1].phase == phase;
+}
+
+/*
+** the last game of the last phase is taken back (never one of an
+** earlier phase: its standings gave the players of the next one)
+*/
+int tournament_undo(library_t *lib, tournament_t *tour, stage_t *st)
+{
+    if (!tournament_can_undo(tour, st->phase))
         return 0;
     tour->nb_games--;
     db_save_tournaments(lib);
-    return bracket_build(tour, b);
+    return stage_build(tour, st->phase, st);
 }

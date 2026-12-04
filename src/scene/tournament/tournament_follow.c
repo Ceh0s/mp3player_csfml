@@ -2,8 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** the bracket follows its cursor (after a match, with the arrows), and
-** its scroll in width when it has more than 7 rounds: Shift + wheel,
+** a phase follows its cursor (after a match, with the arrows), and its
+** scroll in width when it has more than 7 columns: Shift + wheel,
 ** left and right arrows, sliding as the scroll of the lists
 */
 
@@ -15,17 +15,17 @@
 static const float area_x = 120;
 static const float area_w = 1690;
 
-static float x_max(bracket_t const *b)
+static float x_max(stage_t const *st)
 {
-    float hidden = b->rounds * tour_column_w(b) - area_w + 10;
+    float hidden = st->cols * tour_column_w(st) - area_w + 10;
 
     return hidden > 0 ? hidden : 0;
 }
 
-static float x_bounded(bracket_t const *b, float x)
+static float x_bounded(stage_t const *st, float x)
 {
-    if (x > x_max(b))
-        x = x_max(b);
+    if (x > x_max(st))
+        x = x_max(st);
     return x < 0 ? 0 : x;
 }
 
@@ -36,7 +36,7 @@ void tour_x_by(app_t *app, float pixels)
 {
     tourscene_t *scene = app->tourscene;
 
-    scene->x_to = x_bounded(&scene->bracket, scene->x_to + pixels);
+    scene->x_to = x_bounded(&scene->stage, scene->x_to + pixels);
 }
 
 /*
@@ -47,7 +47,7 @@ void tour_x_update(app_t *app)
     tourscene_t *scene = app->tourscene;
     float left = 0;
 
-    scene->x_to = x_bounded(&scene->bracket, scene->x_to);
+    scene->x_to = x_bounded(&scene->stage, scene->x_to);
     left = scene->x_to - scene->x_pos;
     scene->x_pos += left * (1 - exp(-app->delta_us / SCROLL_US));
     if (fabs(scene->x_to - scene->x_pos) < 1)
@@ -69,7 +69,7 @@ static void go_y(scroll_t *list, float target, int slide)
 
 static void go_x(tourscene_t *scene, float target, int slide)
 {
-    scene->x_to = x_bounded(&scene->bracket, target);
+    scene->x_to = x_bounded(&scene->stage, target);
     if (!slide)
         scene->x_pos = scene->x_to;
 }
@@ -81,22 +81,19 @@ static void go_x(tourscene_t *scene, float target, int slide)
 void tour_follow(app_t *app, int slide)
 {
     tourscene_t *scene = app->tourscene;
-    bracket_t const *b = &scene->bracket;
-    float width = tour_column_w(b);
-    int round = 0;
-    int match = 0;
+    stage_t const *st = &scene->stage;
+    float width = tour_column_w(st);
     float y = 0;
     float x = 0;
 
-    if (scene->cursor < 0 || scene->cursor >= b->size)
+    if (scene->cursor < 0 || scene->cursor >= st->nb)
         return;
     tour_bracket_frame(app);
-    bracket_place(b, scene->cursor, &round, &match);
-    y = tour_box_center(b, round, match);
-    if (y - TOUR_BOX_H / 2 - 8 < scene->list.to
+    y = st->m[scene->cursor].y;
+    if (y - TOUR_BOX_H / 2 - 38 < scene->list.to
         || y + TOUR_BOX_H / 2 + 8 > scene->list.to + scene->list.area[3])
         go_y(&scene->list, y - scene->list.area[3] / 2, slide);
-    x = 130 + round * width - area_x;
+    x = 130 + st->m[scene->cursor].col * width - area_x;
     if (x - 8 < scene->x_to || x + width - 32 > scene->x_to + area_w)
         go_x(scene, x + (width - 40) / 2 - area_w / 2, slide);
 }

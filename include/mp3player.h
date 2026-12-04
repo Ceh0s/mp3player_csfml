@@ -90,6 +90,9 @@
     #define TOURNEYS_DB "data/tournaments.tsv"
     #define TOURNEY_PLAYERS_DB "data/tournament_players.tsv"
     #define TOURNEY_GAMES_DB "data/tournament_games.tsv"
+    #define TOURNEY_PHASES_DB "data/tournament_phases.tsv"
+    #define TOURNEY_PHASE_PLAYERS_DB "data/tournament_phase_players.tsv"
+    #define FORMATS_DB "data/tournament_formats.tsv"
     #define SONGS_COLS_1 "id\tmerged_into\tfile\ttitle\talbum\tgenre\tyear"
     #define SONGS_COLS_2 "\tsrc_title\tsrc_artists\tduration_ms\tfirst_seen"
     #define SONGS_COLS_3 "\tlast_seen\tpresent\tlisten_ms\tplay_count"
@@ -127,11 +130,19 @@
     #define ENVELOPES_COLUMNS "hash\tenvelope"
     #define NOT_DUPS_COLUMNS "song_a\tsong_b"
     #define TIES_COLUMNS "board\tkind\tid\tposition"
-    #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tbo\tdraw\tseeding"
-    #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tthird\tcreated"
+    #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
+    #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool"
     #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
-    #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner\tloser"
+    #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
+        "\tloser\tphase"
+    #define FORMAT_FIELDS 13
+    #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
+    #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
+        "\tmodulable\ttiebreaks"
+    #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
+    #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
+    #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define TSV_MAX_FIELDS 20
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -190,7 +201,7 @@
     #define DUP_HEAD_H 44
     #define DUP_ROW_H 76
     #define TOUR_ROWS_Y 200
-    #define TOUR_TOP 250
+    #define TOUR_TOP 310
     #define TOUR_UNIT 80
     #define TOUR_BOX_H 64
     #define DUP_TEXT_W 610
@@ -362,11 +373,26 @@ void tour_bracket_view(app_t *app);
 void tour_match_view(app_t *app);
 void tour_bracket_rounds(app_t *app);
 void tour_players_view(app_t *app);
+void tour_pool_view(app_t *app);
+void tour_cands_order(tourscene_t *scene, int elo);
 void tour_create_start(app_t *app);
 void tour_create_done(app_t *app);
 void tour_candidates(app_t *app);
 int tour_checked(tourscene_t const *scene);
 int tour_open(app_t *app, tournament_t *tour);
+void tour_show_phase(app_t *app, int phase);
+void tour_refresh(app_t *app);
+int tour_tabs(app_t *app);
+void tour_phase_view(app_t *app);
+void tour_format_view(app_t *app);
+void tour_phase_start(app_t *app);
+void tour_phase_leave(app_t *app);
+void tour_phase_candidates(app_t *app);
+void tour_format_settings(app_t *app, format_t *fmt, float y);
+int tour_choice(app_t *app, float const *rect, char const *name, int on);
+void tour_format_edit(app_t *app, int id);
+void tour_format_leave(app_t *app, int save);
+float tour_column_x(app_t *app, int col);
 void tour_back_to_list(app_t *app);
 void tour_rank_of(library_t *lib, elo_kind_t kind, int id, rank_t *rank);
 int tour_seed(tournament_t const *tour, int id);
@@ -376,8 +402,7 @@ void tour_match_leave(app_t *app);
 void tour_match_key(app_t *app, sfKeyCode code);
 void tour_vote(app_t *app, int side);
 void tour_right_click(app_t *app);
-float tour_column_w(bracket_t const *b);
-float tour_box_center(bracket_t const *b, int round, int match);
+float tour_column_w(stage_t const *st);
 void tour_bracket_frame(app_t *app);
 void tour_follow(app_t *app, int slide);
 void tour_x_by(app_t *app, float pixels);
@@ -1079,20 +1104,60 @@ tournament_t *tournament_by_id(library_t *lib, int id);
 void tournament_remove(library_t *lib, tournament_t *tour);
 int tournament_player_add(tournament_t *tour, int id);
 int tournament_game_add(tournament_t *tour, tgame_t const *game);
-int bracket_base(bracket_t const *b, int round);
-int bracket_build(tournament_t const *tour, bracket_t *b);
-void bracket_free(bracket_t *b);
-void bracket_place(bracket_t const *b, int index, int *round, int *match);
-void bracket_round_name(bracket_t const *b, int round, int match,
-    char *buf);
-int bracket_playable(bracket_t const *b, int index);
-int bracket_next(bracket_t const *b);
-int bracket_champion(bracket_t const *b);
+void db_parse_tournament_phase(library_t *lib, char **fields, int nb);
+void db_parse_tournament_phase_player(library_t *lib, char **fields,
+    int nb);
+void db_tournaments_loaded(library_t *lib);
+void db_format_parse(format_t *fmt, char **fields);
+void db_format_write(FILE *file, format_t const *fmt);
+void db_parse_format(library_t *lib, char **fields, int nb);
+int db_save_formats(library_t *lib);
+int format_builtin_count(void);
+format_t const *format_builtin(int i);
+int format_type_ready(format_type_t type);
+char const *format_type_name(format_type_t type);
+char const *format_type_key(format_type_t type);
+format_type_t format_type_find(char const *key);
+char const *tiebreak_name(int tie);
+char const *tiebreak_key(int tie);
+int tiebreak_find(char const *key);
+int format_can_modulate(format_type_t type);
+void format_resolve(format_t *fmt, int nb);
+format_t const *format_by_id(library_t const *lib, int id);
+format_t *format_add(library_t *lib, format_t const *fmt);
+void format_remove(library_t *lib, format_t const *fmt);
+phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
+    int const *players, int nb);
+void tournament_phase_drop(tournament_t *tour);
+int phase_has(phase_t const *ph, int id);
+int tournament_waiting(tournament_t const *tour, int id);
+int tournament_nb_waiting(tournament_t const *tour);
+void tournament_legacy(tournament_t *tour);
+int stage_room(stage_t *st, int nb, int rounds);
+void stage_free(stage_t *st);
+int stage_index(stage_t const *st, int round, int match);
+void stage_sort_games(tournament_t const *tour, stage_t *st);
+void stage_settle(tournament_t const *tour, stage_t *st, int index);
+int stage_build(tournament_t const *tour, int phase, stage_t *st);
+void stage_players(stage_t *st, phase_t const *ph);
+void stage_sort_rank(stage_t *st);
+int stage_playable(stage_t const *st, int index);
+int stage_next(stage_t const *st);
+void stage_round_name(stage_t const *st, int index, char *buf);
+void stage_column_name(stage_t const *st, int col, char *buf);
+void place_text(tplace_t const *p, char *buf);
+void seed_places(int size, int *places);
+float single_center(int rounds, int round, int match);
+int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+void single_round_name(stage_t const *st, int round, int match, char *buf);
+int tournament_in_pool(library_t const *lib, tournament_t const *tour,
+    int category);
 int tournament_category(library_t const *lib, tournament_t const *tour,
-    bracket_t const *b, int index);
-int tournament_vote(library_t *lib, tournament_t *tour, bracket_t *b,
+    stage_t const *st, int index);
+int tournament_vote(library_t *lib, tournament_t *tour, stage_t *st,
     int const *game_at);
-int tournament_undo(library_t *lib, tournament_t *tour, bracket_t *b);
+int tournament_can_undo(tournament_t const *tour, int phase);
+int tournament_undo(library_t *lib, tournament_t *tour, stage_t *st);
 void category_opts_default(library_t *lib);
 void category_set_desc(library_t *lib, int stat, char const *text);
 int category_name_free(library_t const *lib, char const *name, int except);

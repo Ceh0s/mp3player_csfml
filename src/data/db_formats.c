@@ -1,0 +1,97 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** a format of phase in a line (tournament_formats.tsv for those of the
+** author, tournament_phases.tsv for the copy kept by a phase): name,
+** type, bo, bo_final, third, reset, group_size, nb_groups, advance,
+** wins, losses, modulable, tie-breakers (by name, separated by ',')
+*/
+
+#include "mp3player.h"
+
+static void parse_ties(format_t *fmt, char const *field)
+{
+    char copy[128];
+    char *name = NULL;
+    char *rest = NULL;
+    int nb = 0;
+
+    for (int i = 0; i < FORMAT_TIES; i++)
+        fmt->ties[i] = TIE_NONE;
+    snprintf(copy, sizeof(copy), "%s", field);
+    name = strtok_r(copy, ",", &rest);
+    while (name && nb < FORMAT_TIES) {
+        fmt->ties[nb] = tiebreak_find(name);
+        nb += fmt->ties[nb] != TIE_NONE;
+        name = strtok_r(NULL, ",", &rest);
+    }
+}
+
+/*
+** fields : the FORMAT_FIELDS fields of the format
+*/
+void db_format_parse(format_t *fmt, char **fields)
+{
+    memset(fmt, 0, sizeof(format_t));
+    snprintf(fmt->name, TOURNEY_NAME, "%s", fields[0]);
+    fmt->type = format_type_find(fields[1]);
+    fmt->bo = atoi(fields[2]);
+    fmt->bo_final = atoi(fields[3]);
+    fmt->third = atoi(fields[4]) == 1;
+    fmt->reset = atoi(fields[5]) == 1;
+    fmt->group_size = atoi(fields[6]);
+    fmt->nb_groups = atoi(fields[7]);
+    fmt->advance = atoi(fields[8]);
+    fmt->wins = atoi(fields[9]);
+    fmt->losses = atoi(fields[10]);
+    fmt->modulable = atoi(fields[11]) == 1;
+    parse_ties(fmt, fields[12]);
+    format_resolve(fmt, 0);
+}
+
+/*
+** the fields of the format then the end of the line
+*/
+void db_format_write(FILE *file, format_t const *fmt)
+{
+    int nb = 0;
+
+    fprintf(file, "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t",
+        fmt->name, format_type_key(fmt->type), fmt->bo, fmt->bo_final,
+        fmt->third, fmt->reset, fmt->group_size, fmt->nb_groups,
+        fmt->advance, fmt->wins, fmt->losses, fmt->modulable);
+    for (int i = 0; i < FORMAT_TIES; i++)
+        if (fmt->ties[i] != TIE_NONE) {
+            fprintf(file, "%s%s", nb > 0 ? "," : "", tiebreak_key(fmt->ties[i]));
+            nb++;
+        }
+    fprintf(file, "%s\n", nb == 0 ? "none" : "");
+}
+
+/*
+** fields: id, then the format
+*/
+void db_parse_format(library_t *lib, char **fields, int nb)
+{
+    format_t fmt;
+
+    if (nb < 1 + FORMAT_FIELDS || atoi(fields[0]) <= 0)
+        return;
+    db_format_parse(&fmt, fields + 1);
+    fmt.id = atoi(fields[0]);
+    format_add(lib, &fmt);
+}
+
+int db_save_formats(library_t *lib)
+{
+    FILE *file = tsv_create(FORMATS_DB, FORMATS_COLUMNS);
+
+    if (!file)
+        return 84;
+    for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next) {
+        fprintf(file, "%d\t", fmt->id);
+        db_format_write(file, fmt);
+    }
+    return tsv_commit(file, FORMATS_DB);
+}

@@ -61,7 +61,16 @@ void tour_candidates(app_t *app)
     }
     scene->nb_cands = scene->cands ? pool.nb : 0;
     free(pool.items);
-    if (scene->draft.seeding)
+    tour_cands_order(scene, scene->draft.seeding);
+}
+
+/*
+** elo : 1 by their rating (best first), 0 at random
+*/
+void tour_cands_order(tourscene_t *scene, int elo)
+{
+    scene->swap = -1;
+    if (elo)
         qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_rating);
     else
         shuffle(scene->cands, scene->nb_cands);
@@ -100,17 +109,42 @@ static void seed_click(tourscene_t *scene, int i)
     scene->swap = -1;
 }
 
+/*
+** Shift + click on a box gives the rows from the last one clicked to it
+** the same state
+*/
+static void check_click(tourscene_t *scene, int i)
+{
+    int on = !scene->cands[i].checked;
+    int from = scene->anchor < i ? scene->anchor : i;
+    int to = scene->anchor < i ? i : scene->anchor;
+
+    if (!(sfKeyboard_isKeyPressed(sfKeyLShift)
+            || sfKeyboard_isKeyPressed(sfKeyRShift))
+        || scene->anchor < 0 || scene->anchor >= scene->nb_cands) {
+        from = i;
+        to = i;
+    }
+    for (int k = from; k <= to; k++)
+        scene->cands[k].checked = on;
+    scene->anchor = i;
+    scene->swap = -1;
+}
+
 static void row(app_t *app, int i, int seed, float y)
 {
     tourscene_t *scene = app->tourscene;
     tour_cand_t *cand = &scene->cands[i];
     float number[4] = {1010, y, 76, 48};
-    float line[4] = {1100, y, 670, 48};
+    float line[4] = {1100, y, cand->note[0] ? 450 : 670, 48};
     char text[16];
 
     if (widget_icon(app, (float [4]){960, y + 4, 40, 40}, ICON_CHECK,
             cand->checked ? ICON_FILLED : ICON_DIM))
-        cand->checked = !cand->checked;
+        check_click(scene, i);
+    if (cand->note[0])
+        widget_fit(app, cand->note, (float [4]){1565, y + 12, 20, 205},
+            &gray);
     snprintf(text, sizeof(text), "%d", seed);
     if (cand->checked && widget_button(app, number, text))
         seed_click(scene, i);
@@ -124,9 +158,8 @@ static void row(app_t *app, int i, int seed, float y)
         scene->hover = cand->rank;
 }
 
-static void rows(app_t *app, tourscene_t *scene)
+static void rows(app_t *app, tourscene_t *scene, float top)
 {
-    float top = 300;
     float area[4] = {950, top, 840, CONTENT_BOTTOM + app->extra_h - top};
     int seed = 0;
     int nb = 0;
@@ -157,9 +190,49 @@ static void check_all(tourscene_t *scene, int on)
         scene->cands[i].checked = on;
 }
 
+/*
+** first : 1 for the N first rows, 0 for the N last ones (the others
+** are not checked)
+*/
+static void check_part(tourscene_t *scene, int first)
+{
+    for (int i = 0; i < scene->nb_cands; i++)
+        scene->cands[i].checked = first ? i < scene->quick
+            : i >= scene->nb_cands - scene->quick;
+    scene->swap = -1;
+}
+
+/*
+** a phase being added: N first or last rows, order by Elo or at random
+*/
+static void quick_rows(app_t *app, tourscene_t *scene)
+{
+    char text[16];
+
+    if (widget_button(app, (float [4]){960, 244, 48, 48}, "-")
+        && scene->quick > 2)
+        scene->quick--;
+    snprintf(text, sizeof(text), "%d", scene->quick);
+    widget_text(app, text, (float [3]){1022, 254, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){1080, 244, 48, 48}, "+")
+        && scene->quick < scene->nb_cands)
+        scene->quick++;
+    if (widget_button(app, (float [4]){1145, 244, 300, 48}, "Les N premiers"))
+        check_part(scene, 1);
+    if (widget_button(app, (float [4]){1460, 244, 300, 48}, "Les N derniers"))
+        check_part(scene, 0);
+    widget_text(app, "Ordre :", (float [3]){960, 316, 22}, &gray);
+    if (widget_button(app, (float [4]){1060, 306, 140, 44}, "Elo"))
+        tour_cands_order(scene, 1);
+    if (widget_button(app, (float [4]){1215, 306, 180, 44}, "Au hasard"))
+        tour_cands_order(scene, 0);
+}
+
 void tour_players_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
+    int phase = scene->mode == TOUR_PHASE;
+    float y = phase ? 370 : 250;
     char line[64];
 
     search_field(app, (float [4]){960, 180, 420, 52});
@@ -167,16 +240,20 @@ void tour_players_view(app_t *app)
         check_all(scene, 1);
     if (widget_button(app, (float [4]){1610, 180, 170, 52}, "Aucun"))
         check_all(scene, 0);
+    if (phase)
+        quick_rows(app, scene);
     snprintf(line, sizeof(line), "%d / %d", tour_checked(scene),
         scene->nb_cands);
-    widget_text(app, line, (float [3]){960, 250, 22}, &gray);
-    widget_text(app, "Clic sur deux numéros : échange",
-        (float [3]){1200, 250, 22}, &gray);
-    rows(app, scene);
+    widget_text(app, line, (float [3]){phase ? 1420 : 960, phase ? 316 : y,
+        22}, &gray);
+    widget_text(app, "Deux numéros : échange   Maj + clic : plusieurs",
+        (float [3]){960, phase ? y : 286, 20}, &gray);
+    rows(app, scene, phase ? y + 40 : 320);
 }
 
 /*
-** the checked ones become the players, in the order of the seeds
+** the checked ones become the players, in the order of the seeds; its
+** first phase is chosen next
 */
 void tour_create_done(app_t *app)
 {
@@ -193,12 +270,16 @@ void tour_create_done(app_t *app)
         snprintf(tour->name, TOURNEY_NAME, "Tournoi %d", tour->id);
     tour->kind = scene->draft.kind;
     tour->board = scene->draft.board;
-    tour->bo = scene->draft.bo;
     tour->drawn = scene->draft.drawn;
+    for (int i = 0; tour->drawn && i < MAX_CATEGORIES; i++)
+        if (scene->pool[i] && i < lib->nb_cats) {
+            snprintf(tour->pool[tour->nb_pool], CAT_NAME_LEN, "%s",
+                category_name(lib, i));
+            tour->nb_pool++;
+        }
     tour->seeding = scene->draft.seeding;
     snprintf(tour->seed_cat, CAT_NAME_LEN, "%s",
         category_name(lib, scene->seed_cat));
-    tour->third = scene->draft.third;
     tour->created = time(NULL);
     for (int i = 0; i < scene->nb_cands; i++) {
         cand = &scene->cands[i];
@@ -207,5 +288,6 @@ void tour_create_done(app_t *app)
                 ? cand->rank.song->id : cand->rank.artist->id);
     }
     db_save_tournaments(lib);
-    tour_open(app, tour);
+    if (tour_open(app, tour) == 0)
+        tour_phase_start(app);
 }

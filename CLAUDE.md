@@ -55,7 +55,8 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            (song_t, fprint_t, artist_t, link_t, playlist_t, board_t, rule_t, rejected_t,
            source_t, note_t, period_t, video_alias_t, envelope_t, not_dup_t, dup_info_t, dup_pair_t, like_t, tie_order_t,
            suggest_t, sug_state_t, settings_t, library_t, id3_tag_t)  tournament.h
-           (tournament_t, tgame_t, tmatch_t, bracket_t)  download.h
+           (tournament_t, format_t, phase_t, tgame_t, tmatch_t, tplace_t, stage_t)
+           download.h
            (download_t, dl_options_t, dl_entry_t, dl_report_t)  elo.h (arena_t, elo_t,
            rank_t, ranked_t, pool_t)
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
@@ -97,8 +98,14 @@ src/scene/             table des scènes
     settings/          paramètres (aide au survol, touche d'action : la touche
                        suivante est prise, Échap annule)
     tournament/        tournois : liste (_list), création à gauche (_create) et
-                       participants à droite (_players : cases, deux clics sur des
-                       numéros = échange de têtes de série), page d'un tournoi
+                       participants à droite (_players : cases, Maj + clic = plage,
+                       deux clics sur des numéros = échange de têtes de série) ou
+                       pool des catégories des manches (_pool), nouvelle phase
+                       (_phase_new : liste des formats, réglages _format_panel,
+                       format de l'auteur modifié : _format_edit ; joueurs : qualifiés
+                       d'office puis classement de la phase d'avant, N premiers /
+                       derniers), onglets des phases (_tabs, « + » quand la dernière
+                       est finie), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
                        (_bracket : curseur en cadre blanc, défilement en largeur
@@ -208,11 +215,13 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (link_order.c)
     stats/             statistiques : lecture de listens.log, sommes (compteurs ou
                        période), tri
-    tournaments/       tournois : liste, joueurs, manches (tournament.c), bracket
-                       rejoué depuis les têtes de série et les manches
-                       (tournament_bracket.c), lecture du bracket (tour, nom, prochain
-                       match, vainqueur : _rounds), catégorie d'une manche et vote
-                       (_game)
+    tournaments/       tournois : liste, joueurs, manches (tournament.c), phases
+                       (tournament_phase.c : ajout, retrait, joueurs en attente),
+                       formats (formats.c : ceux d'origine, ceux de l'auteur,
+                       modulable), phase rejouée depuis ses joueurs et ses manches
+                       (stage.c, élimination directe : stage_single.c), lecture
+                       (prochain match, noms des tours, places : stage_read.c),
+                       catégorie d'une manche (dans la pool) et vote (_game)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
@@ -474,9 +483,12 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
-| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), BO (1, 3, 5), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), match pour la 3e place, date |
+| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
+| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
+| `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
+| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut |
-| `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
+| `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
 | `images/songs/`, `images/artists/` | `<id>.jpg` (400 px) et `<id>_s.jpg` (120 px), carrés |
@@ -531,6 +543,21 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.34 — Phases et formats des tournois (en cours)
+Plan : `docs/plans/phase_4.34_tournois_formats.md` (étape 2 de la phase 4.32), cinq
+sous-étapes commitées à part :
+1. **Faite** : un tournoi est fait de phases ajoutées au fil du tournoi (« + » quand la
+   dernière est finie), chacune avec une copie de son format pris dans la liste (ceux
+   d'origine puis ceux de l'auteur : « Enregistrer comme format », crayon, corbeille en
+   deux clics). Joueurs d'une phase : cochés parmi les qualifiés d'office (jamais encore
+   dans une phase) puis le classement de la phase d'avant ; les autres attendent (modèle
+   d'un Major). Pool des catégories choisie à la création. BO et 3e place passent dans le
+   format ; l'annulation ne touche que la dernière phase ; une phase sans vote se retire.
+   Moteur générique `stage_t` (matchs placés en colonne / hauteur, dessin et navigation
+   géométriques), élimination directe portée (identique à l'ancien bracket).
+2. Double élimination. 3. Groupes et départages. 4. Ronde suisse (modulable).
+5. Onglets Participants (stats dépliables, interrupteur) et Classement final.
 
 ### Phase 4.33 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du

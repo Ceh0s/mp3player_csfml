@@ -2,9 +2,10 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** tournaments between songs or artists (single elimination for now):
-** settings, players in the order of the seeds and games voted; the
-** bracket is never saved, it is played again from the games
+** tournaments between songs or artists: settings, players in the order
+** of the seeds, phases (each with its own format, chosen in the list of
+** the formats) and games voted; a phase is never saved, it is played
+** again from its players and its games
 */
 
 #ifndef TOURNAMENT_H_
@@ -16,16 +17,82 @@
     #define TOURNEY_NAME 128
     #define TOURNEY_TBD -1
     #define TOURNEY_BYE -2
+    #define FORMAT_TIES 4
+
+/*
+** kinds of phases (FMT_SINGLE : single elimination)
+*/
+typedef enum format_type_e {
+    FMT_SINGLE,
+    FMT_DOUBLE,
+    FMT_GROUPS,
+    FMT_SWISS,
+    NB_FORMAT_TYPES
+} format_type_t;
+
+/*
+** rules deciding between players with the same record (groups, swiss)
+*/
+typedef enum tiebreak_e {
+    TIE_NONE,
+    TIE_WINS,
+    TIE_H2H,
+    TIE_BUCHHOLZ,
+    TIE_GAMES,
+    TIE_SEED,
+    NB_TIEBREAKS
+} tiebreak_t;
+
+/*
+** a format of phase: the built-in ones (id <= 0) and those of the author
+** (id > 0, tournament_formats.tsv); a phase keeps a copy of it
+** bo : games of a match, bo_final : of the final (elimination) or of a
+** match that qualifies or eliminates (swiss)
+** third : match for the third place, reset : grand final played again
+** if the player from the lower bracket wins it (double elimination)
+** group_size / nb_groups / advance : groups (the size is kept when it is
+** modulable, else their number), qualified of each group
+** wins / losses : swiss, to be qualified or out (from the number of
+** players when it is modulable)
+** ties : tie-breakers in their order (TIE_NONE after the last)
+*/
+typedef struct format_s {
+    int id;
+    char name[TOURNEY_NAME];
+    format_type_t type;
+    int bo;
+    int bo_final;
+    int third;
+    int reset;
+    int group_size;
+    int nb_groups;
+    int advance;
+    int wins;
+    int losses;
+    int modulable;
+    int ties[FORMAT_TIES];
+    struct format_s *next;
+} format_t;
+
+/*
+** a phase of a tournament: its format and its players (raw ids, seed 1
+** first)
+*/
+typedef struct phase_s {
+    format_t fmt;
+    int *players;
+    int nb_players;
+} phase_t;
 
 /*
 ** a game of a match, voted in a category ("Tout confondu" if not
 ** drawn), kept by its name (the indices move when one is removed)
-** round : 0 = first round; match : its index in the round (the match
-** for the third place is round = rounds - 1, match = 1)
+** phase, round and match find its match (see stage_t)
 ** winner / loser : raw ids of songs or artists
 */
 typedef struct tgame_s {
     long date;
+    int phase;
     int round;
     int match;
     char category[CAT_NAME_LEN];
@@ -35,60 +102,108 @@ typedef struct tgame_s {
 
 /*
 ** board : ranking the players came from (a playlist: its auto ranking)
-** bo : games of a match (1, 3 or 5), drawn : 1 if the category of each
-** game is drawn, 0 = always "Tout confondu"
+** drawn : 1 if the category of each game is drawn in the pool (the
+** categories of the total when it is empty), 0 = always "Tout confondu"
 ** seeding : 1 by the Elo of the category named seed_cat, 0 at random
-** third : 1 with a match for the third place
-** players : raw ids, seed 1 first
+** players : raw ids, seed 1 first; one in no phase waits for a later one
+** legacy : read from an old line (one phase, given all the players)
 */
 typedef struct tournament_s {
     int id;
     char name[TOURNEY_NAME];
     elo_kind_t kind;
     int board;
-    int bo;
     int drawn;
+    char pool[MAX_CATEGORIES][CAT_NAME_LEN];
+    int nb_pool;
     int seeding;
     char seed_cat[CAT_NAME_LEN];
-    int third;
     long created;
     int *players;
     int nb_players;
+    phase_t *phases;
+    int nb_phases;
     tgame_t *games;
     int nb_games;
     int size_games;
+    int legacy;
     struct tournament_s *next;
 } tournament_t;
 
 /*
-** ids : TOURNEY_TBD, TOURNEY_BYE or a raw id; winner : -1, 0 or 1
+** ids : TOURNEY_TBD, TOURNEY_BYE or a raw id; seeds : their index in the
+** players of the phase (-1 = none); winner : -1, 0 or 1
+** round / match : keys of its games; need : games to win it
+** col / y : column of the view and middle of the box from its top
+** from : matches drawn linked to it (-1 = none); tag : 1 if its name is
+** written over it (third place)
 */
 typedef struct tmatch_s {
     int ids[2];
+    int seeds[2];
     int wins[2];
     int winner;
+    int round;
+    int match;
+    int need;
+    int col;
+    float y;
+    int from[2];
+    int tag;
 } tmatch_t;
 
 /*
-** size : players rounded up to a power of 2; the round r starts at
-** m[size - (size >> r)], the match for the third place is m[size - 1]
-** need : games to win a match
-** m, places (seed at each place of the first round) and first are
-** allocated for cap matches, kept from one build to the next; the games
-** of m[i] are games[order[first[i]]] to games[order[first[i + 1] - 1]],
-** in the order they were voted (order : room for cap_games)
+** standing of a player in a phase: places place to last (ex aequo when
+** they differ), its record (games : won - lost), out : 1 eliminated,
+** 2 qualified, 0 still playing; group : its group (groups)
 */
-typedef struct bracket_s {
+typedef struct tplace_s {
+    int id;
+    int seed;
+    int place;
+    int last;
+    int wins;
+    int losses;
+    int games;
+    int buchholz;
+    int out;
+    int group;
+} tplace_t;
+
+/*
+** a phase played again: fmt resolved for its players
+** m : its matches, round after round; base[r] = index of the first match
+** of the round r, base[nb_rounds] = nb (all of them)
+** size / rounds : players rounded up to a power of 2 and rounds of an
+** elimination; cols : columns of its view, height : of its content
+** places : seed at each place of the first round; the games of m[i] are
+** games[order[first[i]]] to games[order[first[i + 1] - 1]]
+** rank : standings, in their order; done : 1 when every match is played
+** the arrays are kept from one build to the next (cap...)
+*/
+typedef struct stage_s {
+    format_t fmt;
+    int phase;
+    int nb_players;
     int size;
     int rounds;
-    int third;
-    int need;
     tmatch_t *m;
-    int *places;
-    int *first;
+    int nb;
     int cap;
+    int *base;
+    int nb_rounds;
+    int cap_base;
+    int *places;
+    int cap_places;
+    int *first;
+    int cap_first;
     int *order;
     int cap_games;
-} bracket_t;
+    tplace_t *rank;
+    int cap_rank;
+    int cols;
+    float height;
+    int done;
+} stage_t;
 
 #endif

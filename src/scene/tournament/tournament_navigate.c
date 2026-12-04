@@ -2,10 +2,11 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** choosing a match of the bracket with the keyboard: the action key
-** (Tab unless changed in the settings) starts it, the arrows move the
-** cursor from a match ready to be played to another, Enter plays it,
-** Escape or the action key stops it
+** choosing a match of a phase with the keyboard: the action key (Tab
+** unless changed in the settings) starts it, the arrows move the cursor
+** from a match ready to be played to another (up and down in its
+** column, left and right to the nearest in the next column that has
+** one), Enter plays it, Escape or the action key stops it
 */
 
 #include "mp3player.h"
@@ -13,61 +14,53 @@
 #include <math.h>
 
 /*
-** matches shown in a round (the last one has the third place under it)
+** next match ready to be played above (step = -1) or below (1) the
+** cursor in its column; -1 if none
 */
-static int round_matches(bracket_t const *b, int round)
+static int vertical(stage_t const *st, int cursor, int step)
 {
-    if (round == b->rounds - 1 && b->third)
-        return 2;
-    return b->size >> (round + 1);
-}
-
-/*
-** next match ready to be played up (step = -1) or down (1) in the round
-** of the cursor; -1 if none
-*/
-static int vertical(bracket_t const *b, int cursor, int step)
-{
-    int round = 0;
-    int match = 0;
-    int base = 0;
-
-    bracket_place(b, cursor, &round, &match);
-    base = bracket_base(b, round);
-    for (int k = match + step; k >= 0 && k < round_matches(b, round);
-        k += step)
-        if (bracket_playable(b, base + k))
-            return base + k;
-    return -1;
-}
-
-/*
-** match ready to be played in the round before (step = -1) or after (1),
-** the nearest in height of the cursor; -1 if none
-*/
-static int horizontal(bracket_t const *b, int cursor, int step)
-{
-    int round = 0;
-    int match = 0;
-    int best = -1;
-    float y = 0;
+    tmatch_t const *from = &st->m[cursor];
     float gap = 0;
     float best_gap = 0;
+    int best = -1;
 
-    bracket_place(b, cursor, &round, &match);
-    y = tour_box_center(b, round, match);
-    round += step;
-    if (round < 0 || round >= b->rounds)
-        return -1;
-    for (int k = 0; k < round_matches(b, round); k++) {
-        if (!bracket_playable(b, bracket_base(b, round) + k))
+    for (int i = 0; i < st->nb; i++) {
+        if (i == cursor || st->m[i].col != from->col
+            || !stage_playable(st, i))
             continue;
-        gap = fabs(tour_box_center(b, round, k) - y);
+        gap = (st->m[i].y - from->y) * step;
+        if (gap <= 0)
+            continue;
         if (best < 0 || gap < best_gap) {
-            best = bracket_base(b, round) + k;
+            best = i;
             best_gap = gap;
         }
     }
+    return best;
+}
+
+/*
+** match ready to be played in the nearest column on the left (step =
+** -1) or on the right (1) that has one, the nearest in height; -1 if none
+*/
+static int horizontal(stage_t const *st, int cursor, int step)
+{
+    tmatch_t const *from = &st->m[cursor];
+    int best = -1;
+    float gap = 0;
+    float best_gap = 0;
+
+    for (int col = from->col + step; col >= 0 && col < st->cols && best < 0;
+        col += step)
+        for (int i = 0; i < st->nb; i++) {
+            if (st->m[i].col != col || !stage_playable(st, i))
+                continue;
+            gap = fabs(st->m[i].y - from->y);
+            if (best < 0 || gap < best_gap) {
+                best = i;
+                best_gap = gap;
+            }
+        }
     return best;
 }
 
@@ -78,15 +71,14 @@ static int horizontal(bracket_t const *b, int cursor, int step)
 void tour_navigate_toggle(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    bracket_t const *b = &scene->bracket;
+    stage_t const *st = &scene->stage;
 
     if (scene->navigate) {
         scene->navigate = 0;
         return;
     }
-    if (scene->cursor < 0 || scene->cursor >= b->size
-        || !bracket_playable(b, scene->cursor))
-        scene->cursor = bracket_next(b);
+    if (!stage_playable(st, scene->cursor))
+        scene->cursor = stage_next(st);
     if (scene->cursor < 0)
         return;
     scene->navigate = 1;
@@ -100,19 +92,19 @@ void tour_navigate_toggle(app_t *app)
 int tour_navigate_key(app_t *app, sfKeyCode code)
 {
     tourscene_t *scene = app->tourscene;
-    bracket_t const *b = &scene->bracket;
+    stage_t const *st = &scene->stage;
     int to = -1;
 
-    if (!scene->navigate || scene->cursor < 0)
+    if (!scene->navigate || scene->cursor < 0 || scene->cursor >= st->nb)
         return 0;
     if (code == sfKeyEnter) {
         tour_play(app, scene->cursor);
         return 1;
     }
     if (code == sfKeyUp || code == sfKeyDown)
-        to = vertical(b, scene->cursor, code == sfKeyUp ? -1 : 1);
+        to = vertical(st, scene->cursor, code == sfKeyUp ? -1 : 1);
     else if (code == sfKeyLeft || code == sfKeyRight)
-        to = horizontal(b, scene->cursor, code == sfKeyLeft ? -1 : 1);
+        to = horizontal(st, scene->cursor, code == sfKeyLeft ? -1 : 1);
     else
         return 0;
     if (to >= 0) {
