@@ -105,6 +105,8 @@ void stage_round_name(stage_t const *st, int index, char *buf)
         single_round_name(st, m->round, m->match, buf);
     if (st->fmt.type == FMT_DOUBLE)
         double_round_name(st, m->round, buf);
+    if (st->fmt.type == FMT_GROUPS)
+        groups_round_name(st, index, buf);
 }
 
 /*
@@ -116,6 +118,11 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf)
     int under = 0;
 
     snprintf(buf, 64, " ");
+    if (st->fmt.type == FMT_GROUPS) {
+        if (col >= 2 && !lower)
+            snprintf(buf, 64, "Journée %d", col - 1);
+        return;
+    }
     for (int i = 0; i < st->nb; i++) {
         under = st->lower_y > 0 && st->m[i].y >= st->lower_y;
         if (st->m[i].col == col && !st->m[i].tag && !st->m[i].skip

@@ -18,6 +18,7 @@
     #define TOURNEY_TBD -1
     #define TOURNEY_BYE -2
     #define FORMAT_TIES 4
+    #define GROUP_MAX 32
 
 /*
 ** kinds of phases (FMT_SINGLE : single elimination)
@@ -173,6 +174,18 @@ typedef struct tplace_s {
 } tplace_t;
 
 /*
+** a group of a phase in groups: its members are places[first .. first +
+** nb) (indices of seeds, in the order of its standings), drawn from top
+** on height pixels
+*/
+typedef struct tgroup_s {
+    int first;
+    int nb;
+    float top;
+    float height;
+} tgroup_t;
+
+/*
 ** a phase played again: fmt resolved for its players
 ** m : its matches, round after round; base[r] = index of the first match
 ** of the round r, base[nb_rounds] = nb (all of them)
@@ -206,6 +219,9 @@ typedef struct stage_s {
     int cols;
     float height;
     float lower_y;
+    tgroup_t *groups;
+    int nb_groups;
+    int cap_groups;
     int done;
 } stage_t;
 

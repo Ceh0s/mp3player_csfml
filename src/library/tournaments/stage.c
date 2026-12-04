@@ -9,7 +9,7 @@
 
 #include "mp3player.h"
 
-static int grow(void **array, int *cap, int need, size_t size)
+int stage_grow(void **array, int *cap, int need, size_t size)
 {
     void *bigger = NULL;
 
@@ -29,10 +29,10 @@ static int grow(void **array, int *cap, int need, size_t size)
 */
 int stage_room(stage_t *st, int nb, int rounds)
 {
-    if (grow((void **)&st->m, &st->cap, nb, sizeof(tmatch_t)) == 84
-        || grow((void **)&st->first, &st->cap_first, nb + 1,
+    if (stage_grow((void **)&st->m, &st->cap, nb, sizeof(tmatch_t)) == 84
+        || stage_grow((void **)&st->first, &st->cap_first, nb + 1,
             sizeof(int)) == 84
-        || grow((void **)&st->base, &st->cap_base, rounds + 1,
+        || stage_grow((void **)&st->base, &st->cap_base, rounds + 1,
             sizeof(int)) == 84)
         return 84;
     st->nb = nb;
@@ -56,12 +56,12 @@ int stage_room(stage_t *st, int nb, int rounds)
 static int stage_room_players(stage_t *st, tournament_t const *tour,
     int players)
 {
-    if (grow((void **)&st->rank, &st->cap_rank, players + 1,
+    if (stage_grow((void **)&st->rank, &st->cap_rank, players + 1,
             sizeof(tplace_t)) == 84
-        || grow((void **)&st->places, &st->cap_places, 2 * players + 2,
+        || stage_grow((void **)&st->places, &st->cap_places, 2 * players + 2,
             sizeof(int)) == 84)
         return 84;
-    return grow((void **)&st->order, &st->cap_games, tour->nb_games + 1,
+    return stage_grow((void **)&st->order, &st->cap_games, tour->nb_games + 1,
         sizeof(int));
 }
 
@@ -73,6 +73,7 @@ void stage_free(stage_t *st)
     free(st->order);
     free(st->rank);
     free(st->places);
+    free(st->groups);
     memset(st, 0, sizeof(stage_t));
 }
 
@@ -165,6 +166,7 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
     st->cols = 1;
     st->height = 0;
     st->lower_y = 0;
+    st->nb_groups = 0;
     if (phase < 0 || phase >= tour->nb_phases)
         return 84;
     ph = &tour->phases[phase];
@@ -178,6 +180,8 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
         ret = single_build(tour, ph, st);
     if (st->fmt.type == FMT_DOUBLE)
         ret = double_build(tour, ph, st);
+    if (st->fmt.type == FMT_GROUPS)
+        ret = groups_build(tour, ph, st);
     if (ret == 84) {
         st->nb = 0;
         st->nb_rounds = 0;

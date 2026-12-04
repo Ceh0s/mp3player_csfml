@@ -1151,6 +1151,13 @@ float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+int stage_grow(void **array, int *cap, int need, size_t size);
+int groups_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+void groups_round_name(stage_t const *st, int index, char *buf);
+void group_name(int group, char *buf);
+void stage_tally(stage_t *st, int from, int to);
+void stage_rank_block(stage_t *st, int *seeds, int nb, int const *range);
+void tour_groups_draw(app_t *app);
 void double_round_name(stage_t const *st, int round, char *buf);
 int tournament_in_pool(library_t const *lib, tournament_t const *tour,
     int category);

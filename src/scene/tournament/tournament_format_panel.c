@@ -71,6 +71,60 @@ static void switch_row(app_t *app, char const *text, int *value, float y)
         *value = !*value;
 }
 
+/*
+** a number changed by - and +, from low to high
+*/
+static void stepper(app_t *app, char const *text, int *value,
+    float const *at)
+{
+    char line[64];
+
+    if (widget_button(app, (float [4]){at[0], at[1], 52, 52}, "-")
+        && *value > at[2])
+        (*value)--;
+    snprintf(line, sizeof(line), text, *value);
+    widget_text(app, line, (float [3]){at[0] + 66, at[1] + 12, 24},
+        &sfWhite);
+    if (widget_button(app, (float [4]){at[0] + 300, at[1], 52, 52}, "+")
+        && *value < at[3])
+        (*value)++;
+}
+
+/*
+** each box goes to the next tie-breaker on a click
+*/
+static void ties_rows(app_t *app, format_t *fmt, float y)
+{
+    char line[64];
+    float x = 0;
+
+    label(app, "Départages", y);
+    for (int i = 0; i < FORMAT_TIES; i++) {
+        x = 330 + i % 2 * 290;
+        snprintf(line, sizeof(line), "%d. %s", i + 1,
+            tiebreak_name(fmt->ties[i]));
+        if (widget_button(app, (float [4]){x, y + i / 2 * PANEL_ROW, 280,
+                52}, line))
+            fmt->ties[i] = (fmt->ties[i] + 1) % NB_TIEBREAKS;
+    }
+}
+
+/*
+** the size of the groups when it is modulable, else their number; the
+** qualified ones of each group
+*/
+static void groups_rows(app_t *app, format_t *fmt, float y)
+{
+    if (fmt->modulable)
+        stepper(app, "Groupes de %d", &fmt->group_size,
+            (float [4]){130, y, 2, GROUP_MAX});
+    else
+        stepper(app, "%d groupes", &fmt->nb_groups, (float [4]){130, y, 1,
+            64});
+    stepper(app, "Qualifiés : %d", &fmt->advance, (float [4]){520, y, 1,
+        GROUP_MAX});
+}
+
 void tour_format_settings(app_t *app, format_t *fmt, float y)
 {
     type_row(app, fmt, y);
@@ -90,6 +144,14 @@ void tour_format_settings(app_t *app, format_t *fmt, float y)
         switch_row(app, "Match pour la 3e place", &fmt->third, y);
         y += PANEL_ROW;
     }
-    if (format_can_modulate(fmt->type))
+    if (fmt->type == FMT_GROUPS) {
+        groups_rows(app, fmt, y);
+        y += PANEL_ROW;
+    }
+    if (format_can_modulate(fmt->type)) {
         switch_row(app, "Modulable", &fmt->modulable, y);
+        y += PANEL_ROW;
+    }
+    if (fmt->type == FMT_GROUPS || fmt->type == FMT_SWISS)
+        ties_rows(app, fmt, y);
 }

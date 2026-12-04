@@ -16,7 +16,9 @@ static const format_t builtins[] = {
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
         3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL}
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+    {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -56,7 +58,7 @@ format_t const *format_builtin(int i)
 */
 int format_type_ready(format_type_t type)
 {
-    return type == FMT_SINGLE || type == FMT_DOUBLE;
+    return type != FMT_SWISS;
 }
 
 char const *format_type_name(format_type_t type)
@@ -115,6 +117,32 @@ static int log2_up(int nb)
 /*
 ** the settings fitted to nb players, and kept in their bounds
 */
+/*
+** modulable: groups of group_size, as many as needed; else nb_groups
+** groups as big as needed; at most GROUP_MAX players in a group, at
+** least 2 when there are enough
+*/
+static void resolve_groups(format_t *fmt, int nb)
+{
+    int most = nb / 2 > 1 ? nb / 2 : 1;
+
+    if (fmt->group_size > GROUP_MAX)
+        fmt->group_size = GROUP_MAX;
+    if (fmt->modulable)
+        fmt->nb_groups = (nb + fmt->group_size - 1) / fmt->group_size;
+    if (fmt->nb_groups > most)
+        fmt->nb_groups = most;
+    if (fmt->nb_groups < 1)
+        fmt->nb_groups = 1;
+    fmt->group_size = (nb + fmt->nb_groups - 1) / fmt->nb_groups;
+    if (fmt->group_size > GROUP_MAX) {
+        fmt->nb_groups = (nb + GROUP_MAX - 1) / GROUP_MAX;
+        fmt->group_size = (nb + fmt->nb_groups - 1) / fmt->nb_groups;
+    }
+    if (fmt->advance > fmt->group_size)
+        fmt->advance = fmt->group_size;
+}
+
 void format_resolve(format_t *fmt, int nb)
 {
     int fit = log2_up(nb) - 1;
@@ -127,10 +155,10 @@ void format_resolve(format_t *fmt, int nb)
         fmt->group_size = 2;
     if (fmt->nb_groups < 1)
         fmt->nb_groups = 1;
-    if (fmt->modulable && fmt->type == FMT_GROUPS)
-        fmt->nb_groups = (nb + fmt->group_size - 1) / fmt->group_size;
-    else if (fmt->type == FMT_GROUPS)
-        fmt->group_size = (nb + fmt->nb_groups - 1) / fmt->nb_groups;
+    if (fmt->group_size > GROUP_MAX)
+        fmt->group_size = GROUP_MAX;
+    if (fmt->type == FMT_GROUPS && nb > 0)
+        resolve_groups(fmt, nb);
     if (fmt->modulable && fmt->type == FMT_SWISS) {
         fmt->wins = fit < 1 ? 1 : fit;
         fmt->losses = fmt->wins;

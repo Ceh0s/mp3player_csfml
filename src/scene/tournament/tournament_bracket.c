@@ -249,6 +249,7 @@ void tour_bracket_rounds(app_t *app)
     if (!scroll_rows_begin(app, &scene->list))
         return;
     lower_titles(app, &scene->stage);
+    tour_groups_draw(app);
     boxes(app);
     scroll_rows_end(app);
 }

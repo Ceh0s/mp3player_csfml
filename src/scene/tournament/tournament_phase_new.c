@@ -10,6 +10,8 @@
 
 #include "mp3player.h"
 
+#include <limits.h>
+
 static const sfColor gray = {180, 180, 180, 255};
 
     #define LIST_TOP 212
@@ -77,6 +79,21 @@ void tour_phase_candidates(app_t *app)
         }
 }
 
+/*
+** the format of the list with this name (the phases keep a copy without
+** its id), INT_MAX if none: no line of the list is chosen
+*/
+static int format_named(library_t const *lib, char const *name)
+{
+    for (int i = 0; i < format_builtin_count(); i++)
+        if (strcmp(format_builtin(i)->name, name) == 0)
+            return format_builtin(i)->id;
+    for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next)
+        if (strcmp(fmt->name, name) == 0)
+            return fmt->id;
+    return INT_MAX;
+}
+
 void tour_phase_start(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
@@ -87,7 +104,7 @@ void tour_phase_start(app_t *app)
     scene->fmt = *format_builtin(0);
     if (tour->nb_phases > 0)
         scene->fmt = tour->phases[tour->nb_phases - 1].fmt;
-    scene->fmt_pick = scene->fmt.id;
+    scene->fmt_pick = format_named(app->lib, scene->fmt.name);
     scene->fmt_saving = 0;
     scene->fmt_ask = 0;
     scene->swap = -1;

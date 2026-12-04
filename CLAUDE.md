@@ -105,7 +105,7 @@ src/scene/             table des scènes
                        format de l'auteur modifié : _format_edit ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
                        derniers), onglets des phases (_tabs, « + » quand la dernière
-                       est finie), page d'un tournoi
+                       est finie), tableaux des groupes (_groups), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
                        (_bracket : curseur en cadre blanc, défilement en largeur
@@ -220,7 +220,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        formats (formats.c : ceux d'origine, ceux de l'auteur,
                        modulable), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, élimination directe : stage_single.c, double
-                       élimination : stage_double.c), lecture
+                       élimination : stage_double.c, groupes : stage_groups.c,
+                       départages communs : stage_rank.c), lecture
                        (prochain match, noms des tours, places : stage_read.c),
                        catégorie d'une manche (dans la pool) et vote (_game)
 src/data/              lecture/écriture TSV, migration, journaux
@@ -563,7 +564,15 @@ sous-étapes commitées à part :
    du bas la gagne, sinon caché : `tmatch_t.skip`). Places par tour du bas (3, 4, 5-6…),
    comptées sur les joueurs réels (`tmatch_t.real`, exempts écartés). Prochain match :
    colonne la plus à gauche, puis le plus haut.
-3. Groupes et départages. 4. Ronde suisse (modulable).
+3. **Faite** : groupes (`stage_groups.c`) : répartition en serpentin, toutes les
+   rencontres d'un groupe (méthode du cercle, une colonne par journée à droite de son
+   tableau), classement en direct par les départages du format (`stage_rank.c` :
+   victoires, confrontation directe entre les seuls ex aequo, Buchholz, différence de
+   manches, tête de série, puis l'ordre des têtes de série) ; les `advance` premiers
+   qualifiés une fois le groupe joué ; places partagées par rang dans le groupe (1ers =
+   1-G…). Modulable = taille fixe, nombre de groupes qui suit ; au plus 32 par groupe
+   (`GROUP_MAX`). Un format lu sur disque n'est résolu qu'au nombre de joueurs de sa phase.
+4. Ronde suisse (modulable).
 5. Onglets Participants (stats dépliables, interrupteur) et Classement final.
 
 ### Phase 4.33 — Retouches des tournois (faite)
