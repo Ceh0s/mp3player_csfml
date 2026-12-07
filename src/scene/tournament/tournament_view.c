@@ -6,7 +6,8 @@
 ** winner, its phases in tabs (tournament_tabs.c) and the one shown
 ** (tournament_bracket.c) or its players (tournament_participants.c) or
 ** its final standings (tournament_standings.c), the last vote taken back,
-** its removal (two clicks), its name changed (pencil)
+** its removal (two clicks), its name changed (pencil), its simulation
+** (tournament_sim_view.c: window over the page, then games drawn)
 */
 
 #include "mp3player.h"
@@ -120,6 +121,14 @@ static int take_back(app_t *app, tourscene_t *scene, float y)
     tournament_t *tour = scene->tour;
     float rect[4] = {130, y, 440, 56};
 
+    if (tour_sim_undoable(scene)) {
+        if (widget_icon_button(app, rect, ICON_UNDO,
+                "Annuler la simulation")) {
+            tour_sim_undo(app);
+            return 1;
+        }
+        return 0;
+    }
     if (tournament_can_undo(tour, scene->tab)) {
         if (widget_icon_button(app, rect, ICON_UNDO,
                 "Annuler le dernier vote")) {
@@ -139,6 +148,26 @@ static int take_back(app_t *app, tourscene_t *scene, float y)
 }
 
 /*
+** "Simuler" while the last phase has a match to play; during the
+** simulation, the games already drawn
+*/
+static void simulate(app_t *app, tourscene_t *scene, float y)
+{
+    char line[48];
+
+    if (scene->sim_running) {
+        snprintf(line, sizeof(line), "Simulation : %d manches",
+            scene->sim_count);
+        widget_text(app, line, (float [3]){1020, y + 14, 24}, &sfWhite);
+        return;
+    }
+    if (scene->tour->nb_phases > 0 && !scene->last_done
+        && widget_icon_button(app, (float [4]){1040, y, 320, 56},
+            ICON_DICE, "Simuler"))
+        tour_sim_open(app);
+}
+
+/*
 ** returns 1 if the tournament was removed
 */
 static int bottom(app_t *app, tourscene_t *scene)
@@ -147,6 +176,9 @@ static int bottom(app_t *app, tourscene_t *scene)
 
     if (take_back(app, scene, y))
         return 1;
+    simulate(app, scene, y);
+    if (scene->sim_open)
+        return 0;
     if (scene->page == TOUR_PAGE_PHASE)
         keys_help(app, scene, y);
     else
@@ -166,10 +198,11 @@ static int bottom(app_t *app, tourscene_t *scene)
     return 1;
 }
 
-void tour_bracket_view(app_t *app)
+/*
+** the page under the window of the simulation
+*/
+static void page_view(app_t *app, tourscene_t *scene)
 {
-    tourscene_t *scene = app->tourscene;
-
     if (header(app, scene) || next(app, scene) || tour_tabs(app)
         || bottom(app, scene))
         return;
@@ -181,4 +214,18 @@ void tour_bracket_view(app_t *app)
         tour_bracket_rounds(app);
     if (scene->mode == TOUR_BRACKET && widget_back(app))
         tour_back_to_list(app);
+}
+
+void tour_bracket_view(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (app->wg->mode == WG_CLICK && (scene->sim_open || scene->sim_running)) {
+        if (scene->sim_open)
+            tour_sim_panel(app);
+        return;
+    }
+    page_view(app, scene);
+    if (scene->sim_open && scene->mode == TOUR_BRACKET)
+        tour_sim_panel(app);
 }

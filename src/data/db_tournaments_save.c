@@ -72,9 +72,10 @@ static int save_games(library_t *lib)
     for (tournament_t *tour = lib->tournaments; tour; tour = tour->next)
         for (int i = 0; i < tour->nb_games; i++) {
             game = &tour->games[i];
-            fprintf(file, "%d\t%ld\t%d\t%d\t%s\t%d\t%d\t%d\n", tour->id,
-                game->date, game->round, game->match, game->category,
-                game->winner, game->loser, game->phase);
+            fprintf(file, "%d\t%ld\t%d\t%d\t%s\t%d\t%d\t%d\t%d\n",
+                tour->id, game->date, game->round, game->match,
+                game->category, game->winner, game->loser, game->phase,
+                game->sim);
         }
     return tsv_commit(file, TOURNEY_GAMES_DB);
 }

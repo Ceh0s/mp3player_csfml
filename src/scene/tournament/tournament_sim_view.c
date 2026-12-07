@@ -1,0 +1,271 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** simulation of a tournament (tournament_sim.c): a window over its page
+** chooses what the games are drawn by and how far it goes; the games
+** are then played a few at each tick (20 ms at most) so that the screen
+** never freezes, Escape stops; right after, "Annuler la simulation"
+** takes back its games and the phases it added
+*/
+
+#include <time.h>
+#include "mp3player.h"
+
+static const sfColor gray = {180, 180, 180, 255};
+static const sfColor panel_color = {25, 25, 30, 245};
+
+    #define SIM_TICK_MS 20
+    #define SIM_PANEL_X 560
+    #define SIM_PANEL_Y 250
+
+/*
+** the template of the tournament still has a phase to add
+*/
+static int plan_left(app_t *app)
+{
+    tournament_t const *tour = app->tourscene->tour;
+    tplan_t const *plan = plan_by_id(app->lib, tour->plan);
+
+    return plan && plan->nb_phases > tour->nb_phases;
+}
+
+/*
+** the window opens on the last phase, the target column on the one of
+** its next match
+*/
+void tour_sim_open(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    int next = 0;
+
+    tour_show_phase(app, scene->tour->nb_phases - 1);
+    next = stage_next(&scene->stage);
+    scene->sim_col = next >= 0 ? scene->stage.m[next].col : 0;
+    if (scene->sim_scope == SIM_TOURNEY && !plan_left(app))
+        scene->sim_scope = SIM_PHASE;
+    scene->sim_open = 1;
+    scene->remove_ask = 0;
+}
+
+/*
+** "Ronde 2", "Demi-finales": the name of the column (or of its lower
+** bracket)
+*/
+static void column_name(stage_t const *st, int col, char *buf)
+{
+    stage_column_name(st, col, 0, buf);
+    if (strcmp(buf, " ") == 0)
+        stage_column_name(st, col, 1, buf);
+}
+
+static void scope_row(app_t *app, tourscene_t *scene, float y)
+{
+    int next = stage_next(&scene->stage);
+    int first = next >= 0 ? scene->stage.m[next].col : 0;
+    char name[64];
+
+    if (tour_choice(app, (float [4]){600, y, 300, 52}, "Ce match",
+            scene->sim_scope == SIM_MATCH))
+        scene->sim_scope = SIM_MATCH;
+    if (tour_choice(app, (float [4]){600, y + 64, 200, 52}, "Jusqu'à",
+            scene->sim_scope == SIM_UPTO))
+        scene->sim_scope = SIM_UPTO;
+    if (widget_button(app, (float [4]){820, y + 64, 52, 52}, "<")
+        && scene->sim_col > first)
+        scene->sim_col--;
+    column_name(&scene->stage, scene->sim_col, name);
+    widget_fit(app, name, (float [4]){886, y + 74, 24, 330}, &sfWhite);
+    if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")
+        && scene->sim_col < scene->stage.cols - 1)
+        scene->sim_col++;
+    if (tour_choice(app, (float [4]){600, y + 128, 300, 52},
+            "Fin de la phase", scene->sim_scope == SIM_PHASE))
+        scene->sim_scope = SIM_PHASE;
+    if (plan_left(app) && tour_choice(app, (float [4]){600, y + 192, 300,
+            52}, "Fin du tournoi", scene->sim_scope == SIM_TOURNEY))
+        scene->sim_scope = SIM_TOURNEY;
+}
+
+static void base_row(app_t *app, float y)
+{
+    int *base = &app->lib->settings.sim_base;
+    int old = *base;
+
+    if (tour_choice(app, (float [4]){600, y, 260, 52}, "Catégories",
+            *base == SIM_CATEGORIES))
+        *base = SIM_CATEGORIES;
+    if (tour_choice(app, (float [4]){880, y, 160, 52}, "VRS",
+            *base == SIM_VRS))
+        *base = SIM_VRS;
+    if (tour_choice(app, (float [4]){1060, y, 220, 52}, "Les deux",
+            *base == SIM_BOTH))
+        *base = SIM_BOTH;
+    if (old != *base)
+        db_save_settings(app->lib);
+}
+
+/*
+** the match to simulate alone: the one under the keyboard cursor, else
+** the next one
+*/
+static void start(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    stage_t const *st = &scene->stage;
+    int index = stage_next(st);
+
+    if (scene->navigate && stage_playable(st, scene->cursor))
+        index = scene->cursor;
+    if (index < 0)
+        return;
+    scene->sim_round = st->m[index].round;
+    scene->sim_match = st->m[index].match;
+    if (app->lib->settings.sim_base != SIM_CATEGORIES)
+        tour_vrs_load(app, scene->tour->kind);
+    scene->sim_tour = scene->tour->id;
+    scene->sim_before[0] = scene->tour->nb_games;
+    scene->sim_before[1] = scene->tour->nb_phases;
+    scene->sim_count = 0;
+    scene->sim_open = 0;
+    scene->navigate = 0;
+    scene->sim_running = 1;
+}
+
+/*
+** the window is shorter without "Fin du tournoi"
+*/
+void tour_sim_panel(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    float low = plan_left(app) ? 0 : 64;
+
+    if (app->wg->mode == WG_DRAW)
+        widget_rect(app, (float [4]){SIM_PANEL_X, SIM_PANEL_Y, 760,
+            600 - low}, &panel_color);
+    widget_text(app, "Simuler", (float [3]){600, SIM_PANEL_Y + 30, 32},
+        &sfWhite);
+    if (widget_icon_tip(app, (float [4]){SIM_PANEL_X + 772, SIM_PANEL_Y, 48, 48},
+            ICON_CLOSE, "Fermer")) {
+        scene->sim_open = 0;
+        return;
+    }
+    widget_text(app, "Probabilités", (float [3]){600, SIM_PANEL_Y + 100, 22},
+        &gray);
+    base_row(app, SIM_PANEL_Y + 132);
+    widget_text(app, "Jusqu'où", (float [3]){600, SIM_PANEL_Y + 210, 22},
+        &gray);
+    scope_row(app, scene, SIM_PANEL_Y + 242);
+    if (widget_icon_button(app, (float [4]){1040, SIM_PANEL_Y + 524 - low,
+            260, 56}, ICON_DICE, "Lancer"))
+        start(app);
+    if (app->wg->mode == WG_CLICK)
+        app->wg->mode = WG_IDLE;
+}
+
+/*
+** the next phase of the template, when the last one is played; returns
+** 1 if one was added
+*/
+static int next_phase(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    tournament_t *tour = scene->tour;
+    int *players = malloc((tour->nb_players + 1) * sizeof(int));
+    format_t fmt;
+    int nb = 0;
+
+    if (!players)
+        return 0;
+    nb = tournament_plan_next(app->lib, tour, &fmt, players);
+    if (nb >= 2 && tournament_phase_add(tour, &fmt, players, nb)) {
+        free(players);
+        tour_show_phase(app, tour->nb_phases - 1);
+        return 1;
+    }
+    free(players);
+    return 0;
+}
+
+void tour_sim_stop(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    scene->sim_running = 0;
+    scene->sim_after[0] = scene->tour->nb_games;
+    scene->sim_after[1] = scene->tour->nb_phases;
+    db_save_tournaments(app->lib);
+    tour_refresh(app);
+    scene->cursor = stage_next(&scene->stage);
+    tour_follow(app, 0);
+}
+
+/*
+** the match to play next, -1 when the simulation is over
+*/
+static int next_match(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    stage_t const *st = &scene->stage;
+    int next = stage_next(st);
+    int index = 0;
+
+    if (scene->sim_scope == SIM_MATCH) {
+        index = stage_index(st, scene->sim_round, scene->sim_match);
+        return index >= 0 && stage_playable(st, index) ? index : -1;
+    }
+    if (next < 0 && scene->sim_scope == SIM_TOURNEY && next_phase(app))
+        next = stage_next(&scene->stage);
+    if (next >= 0 && scene->sim_scope == SIM_UPTO
+        && scene->stage.m[next].col > scene->sim_col)
+        return -1;
+    return next;
+}
+
+/*
+** games for SIM_TICK_MS, then the screen is drawn
+*/
+void tour_sim_update(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    sim_t sim = {scene->tour, app->lib->settings.sim_base, scene->vrs,
+        scene->nb_vrs};
+    clock_t begin = clock();
+    int index = 0;
+
+    if (!scene->sim_running)
+        return;
+    while ((clock() - begin) * 1000 / CLOCKS_PER_SEC < SIM_TICK_MS) {
+        index = next_match(app);
+        if (index < 0 || tournament_sim_game(app->lib, &sim, &scene->stage,
+                index) != 0) {
+            tour_sim_stop(app);
+            return;
+        }
+        scene->sim_count++;
+    }
+}
+
+/*
+** right after a simulation, while nothing else changed the tournament
+*/
+int tour_sim_undoable(tourscene_t const *scene)
+{
+    return !scene->sim_running && scene->sim_tour == scene->tour->id
+        && scene->sim_after[0] > scene->sim_before[0]
+        && scene->tour->nb_games == scene->sim_after[0]
+        && scene->tour->nb_phases == scene->sim_after[1];
+}
+
+void tour_sim_undo(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    tournament_t *tour = scene->tour;
+
+    tour->nb_games = scene->sim_before[0];
+    while (tour->nb_phases > scene->sim_before[1])
+        tournament_phase_drop(tour);
+    scene->sim_tour = 0;
+    db_save_tournaments(app->lib);
+    tour_open(app, tour);
+}

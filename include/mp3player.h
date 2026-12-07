@@ -141,7 +141,7 @@
     #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid\tentry\tregion"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
-        "\tloser\tphase"
+        "\tloser\tphase\tsim"
     #define FORMAT_FIELDS 13
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
@@ -394,6 +394,12 @@ int tour_vrs_load(app_t *app, elo_kind_t kind);
 void tour_vrs_candidates(app_t *app);
 void tour_vrs_invite(app_t *app);
 void tour_regions_view(app_t *app);
+void tour_sim_open(app_t *app);
+void tour_sim_panel(app_t *app);
+void tour_sim_update(app_t *app);
+void tour_sim_stop(app_t *app);
+int tour_sim_undoable(tourscene_t const *scene);
+void tour_sim_undo(app_t *app);
 void tour_vrs_open(app_t *app);
 void tour_vrs_view(app_t *app);
 void vrs_points_text(vrs_t const *vrs, int nb, int id, char *buf,
@@ -1199,6 +1205,12 @@ int vrs_index(vrs_work_t const *work, int id);
 void vrs_factors(vrs_work_t *work);
 void vrs_head_to_head(vrs_work_t *work);
 int vrs_invite(library_t *lib, vrs_invite_t *inv);
+double tournament_sim_chance(library_t *lib, sim_t const *sim,
+    int const *ids, int category);
+int tournament_sim_game(library_t *lib, sim_t const *sim, stage_t *st,
+    int index);
+int tournament_sim_match(tournament_t const *tour, stage_t const *st,
+    int index);
 int tournament_phases_of(tournament_t const *tour, int *where, int first);
 int stage_room(stage_t *st, int nb, int rounds);
 void stage_free(stage_t *st);

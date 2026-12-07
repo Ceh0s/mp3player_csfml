@@ -146,7 +146,7 @@ void db_parse_tournament_phase_player(library_t *lib, char **fields, int nb)
 
 /*
 ** fields: tournament, timestamp, round, match, category, winner, loser,
-** phase (absent from the old lines: 0)
+** phase (absent from the old lines: 0), sim (absent: 0)
 */
 void db_parse_tournament_game(library_t *lib, char **fields, int nb)
 {
@@ -165,6 +165,7 @@ void db_parse_tournament_game(library_t *lib, char **fields, int nb)
     game.winner = atoi(fields[5]);
     game.loser = atoi(fields[6]);
     game.phase = nb >= 8 ? atoi(fields[7]) : 0;
+    game.sim = nb >= 9 ? atoi(fields[8]) != 0 : 0;
     tournament_game_add(tour, &game);
 }
 

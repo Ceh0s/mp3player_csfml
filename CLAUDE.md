@@ -130,7 +130,8 @@ src/scene/             table des scènes
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
                        VRS : points actuels) ; « Classement VRS » (_vrs : musiques
                        ou artistes, par région) ; création depuis le VRS
-                       (_regions : invités, régions cochées et leurs quotas)
+                       (_regions : invités, régions cochées et leurs quotas) ;
+                       simulation (_sim_view : fenêtre, déroulé par tick, annulation)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
                        _build, _view)
@@ -247,7 +248,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        sauf celles des éliminés des phases d'avant),
                        catégorie d'une manche (dans la pool) et vote (_game),
                        dotation et récompense de chaque place
-                       (tournament_prize.c : première moitié payée, part en 1 / p)
+                       (tournament_prize.c : première moitié payée, part en 1 / p),
+                       manche simulée (tournament_sim.c)
     vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
@@ -524,8 +526,8 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
-| `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
+| `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux) |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -582,7 +584,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.35 — Cashprize, VRS, invitations par région, simulation (en cours)
+### Phase 4.35 — Cashprize, VRS, invitations par région, simulation (faite)
 Plan : `docs/plans/phase_4.35_vrs_simulation.md` (`Features_and_bugs.md` du 2026-12-07,
 points 2 et 4 ; étape 3 de la phase 4.32), quatre sous-étapes commitées à part :
 1. **Faite** : dotation de chaque tournoi (« Dotation ($) » à la création, 1 000 $ par
@@ -603,7 +605,15 @@ points 2 et 4 ; étape 3 de la phase 4.32), quatre sous-étapes commitées à pa
    restantes aux meilleurs du VRS. Entrée `ENTRY_VRS` et région gardées par joueur
    (bandeau « VRS - région »). Un tournoi du VRS lit Elo et stats dans le Général
    (`tournament_board`).
-4. Simulation des résultats (catégories, VRS ou les deux), manches marquées « simulé ».
+4. **Faite** : « Simuler » (page d'un tournoi, tant que la dernière phase a un match) :
+   fenêtre par-dessus, probabilités par les Elo des catégories (classement du tournoi),
+   le VRS (non classé = 400) ou la moyenne des deux (`sim_base` dans `settings.tsv`),
+   jusqu'à : ce match (curseur clavier, sinon le prochain), une colonne, la fin de la
+   phase, la fin du tournoi (phases suivantes du modèle ajoutées). Catégorie tirée comme
+   un vrai match, gagnant par la formule Elo ; manches enregistrées avec `sim = 1`
+   (score en bleu dans le bracket), jouées 20 ms par tick (998 joueurs : quelques
+   secondes, Échap arrête). Juste après, « Annuler la simulation » retire ses manches et
+   ses phases (session seulement).
 
 ### Phase 4.34 — Phases et formats des tournois (faite)
 Plan : `docs/plans/phase_4.34_tournois_formats.md` (étape 2 de la phase 4.32), cinq
@@ -702,7 +712,8 @@ En trois étapes (choix de l'auteur) :
    défilant, annulation du dernier vote, suppression.
 2. **Fait** (phase 4.34) : double élimination, ronde suisse, groupes, enchaînement de
    phases, règles de départage, participants et classement final.
-3. **À faire** : classement compétitif (type VRS), puis classement mixte avec l'Elo.
+3. **Fait en partie** (phase 4.35) : classement compétitif (VRS), dotations, invitations
+   par région, simulation. À faire : classement mixte avec l'Elo.
 
 Décisions de l'auteur (2026-12-03) :
 - Nouveau mode à part de la battle : créer un tournoi, choisir les participants (option

@@ -15,6 +15,7 @@
 
 static const sfColor gray = {180, 180, 180, 255};
 static const sfColor line_color = {120, 120, 120, 255};
+static const sfColor sim_color = {110, 180, 255, 255};
 
 /*
 ** at least 240 px wide, so that a name can be read
@@ -38,11 +39,17 @@ float tour_column_x(app_t *app, int col)
     return 130 + col * tour_column_w(&scene->stage) - scene->x_pos;
 }
 
-static void side(app_t *app, tmatch_t const *m, int s, float const *box)
+/*
+** a side of the match m[index]: its score in blue if a game of it was
+** simulated
+*/
+static void side(app_t *app, int index, int s, float const *box)
 {
     tourscene_t *scene = app->tourscene;
+    tmatch_t const *m = &scene->stage.m[index];
     rank_t const *rank = tour_rank(scene, m->ids[s]);
     sfColor const *color = m->winner == 1 - s ? &gray : &sfWhite;
+    int sim = tournament_sim_match(scene->tour, &scene->stage, index);
     float y = box[1] + 3 + s * 30;
     char text[16];
 
@@ -58,7 +65,7 @@ static void side(app_t *app, tmatch_t const *m, int s, float const *box)
     if (m->ids[1 - s] >= 0) {
         snprintf(text, sizeof(text), "%d", m->wins[s]);
         widget_text(app, text, (float [3]){box[0] + box[2] - 26, y, 22},
-            color);
+            sim ? &sim_color : color);
     }
     if (mouse_in_rect(app, (float [4]){box[0], y, box[2], 30}))
         scene->hover = *rank;
@@ -109,8 +116,8 @@ static int match_box(app_t *app, int index, float const *box)
         widget_box(app, box, 0);
     if (app->wg->mode != WG_DRAW)
         return 0;
-    side(app, &st->m[index], 0, box);
-    side(app, &st->m[index], 1, box);
+    side(app, index, 0, box);
+    side(app, index, 1, box);
     if (index == app->tourscene->cursor)
         cursor_frame(app, box);
     return 0;

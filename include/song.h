@@ -560,6 +560,8 @@ typedef struct settings_s {
     int periods_started;
     /* sfKeyCode of the key that moves in a bracket with the arrows */
     int action_key;
+    /* what the simulation of the tournaments draws by (SIM_...) */
+    int sim_base;
 } settings_t;
 
 typedef struct library_s {

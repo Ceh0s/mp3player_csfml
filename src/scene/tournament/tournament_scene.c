@@ -50,7 +50,11 @@ static void escape(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    if (scene->renaming)
+    if (scene->sim_running)
+        tour_sim_stop(app);
+    else if (scene->sim_open)
+        scene->sim_open = 0;
+    else if (scene->renaming)
         tour_rename_end(app, 0);
     else if (scene->mode == TOUR_FORMAT && scene->plan_open)
         tour_plan_back(app);
@@ -118,6 +122,8 @@ static void key(app_t *app, sfKeyCode code)
         escape(app);
         return;
     }
+    if (scene->sim_open || scene->sim_running)
+        return;
     if (scene->mode == TOUR_MATCH)
         tour_match_key(app, code);
     else if (scene->mode == TOUR_BRACKET)
@@ -193,6 +199,7 @@ void tour_update(app_t *app)
     }
     if (scene->mode == TOUR_BRACKET)
         tour_x_update(app);
+    tour_sim_update(app);
     if (scene->navigate)
         scene->blink = (scene->blink + app->delta_us) % 1200000;
 }

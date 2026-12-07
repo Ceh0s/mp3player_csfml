@@ -637,6 +637,18 @@ typedef enum tour_mode_e {
 ** what the page of a tournament shows under its tabs: the phase of the
 ** tab, its players or its final standings
 */
+/*
+** how far the simulation goes: the match chosen, the column chosen,
+** the end of the phase, the end of the tournament (the next phases of
+** its template added)
+*/
+typedef enum sim_scope_e {
+    SIM_MATCH,
+    SIM_UPTO,
+    SIM_PHASE,
+    SIM_TOURNEY
+} sim_scope_t;
+
 typedef enum tour_page_e {
     TOUR_PAGE_PHASE,
     TOUR_PAGE_PLAYERS,
@@ -765,6 +777,16 @@ typedef struct tourscene_s {
     int regions_open;
     char *invited;
     int *region_of;
+    int sim_open;
+    int sim_scope;
+    int sim_col;
+    int sim_running;
+    int sim_round;
+    int sim_match;
+    int sim_count;
+    int sim_tour;
+    int sim_before[2];
+    int sim_after[2];
 } tourscene_t;
 
 #endif

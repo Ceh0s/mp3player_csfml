@@ -26,6 +26,10 @@
     #define BOARD_VRS -1000000
     #define REGION_NONE -1000001
     #define MAX_REGIONS 32
+    /* what the simulation draws the games by */
+    #define SIM_CATEGORIES 0
+    #define SIM_VRS 1
+    #define SIM_BOTH 2
     /* VRS (vrs.c): the VRS_FULL last tournaments count in full, then less
     and less until the VRS_WINDOW-th; the VRS_TOP best results of each
     factor are summed, then divided by those of the VRS_NORM-th player */
@@ -134,7 +138,8 @@ typedef struct phase_s {
 ** a game of a match, voted in a category ("Tout confondu" if not
 ** drawn), kept by its name (the indices move when one is removed)
 ** phase, round and match find its match (see stage_t)
-** winner / loser : raw ids of songs or artists
+** winner / loser : raw ids of songs or artists; sim : 1 if it was
+** drawn by the simulation (tournament_sim.c)
 */
 typedef struct tgame_s {
     long date;
@@ -144,6 +149,7 @@ typedef struct tgame_s {
     char category[CAT_NAME_LEN];
     int winner;
     int loser;
+    int sim;
 } tgame_t;
 
 /*
@@ -340,6 +346,17 @@ typedef struct vrs_invite_s {
     char *invited;
     int *region_of;
 } vrs_invite_t;
+
+/*
+** what a simulated game is drawn by: base (SIM_...), the VRS of the kind
+** of the tournament (SIM_VRS, SIM_BOTH)
+*/
+typedef struct sim_s {
+    tournament_t *tour;
+    int base;
+    vrs_t const *vrs;
+    int nb_vrs;
+} sim_t;
 
 /*
 ** a result kept while the VRS is built: a prize (a = player, value) or a

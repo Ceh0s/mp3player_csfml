@@ -43,6 +43,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_view.c\
 		src/scene/tournament/tournament_vrs.c\
 		src/scene/tournament/tournament_regions.c\
+		src/scene/tournament/tournament_sim_view.c\
 		src/scene/tournament/tournament_follow.c\
 		src/scene/tournament/tournament_navigate.c\
 		src/scene/battle/battle_listen.c\
@@ -205,6 +206,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/tournament_phase.c\
 		src/library/tournaments/tournament_final.c\
 		src/library/tournaments/tournament_prize.c\
+		src/library/tournaments/tournament_sim.c\
 		src/library/vrs/vrs.c\
 		src/library/vrs/vrs_factors.c\
 		src/library/vrs/vrs_h2h.c\

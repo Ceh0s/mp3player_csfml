@@ -4,7 +4,7 @@
 ** File description:
 ** final standings of a tournament (tournament_final.c): place, image,
 ** name, phase where the player stopped, prize money once the place is
-** known (tournament_prize.c), VRS points of the player now (vrs.c, built
+** known and paid (tournament_prize.c), VRS points of the player now (vrs.c, built
 ** when the tab is opened); "provisoire" while it goes on
 */
 
@@ -38,6 +38,7 @@ static void row(app_t *app, tfinal_t const *f, float y)
     rank_t const *rank = &scene->ranks[f->seed];
     sfColor const *color = &sfWhite;
     tplace_t place = {0};
+    long prize = 0;
     char text[32];
 
     place.place = f->place;
@@ -59,13 +60,14 @@ static void row(app_t *app, tfinal_t const *f, float y)
     else
         snprintf(text, sizeof(text), "Phase %d", f->phase + 1);
     widget_fit(app, text, (float [4]){1160, y + 18, 22, 220}, &gray);
-    if (f->place > 0)
-        money_text(tournament_prize(scene->tour, f->place, f->last), text,
-            sizeof(text));
+    prize = f->place > 0 ? tournament_prize(scene->tour, f->place, f->last)
+        : 0;
+    if (prize > 0)
+        money_text(prize, text, sizeof(text));
     else
         snprintf(text, sizeof(text), "-");
     widget_text(app, text, (float [3]){1400, y + 18, 22},
-        f->place > 0 ? &sfWhite : &gray);
+        prize > 0 ? &sfWhite : &gray);
     vrs_points_text(scene->vrs, scene->nb_vrs, subject_resolve(app->lib,
         scene->tour->kind, f->id), text, sizeof(text));
     widget_text(app, text, (float [3]){1640, y + 18, 22}, &sfWhite);
