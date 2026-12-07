@@ -8,7 +8,8 @@
 ** chooses it, then a click on an earlier match gives it its winner (a
 ** right click: its loser); "+" over a column adds a match at its bottom;
 ** the places are written "V 1" (its winner) and "P 5-8" (its loser);
-** the panel under it: tournament_bracket_panel.c
+** the pencil of a column names it; the panel under it:
+** tournament_bracket_panel.c
 */
 
 #include "mp3player.h"
@@ -30,6 +31,7 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->x = 0;
     be->gen = fmt->nb_matches == 0;
     be->gen_ask = 0;
+    be->col_edit = -1;
     if (be->gen_size < 2) {
         be->gen_size = 8;
         be->gen_reset = 1;
@@ -44,6 +46,7 @@ void tour_bedit_close(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
+    scene->bedit.col_edit = -1;
     scene->mode = scene->bedit.from;
     scene->bedit.fmt = NULL;
 }
@@ -228,21 +231,88 @@ static void boxes(app_t *app, int const *place)
 }
 
 /*
-** "Tour n" over each column, "+" adds a match at its bottom; the empty
+** the name typed for a column: kept by Enter or the check ("" = "Tour
+** n"), left by Escape or a click elsewhere (save 0)
+*/
+void tour_bedit_name_end(app_t *app, int save)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    char const *name = be->col_text;
+
+    while (*name == ' ')
+        name++;
+    if (save && be->fmt && be->col_edit >= 0)
+        custom_name_column(be->fmt, be->col_edit, name);
+    be->col_edit = -1;
+}
+
+/*
+** a character typed in the name ("|" separates the names in the files)
+*/
+void tour_bedit_type(app_t *app, sfUint32 code)
+{
+    bedit_t *be = &app->tourscene->bedit;
+
+    if (be->col_edit >= 0 && code != '|')
+        text_input_n(app, be->col_text, COLUMN_NAME, code);
+}
+
+/*
+** the field of the column being named; returns 1 if a click is used
+** (a click elsewhere leaves it and is swallowed)
+*/
+static int name_field(app_t *app, bedit_t *be, float x)
+{
+    widget_field(app, (float [4]){x, BEDIT_TOP - 56, BEDIT_BOX_W, 44},
+        be->col_text, 1);
+    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10,
+            BEDIT_TOP - 54, 40, 40}, ICON_CHECK, "Enregistrer")) {
+        tour_bedit_name_end(app, 1);
+        return 1;
+    }
+    if (app->wg->mode != WG_CLICK)
+        return app->wg->mode == WG_IDLE;
+    tour_bedit_name_end(app, 0);
+    app->wg->mode = WG_IDLE;
+    return 1;
+}
+
+/*
+** its name ("Tour n" if it has none), its pencil
+*/
+static void column_title(app_t *app, bedit_t *be, int c, float x)
+{
+    char text[COLUMN_NAME + 16];
+
+    snprintf(text, sizeof(text), "%s", custom_column_name(be->fmt, c));
+    if (text[0] == '\0')
+        snprintf(text, sizeof(text), "Tour %d", c + 1);
+    widget_fit(app, text, (float [4]){x, BEDIT_TOP - 44, 20,
+        BEDIT_BOX_W - 100}, &gray);
+    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10,
+            BEDIT_TOP - 50, 40, 40}, ICON_EDIT, "Renommer")) {
+        be->col_edit = c;
+        snprintf(be->col_text, COLUMN_NAME, "%s",
+            custom_column_name(be->fmt, c));
+    }
+}
+
+/*
+** the name of each column, "+" adds a match at its bottom; the empty
 ** column at the end can be taken away
 */
 static void columns(app_t *app, bedit_t *be)
 {
     format_t *fmt = be->fmt;
     float x = 0;
-    char text[32];
 
     for (int c = 0; c < fmt->nb_cols; c++) {
         x = col_x(be, c);
         if (x < 120 || x + BEDIT_BOX_W > 1810)
             continue;
-        snprintf(text, sizeof(text), "Tour %d", c + 1);
-        widget_text(app, text, (float [3]){x, BEDIT_TOP - 44, 22}, &gray);
+        if (c == be->col_edit)
+            continue;
+        column_title(app, be, c, x);
         if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 40,
                 BEDIT_TOP - 50, 40, 40}, ICON_PLUS, "Ajouter un match")) {
             be->sel = custom_add(fmt, c);
@@ -336,6 +406,10 @@ void tour_bedit_view(app_t *app)
     }
     if (be->sel >= be->fmt->nb_matches)
         be->sel = -1;
+    if (be->col_edit >= 0 && name_field(app, be, col_x(be, be->col_edit))) {
+        free(place);
+        return;
+    }
     top(app, be);
     columns(app, be);
     tour_bedit_panel(app, place);

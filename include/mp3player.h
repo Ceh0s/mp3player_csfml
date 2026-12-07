@@ -145,7 +145,7 @@
     #define FORMAT_FIELDS 13
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
-        "\tmodulable\ttiebreaks\tbracket"
+        "\tmodulable\ttiebreaks\tbracket\tcolumns"
     #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
@@ -391,6 +391,8 @@ void tour_bracket_view(app_t *app);
 void tour_bedit_open(app_t *app, format_t *fmt);
 void tour_bedit_close(app_t *app);
 void tour_bedit_wheel_x(app_t *app, float delta);
+void tour_bedit_name_end(app_t *app, int save);
+void tour_bedit_type(app_t *app, sfUint32 code);
 void tour_source_text(source_kind_t kind, int value, char *buf);
 void tour_bedit_place(int const *place, int nb, int value, char *buf);
 void tour_bedit_view(app_t *app);
@@ -1209,6 +1211,8 @@ int format_copy(format_t *dst, format_t const *src);
 void format_clear(format_t *fmt);
 int format_set(format_t *dst, format_t const *src);
 int bracket_resize(format_t *fmt, int nb);
+char const *custom_column_name(format_t const *fmt, int col);
+int custom_name_column(format_t *fmt, int col, char const *name);
 void plan_phases_free(tplan_t *plan);
 phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
     int const *players, int nb);

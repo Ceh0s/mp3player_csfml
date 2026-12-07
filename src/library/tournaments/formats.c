@@ -12,15 +12,15 @@
 
 static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL},
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0},
     {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
-        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL}
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {

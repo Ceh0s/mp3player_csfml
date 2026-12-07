@@ -22,6 +22,7 @@
     #define SWISS_MAX 16
     /* players of a bracket made by "Partir de..." */
     #define BRACKET_GEN_MAX 4096
+    #define COLUMN_NAME 48
     #define VRS_PRIZE_PER_PLAYER 1000
     /* source of a tournament whose players come from the VRS (never the
     id of a ranking), region of a player who came in by no region */
@@ -89,6 +90,13 @@ typedef struct bmatch_s {
 } bmatch_t;
 
 /*
+** name given to a column of a free bracket ("" = "Tour n")
+*/
+typedef struct colname_s {
+    char text[COLUMN_NAME];
+} colname_t;
+
+/*
 ** how a player got into a tournament (ENTRY_INVITED : chosen by hand,
 ** ENTRY_VRS : by its place in the VRS, maybe in the quota of a region)
 */
@@ -125,8 +133,9 @@ typedef enum tiebreak_e {
 ** ties : tie-breakers in their order (TIE_NONE after the last)
 ** nb_cols / matches : free bracket (FMT_CUSTOM), its matches sorted by
 ** column then from the top: a source is always an earlier match;
-** matches is allocated, each format keeping it has its own copy
-** (format_copy.c), NULL for the other types
+** names / nb_names : names of its first columns (the others are "Tour
+** n"); matches and names are allocated, each format keeping them has its
+** own copy (format_copy.c), NULL for the other types
 */
 typedef struct format_s {
     int id;
@@ -147,6 +156,8 @@ typedef struct format_s {
     int nb_cols;
     int nb_matches;
     bmatch_t *matches;
+    colname_t *names;
+    int nb_names;
 } format_t;
 
 /*

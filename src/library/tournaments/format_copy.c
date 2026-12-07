@@ -2,9 +2,9 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** the matches of a free bracket are allocated: a format that keeps them
-** (in the list of formats, a phase, a phase of a template, the formats
-** of the screen) has its own copy, given by format_copy / format_set and
+** the matches of a free bracket and the names of its columns are
+** allocated: a format that keeps them (in the list of formats, a phase,
+** a phase of a template, the formats of the screen) has its own copy, given by format_copy / format_set and
 ** freed by format_clear; a stage and the preview of the editor only
 ** borrow them while they are built
 */
@@ -12,35 +12,64 @@
 #include "mp3player.h"
 
 /*
-** dst (not holding any matches) becomes a copy of src with its own
-** matches; returns 84 if the memory is missing (dst has no match then)
+** a copy of the n bytes of src (NULL if there are none); *failed = 1 if
+** the memory is missing
 */
-int format_copy(format_t *dst, format_t const *src)
+static void *copy_of(void const *src, size_t n, int *failed)
 {
-    *dst = *src;
-    dst->next = NULL;
-    dst->matches = NULL;
-    if (src->nb_matches <= 0 || !src->matches) {
-        dst->nb_matches = 0;
-        return 0;
+    void *copy = NULL;
+
+    if (n == 0 || !src)
+        return NULL;
+    copy = malloc(n);
+    if (!copy) {
+        *failed = 1;
+        return NULL;
     }
-    dst->matches = malloc(src->nb_matches * sizeof(bmatch_t));
-    if (!dst->matches) {
-        dst->nb_matches = 0;
-        return 84;
-    }
-    memcpy(dst->matches, src->matches, src->nb_matches * sizeof(bmatch_t));
-    return 0;
+    memcpy(copy, src, n);
+    return copy;
 }
 
 /*
-** its matches freed, the bracket left empty
+** dst (not holding any matches) becomes a copy of src with its own
+** matches and names; returns 84 if the memory is missing (dst has none
+** then)
+*/
+int format_copy(format_t *dst, format_t const *src)
+{
+    int failed = 0;
+
+    *dst = *src;
+    dst->next = NULL;
+    dst->matches = NULL;
+    dst->names = NULL;
+    if (src->nb_matches > 0)
+        dst->matches = copy_of(src->matches, src->nb_matches
+            * sizeof(bmatch_t), &failed);
+    if (src->nb_names > 0)
+        dst->names = copy_of(src->names, src->nb_names * sizeof(colname_t),
+            &failed);
+    if (!dst->matches)
+        dst->nb_matches = 0;
+    if (!dst->names)
+        dst->nb_names = 0;
+    if (!failed)
+        return 0;
+    format_clear(dst);
+    return 84;
+}
+
+/*
+** its matches and names freed, the bracket left empty
 */
 void format_clear(format_t *fmt)
 {
     free(fmt->matches);
     fmt->matches = NULL;
     fmt->nb_matches = 0;
+    free(fmt->names);
+    fmt->names = NULL;
+    fmt->nb_names = 0;
 }
 
 /*
@@ -71,5 +100,40 @@ int bracket_resize(format_t *fmt, int nb)
     if (!matches)
         return 84;
     fmt->matches = matches;
+    return 0;
+}
+
+/*
+** the name given to the column col, "" if none
+*/
+char const *custom_column_name(format_t const *fmt, int col)
+{
+    if (col < 0 || col >= fmt->nb_names || !fmt->names)
+        return "";
+    return fmt->names[col].text;
+}
+
+/*
+** the column col is named (name "" = "Tour n"); returns 84 if the memory
+** is missing
+*/
+int custom_name_column(format_t *fmt, int col, char const *name)
+{
+    colname_t *names = NULL;
+
+    if (col < 0)
+        return 84;
+    if (col >= fmt->nb_names) {
+        if (name[0] == '\0')
+            return 0;
+        names = realloc(fmt->names, (col + 1) * sizeof(colname_t));
+        if (!names)
+            return 84;
+        memset(names + fmt->nb_names, 0, (col + 1 - fmt->nb_names)
+            * sizeof(colname_t));
+        fmt->names = names;
+        fmt->nb_names = col + 1;
+    }
+    snprintf(fmt->names[col].text, COLUMN_NAME, "%s", name);
     return 0;
 }

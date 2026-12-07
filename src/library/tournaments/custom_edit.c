@@ -201,13 +201,16 @@ void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
 }
 
 /*
-** the empty column at the end is taken away (not the first one)
+** the empty column at the end is taken away (not the first one), with
+** its name
 */
 void custom_drop_column(format_t *fmt)
 {
     if (fmt->nb_cols > 1 && column_end(fmt, fmt->nb_cols - 2)
-        == fmt->nb_matches)
+        == fmt->nb_matches) {
         fmt->nb_cols--;
+        custom_name_column(fmt, fmt->nb_cols, "");
+    }
 }
 
 /*

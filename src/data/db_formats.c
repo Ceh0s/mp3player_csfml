@@ -104,6 +104,32 @@ static void parse_bracket(format_t *fmt, char const *field)
 }
 
 /*
+** names of the columns separated by "|" (empty ones kept), "-" if none
+*/
+static void parse_names(format_t *fmt, char const *field)
+{
+    char name[COLUMN_NAME];
+    int col = 0;
+    int len = 0;
+
+    if (strcmp(field, "-") == 0)
+        return;
+    for (int i = 0; ; i++) {
+        if (field[i] != '|' && field[i] != '\0') {
+            if (len < COLUMN_NAME - 1)
+                name[len++] = field[i];
+            continue;
+        }
+        name[len] = '\0';
+        custom_name_column(fmt, col, name);
+        col++;
+        len = 0;
+        if (field[i] == '\0')
+            return;
+    }
+}
+
+/*
 ** fields : the nb fields of the format (FORMAT_FIELDS at least)
 */
 void db_format_parse(format_t *fmt, char **fields, int nb)
@@ -124,6 +150,8 @@ void db_format_parse(format_t *fmt, char **fields, int nb)
     parse_ties(fmt, fields[12]);
     if (nb > FORMAT_FIELDS && fmt->type == FMT_CUSTOM)
         parse_bracket(fmt, fields[13]);
+    if (nb > FORMAT_FIELDS + 1 && fmt->type == FMT_CUSTOM)
+        parse_names(fmt, fields[14]);
     format_resolve(fmt, 0);
 }
 
@@ -161,6 +189,24 @@ static void write_bracket(FILE *file, format_t const *fmt)
 }
 
 /*
+** names of its columns ("-" if it has none)
+*/
+static void write_names(FILE *file, format_t const *fmt)
+{
+    int last = -1;
+
+    for (int c = 0; c < fmt->nb_cols && fmt->type == FMT_CUSTOM; c++)
+        if (custom_column_name(fmt, c)[0] != '\0')
+            last = c;
+    if (last < 0) {
+        fprintf(file, "-");
+        return;
+    }
+    for (int c = 0; c <= last; c++)
+        fprintf(file, "%s%s", c > 0 ? "|" : "", custom_column_name(fmt, c));
+}
+
+/*
 ** the fields of the format then the end of the line
 */
 void db_format_write(FILE *file, format_t const *fmt)
@@ -178,6 +224,8 @@ void db_format_write(FILE *file, format_t const *fmt)
         }
     fprintf(file, "%s\t", nb == 0 ? "none" : "");
     write_bracket(file, fmt);
+    fprintf(file, "\t");
+    write_names(file, fmt);
     fprintf(file, "\n");
 }
 

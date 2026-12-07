@@ -56,6 +56,8 @@ static void escape(app_t *app)
         scene->sim_open = 0;
     else if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0)
+        tour_bedit_name_end(app, 0);
     else if (scene->mode == TOUR_BEDIT)
         tour_bedit_close(app);
     else if (scene->mode == TOUR_FORMAT && scene->plan_open)
@@ -126,6 +128,9 @@ static void key(app_t *app, sfKeyCode code)
     }
     if (scene->sim_open || scene->sim_running)
         return;
+    if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0
+        && code == sfKeyEnter)
+        tour_bedit_name_end(app, 1);
     if (scene->mode == TOUR_MATCH)
         tour_match_key(app, code);
     else if (scene->mode == TOUR_BRACKET)
@@ -168,6 +173,8 @@ void tour_event(app_t *app, sfEvent *event)
 
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_CREATE)
         tour_create_text(app, event->text.unicode);
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_BEDIT)
+        tour_bedit_type(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->renaming)
         text_input_n(app, scene->rename, TOURNEY_NAME, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_PHASE

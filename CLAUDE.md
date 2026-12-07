@@ -114,8 +114,8 @@ src/scene/             table des scènes
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
                        éditeur d'un bracket libre (_bracket_edit : aperçu,
-                       clic puis clic ; _bracket_panel : match choisi,
-                       « Partir de… »),
+                       clic puis clic, noms des colonnes ; _bracket_panel :
+                       match choisi, condition, « Partir de… »),
                        (_bracket : curseur en cadre blanc, défilement en largeur
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
                        choix d'un match au clavier (_navigate : touche d'action,
@@ -531,7 +531,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
-| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
+| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
@@ -592,7 +592,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.38 — Bracket libre, suite (en cours)
+### Phase 4.38 — Bracket libre, suite (faite)
 Plan : `docs/plans/phase_4.38_bracket_libre_suite.md` (l'auteur a demandé si les limites
 de la 4.37 étaient nécessaires ; trois levées, les blocs haut / bas non demandés) :
 1. **Faite** : plus de limite de taille : `format_t.matches` est alloué (`NULL` hors
@@ -611,7 +611,14 @@ de la 4.37 étaient nécessaires ; trois levées, les blocs haut / bas non deman
    (place laissée : `CUSTOM_COND_H`). « Partir de… » double élimination : « Reset de la
    grande finale : oui / non » (oui par défaut) ; banc d'essai avec reset : 0 différence,
    reset joué dans 24 cas sur 44.
-3. Noms de colonnes.
+3. **Faite** : noms des colonnes (`format_t.names`, `colname_t`, `""` = « Tour n ») :
+   crayon à droite du titre de chaque colonne, saisie comme le renommage d'un tournoi
+   (Entrée ou la coche gardent, Échap ou un clic ailleurs annulent ; « | » refusé) ;
+   colonne `columns` après `bracket` (noms séparés par `|`, vides gardés, `-` si aucun,
+   absente des lignes d'avant) ; nom de tour d'une phase (`stage_round_name` : titres du
+   bracket, écran du match). « Partir de… » : élimination directe = noms d'origine
+   (« Finale », « Demi-finales », « Quarts de finale », « Huitièmes de finale »), double
+   élimination = « Grande finale » et « Reset ».
 
 ### Phase 4.37 — Bracket libre (faite)
 Plan : `docs/plans/phase_4.37_bracket_libre.md` (`Features_and_bugs.md` du 2026-12-07,

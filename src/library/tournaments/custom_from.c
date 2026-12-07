@@ -12,6 +12,10 @@
 
 #include "mp3player.h"
 
+/* names of the last columns of a single elimination, from the end */
+static char const *const single_names[4] = {"Finale", "Demi-finales",
+    "Quarts de finale", "Huitièmes de finale"};
+
 /*
 ** the room for the matches is made beforehand (start)
 */
@@ -51,6 +55,9 @@ static int *start(format_t *fmt, int size, int nb)
     seed_places(size, places);
     fmt->nb_matches = 0;
     fmt->nb_cols = 0;
+    free(fmt->names);
+    fmt->names = NULL;
+    fmt->nb_names = 0;
     return places;
 }
 
@@ -116,6 +123,8 @@ int custom_from_single(format_t *fmt, int size, int third)
         set_side(fmt, i, 0, SRC_LOSE, up[(rounds - 2) * size]);
         set_side(fmt, i, 1, SRC_LOSE, up[(rounds - 2) * size + 1]);
     }
+    for (int r = 0; r < rounds && r < 4; r++)
+        custom_name_column(fmt, rounds - 1 - r, single_names[r]);
     free(up);
     free(places);
     return 0;
@@ -178,8 +187,10 @@ static void double_columns(format_t *fmt, int **rows, int size,
     i = add_match(fmt, last);
     set_side(fmt, i, 0, SRC_WIN, up[(rounds - 1) * size]);
     set_side(fmt, i, 1, SRC_WIN, low[(lower - 1) * size]);
+    custom_name_column(fmt, last, "Grande finale");
     if (!reset)
         return;
+    custom_name_column(fmt, last + 1, "Reset");
     reset = add_match(fmt, last + 1);
     set_side(fmt, reset, 0, SRC_WIN, i);
     set_side(fmt, reset, 1, SRC_LOSE, i);

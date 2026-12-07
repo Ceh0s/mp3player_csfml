@@ -39,7 +39,9 @@ static int typing(app_t *app)
                     || app->tourscene->plan_open))
             || (app->tourscene->mode == TOUR_PHASE
                 && app->tourscene->fmt_saving)
-            || app->tourscene->renaming);
+            || app->tourscene->renaming
+            || (app->tourscene->mode == TOUR_BEDIT
+                && app->tourscene->bedit.col_edit >= 0));
     if (scene == SETTINGS)
         return app->settings && app->settings->wait_key;
     return scene == EDIT || scene == PLAYLIST || scene == BOARDS
