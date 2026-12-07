@@ -1,0 +1,63 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** reads and writes the templates of tournaments: tournament_plans.tsv
+** (id, name) and tournament_plan_phases.tsv (template, phase, entrants,
+** then the format, see db_formats.c), phases in their order
+*/
+
+#include "mp3player.h"
+
+/*
+** fields: id, name
+*/
+void db_parse_plan(library_t *lib, char **fields, int nb)
+{
+    tplan_t plan = {0};
+
+    if (nb < 2 || atoi(fields[0]) <= 0)
+        return;
+    plan.id = atoi(fields[0]);
+    snprintf(plan.name, TOURNEY_NAME, "%s", fields[1]);
+    plan_add(lib, &plan);
+}
+
+/*
+** fields: template, phase, entrants, then the format
+*/
+void db_parse_plan_phase(library_t *lib, char **fields, int nb)
+{
+    tplan_t *plan = NULL;
+    format_t fmt;
+
+    if (nb < 3 + FORMAT_FIELDS)
+        return;
+    plan = (tplan_t *)plan_by_id(lib, atoi(fields[0]));
+    if (!plan || atoi(fields[1]) != plan->nb_phases)
+        return;
+    db_format_parse(&fmt, fields + 3);
+    plan_phase_add(plan, &fmt, atoi(fields[2]));
+}
+
+int db_save_plans(library_t *lib)
+{
+    FILE *file = tsv_create(PLANS_DB, PLANS_COLUMNS);
+
+    if (!file)
+        return 84;
+    for (tplan_t const *plan = lib->plans; plan; plan = plan->next)
+        fprintf(file, "%d\t%s\n", plan->id, plan->name);
+    if (tsv_commit(file, PLANS_DB) == 84)
+        return 84;
+    file = tsv_create(PLAN_PHASES_DB, PLAN_PHASES_COLUMNS);
+    if (!file)
+        return 84;
+    for (tplan_t const *plan = lib->plans; plan; plan = plan->next)
+        for (int i = 0; i < plan->nb_phases; i++) {
+            fprintf(file, "%d\t%d\t%d\t", plan->id, i,
+                plan->phases[i].entrants);
+            db_format_write(file, &plan->phases[i].fmt);
+        }
+    return tsv_commit(file, PLAN_PHASES_DB);
+}

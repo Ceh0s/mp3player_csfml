@@ -1,0 +1,247 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** a template of tournament in the page of the formats: its row in the
+** list (copy, removal in two clicks), and on the right its name, its
+** players, its phases (format chosen by < >, settings shown by a click
+** on it, entrants by - +, the last one removed, one added) and
+** "Enregistrer"
+*/
+
+#include "mp3player.h"
+
+static const sfColor gray = {180, 180, 180, 255};
+
+    #define EDIT_X 1000
+    #define PLAN_TOP 330
+    #define PLAN_ROW 60
+    #define PLAN_MAX 7
+
+/*
+** plan opened in the editor (its own copy); a format opened is closed
+*/
+void tour_plan_open(app_t *app, tplan_t const *plan)
+{
+    tourscene_t *scene = app->tourscene;
+
+    tour_plan_close(app, 0);
+    scene->fmt_open = 0;
+    scene->plan_ask = 0;
+    scene->fmt_ask = 0;
+    if (plan_copy(&scene->plan_edit, plan) == 84) {
+        free(scene->plan_edit.phases);
+        scene->plan_edit.phases = NULL;
+        return;
+    }
+    scene->plan_open = 1;
+    scene->plan_phase = -1;
+}
+
+/*
+** save : 1 to keep it (not with an empty name): it replaces its template,
+** or it is added
+*/
+void tour_plan_close(app_t *app, int save)
+{
+    tourscene_t *scene = app->tourscene;
+    tplan_t *edit = &scene->plan_edit;
+    tplan_t *plan = NULL;
+    tplan_t *next = NULL;
+
+    if (save && scene->plan_open && edit->name[0] != '\0') {
+        plan = edit->id > 0 ? (tplan_t *)plan_by_id(app->lib, edit->id)
+            : NULL;
+        if (plan) {
+            next = plan->next;
+            free(plan->phases);
+            *plan = *edit;
+            plan->next = next;
+            edit->phases = NULL;
+        } else {
+            edit->id = 0;
+            plan_add(app->lib, edit);
+        }
+        db_save_plans(app->lib);
+    }
+    free(edit->phases);
+    memset(edit, 0, sizeof(tplan_t));
+    scene->plan_open = 0;
+    scene->plan_phase = -1;
+}
+
+/*
+** Escape or the arrow: the settings of a phase, then the template
+*/
+void tour_plan_back(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (scene->plan_phase >= 0)
+        scene->plan_phase = -1;
+    else
+        tour_plan_close(app, 0);
+}
+
+static int remove_plan(app_t *app, tplan_t const *plan, float y)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (scene->plan_ask != plan->id) {
+        if (widget_icon_tip(app, (float [4]){770, y + 4, 44, 44}, ICON_TRASH,
+                "Supprimer"))
+            scene->plan_ask = plan->id;
+        return 0;
+    }
+    if (!widget_button(app, (float [4]){765, y, 75, 52}, "Oui"))
+        return 0;
+    if (scene->plan_open && scene->plan_edit.id == plan->id)
+        tour_plan_close(app, 0);
+    plan_remove(app->lib, plan);
+    db_save_plans(app->lib);
+    scene->plan_ask = 0;
+    return 1;
+}
+
+/*
+** a template in the list: a click opens it; returns 1 if the list
+** changed
+*/
+int tour_plan_row(app_t *app, tplan_t const *plan, float y)
+{
+    tourscene_t *scene = app->tourscene;
+    tplan_t copy = *plan;
+    tplan_t *added = NULL;
+
+    if (tour_choice(app, (float [4]){130, y, 560, 52}, plan->name,
+            scene->plan_open && scene->plan_edit.id == plan->id)) {
+        tour_plan_open(app, plan);
+        return 0;
+    }
+    if (!widget_icon_tip(app, (float [4]){710, y + 4, 44, 44}, ICON_COPY,
+            "Copier"))
+        return remove_plan(app, plan, y);
+    copy.id = 0;
+    snprintf(copy.name, TOURNEY_NAME, "%.*s (copie)", TOURNEY_NAME - 10,
+        plan->name);
+    added = plan_add(app->lib, &copy);
+    db_save_plans(app->lib);
+    if (added)
+        tour_plan_open(app, added);
+    return 1;
+}
+
+/*
+** the format before (-1) or after (1) the one of the phase in the list
+** (found by its name, the first one if it is not there)
+*/
+static void step_format(library_t const *lib, plan_phase_t *ph, int step)
+{
+    int nb = format_count(lib);
+    int at = 0;
+
+    for (int i = 0; i < nb; i++)
+        if (strcmp(format_at(lib, i)->name, ph->fmt.name) == 0)
+            at = i;
+    at = (at + step + nb) % nb;
+    ph->fmt = *format_at(lib, at);
+    ph->fmt.next = NULL;
+}
+
+/*
+** entrants by - and + (at least 2 in the first phase)
+*/
+static void entrants(app_t *app, plan_phase_t *ph, int least, float y)
+{
+    char text[16];
+
+    if (widget_button(app, (float [4]){1540, y, 44, 52}, "-")
+        && ph->entrants > least)
+        ph->entrants--;
+    snprintf(text, sizeof(text), "%d", ph->entrants);
+    widget_text(app, text, (float [3]){1594, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){1650, y, 44, 52}, "+")
+        && ph->entrants < 4096)
+        ph->entrants++;
+}
+
+/*
+** returns 1 if the phases changed (one removed)
+*/
+static int phase_row(app_t *app, int k, float y)
+{
+    tourscene_t *scene = app->tourscene;
+    tplan_t *plan = &scene->plan_edit;
+    plan_phase_t *ph = &plan->phases[k];
+    char text[32];
+
+    snprintf(text, sizeof(text), "Phase %d", k + 1);
+    widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
+    if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
+        step_format(app->lib, ph, -1);
+    if (widget_button(app, (float [4]){1150, y, 330, 52}, ph->fmt.name))
+        scene->plan_phase = k;
+    if (widget_button(app, (float [4]){1486, y, 44, 52}, ">"))
+        step_format(app->lib, ph, 1);
+    entrants(app, ph, k == 0 ? 2 : 0, y);
+    if (k == plan->nb_phases - 1 && k > 0 && widget_icon_tip(app,
+            (float [4]){1710, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
+        plan->nb_phases--;
+        return 1;
+    }
+    return 0;
+}
+
+static void phases(app_t *app, tplan_t *plan)
+{
+    char text[32];
+    float y = PLAN_TOP;
+
+    snprintf(text, sizeof(text), "%d joueurs", plan_total(plan));
+    widget_text(app, text, (float [3]){EDIT_X, 290, 22}, &gray);
+    widget_text(app, "Entrants", (float [3]){1540, 290, 22}, &gray);
+    for (int k = 0; k < plan->nb_phases; k++) {
+        if (phase_row(app, k, y))
+            return;
+        y += PLAN_ROW;
+    }
+    if (plan->nb_phases < PLAN_MAX && widget_icon_tip(app, (float [4]){EDIT_X,
+            y + 4, 44, 44}, ICON_PLUS, "Ajouter une phase"))
+        plan_phase_add(plan, &plan->phases[plan->nb_phases - 1].fmt, 0);
+}
+
+/*
+** the settings of the phase clicked, its copy of the format changed
+*/
+static void phase_settings(app_t *app, tourscene_t *scene)
+{
+    plan_phase_t *ph = &scene->plan_edit.phases[scene->plan_phase];
+    char text[TOURNEY_NAME + 16];
+
+    snprintf(text, sizeof(text), "Phase %d : %s", scene->plan_phase + 1,
+        ph->fmt.name);
+    widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
+    if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
+            "Fermer")) {
+        scene->plan_phase = -1;
+        return;
+    }
+    tour_format_settings(app, &ph->fmt, EDIT_X, 350);
+}
+
+void tour_plan_view(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    widget_text(app, "Nom", (float [3]){EDIT_X, 176, 24}, &sfWhite);
+    widget_field(app, (float [4]){EDIT_X, 212, 760, 52},
+        scene->plan_edit.name, !app->search.focus);
+    if (scene->plan_phase >= 0
+        && scene->plan_phase < scene->plan_edit.nb_phases)
+        phase_settings(app, scene);
+    else
+        phases(app, &scene->plan_edit);
+    if (scene->plan_open && widget_icon_button(app, (float [4]){1430,
+            840 + app->extra_h, 350, 56}, ICON_SAVE, "Enregistrer"))
+        tour_plan_close(app, 1);
+}

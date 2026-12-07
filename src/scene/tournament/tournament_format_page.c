@@ -4,9 +4,10 @@
 ** File description:
 ** page of the formats (from the list of the tournaments, or the pencil
 ** of a format when a phase is added): on the left the formats of a
-** phase, built-in ones then those of the author (copy, removal in two
-** clicks), on the right the one opened: its name and its settings; a
-** built-in one or a new one is kept as a new format of the author, the
+** phase, built-in ones then those of the author, then the templates of
+** tournaments (copy, removal in two clicks), on the right the one
+** opened: its name and its settings (a template: tournament_plan_edit.c);
+** a built-in one or a new one is kept as a new format of the author, the
 ** phases already played keep their own copy
 */
 
@@ -26,7 +27,9 @@ void tour_formats_open(app_t *app, int id, tour_mode_t from)
 
     scene->fmt_from = from;
     scene->fmt_ask = 0;
+    scene->plan_ask = 0;
     scene->fmt_open = 0;
+    scene->plan_open = 0;
     scene->mode = TOUR_FORMAT;
     scroll_jump(&scene->flist, 0);
     if (fmt && id > 0) {
@@ -39,8 +42,11 @@ void tour_formats_open(app_t *app, int id, tour_mode_t from)
 ** the format opened in the editor: a built-in one gets a new name, to be
 ** kept as a copy
 */
-static void edit(tourscene_t *scene, format_t const *fmt)
+static void edit(app_t *app, format_t const *fmt)
 {
+    tourscene_t *scene = app->tourscene;
+
+    tour_plan_close(app, 0);
     scene->fmt_edit = *fmt;
     scene->fmt_edit.next = NULL;
     scene->fmt_ask = 0;
@@ -91,6 +97,7 @@ void tour_formats_leave(app_t *app)
 
     scene->fmt_open = 0;
     scene->fmt_ask = 0;
+    tour_plan_close(app, 0);
     if (scene->fmt_from == TOUR_PHASE) {
         scene->mode = TOUR_PHASE;
         return;
@@ -105,7 +112,6 @@ void tour_formats_leave(app_t *app)
 */
 static int copy(app_t *app, format_t const *fmt)
 {
-    tourscene_t *scene = app->tourscene;
     format_t added = *fmt;
     format_t *kept = NULL;
 
@@ -116,7 +122,7 @@ static int copy(app_t *app, format_t const *fmt)
     if (!kept)
         return 1;
     db_save_formats(app->lib);
-    edit(scene, kept);
+    edit(app, kept);
     return 1;
 }
 
@@ -147,46 +153,65 @@ static int trash(app_t *app, format_t const *fmt, float y)
 /*
 ** a row of the list: a click opens it; returns 1 if the list changed
 */
-static int row(app_t *app, format_t const *fmt, int nb)
+static int row(app_t *app, format_t const *fmt, float y)
 {
     tourscene_t *scene = app->tourscene;
-    float y = scroll_y(&scene->flist, nb * PAGE_ROW);
     int on = scene->fmt_open && scene->fmt_edit.id == fmt->id
         && fmt->id > 0;
 
-    if (!scroll_seen(&scene->flist, y, 52))
-        return 0;
     if (tour_choice(app, (float [4]){130, y, 560, 52}, fmt->name, on))
-        edit(scene, fmt);
+        edit(app, fmt);
     if (widget_icon_tip(app, (float [4]){710, y + 4, 44, 44}, ICON_COPY,
             "Copier"))
         return copy(app, fmt);
     return fmt->id > 0 && trash(app, fmt, y);
 }
 
+static int nb_plans(library_t const *lib)
+{
+    int nb = 0;
+
+    for (tplan_t const *plan = lib->plans; plan; plan = plan->next)
+        nb++;
+    return nb;
+}
+
+/*
+** row k of the list: "Phases", the formats, "Modèles", the templates;
+** returns 1 if the list changed
+*/
+static int list_row(app_t *app, int k, float y)
+{
+    int formats = format_count(app->lib);
+    tplan_t const *plan = app->lib->plans;
+
+    if (k == 0 || k == formats + 1) {
+        widget_text(app, k == 0 ? "Phases" : "Modèles", (float [3]){130,
+            y + 14, 24}, &sfWhite);
+        return 0;
+    }
+    if (k <= formats)
+        return row(app, format_at(app->lib, k - 1), y);
+    for (int i = formats + 2; plan && i < k; i++)
+        plan = plan->next;
+    return plan && tour_plan_row(app, plan, y);
+}
+
 static void list(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    float area[4] = {120, 212, 780, 600 + app->extra_h};
-    int nb = format_builtin_count();
+    float area[4] = {120, 176, 780, 640 + app->extra_h};
+    int nb = format_count(app->lib) + nb_plans(app->lib) + 2;
+    float y = 0;
 
-    for (format_t const *fmt = app->lib->formats; fmt; fmt = fmt->next)
-        nb++;
-    widget_text(app, "Phases", (float [3]){130, 176, 24}, &sfWhite);
     scroll_frame(&scene->flist, area, nb * PAGE_ROW - 8);
     scroll_bar_draw(app, &scene->flist);
     if (!scroll_rows_begin(app, &scene->flist))
         return;
-    for (int i = 0; i < format_builtin_count(); i++)
-        if (row(app, format_builtin(i), i)) {
-            scroll_rows_end(app);
-            return;
-        }
-    nb = format_builtin_count();
-    for (format_t const *fmt = app->lib->formats; fmt; fmt = fmt->next) {
-        if (row(app, fmt, nb))
+    for (int k = 0; k < nb; k++) {
+        y = scroll_y(&scene->flist, k * PAGE_ROW);
+        if (scroll_seen(&scene->flist, y, 52) && list_row(app, k, y))
             break;
-        nb++;
     }
     scroll_rows_end(app);
 }
@@ -207,25 +232,47 @@ static void editor(app_t *app, tourscene_t *scene)
         tour_format_close(app, 1);
 }
 
+/*
+** "Nouveau format" (a copy of the first built-in one without a name),
+** "Nouveau modèle" (one phase of it, 16 players)
+*/
+static void news(app_t *app, tourscene_t *scene)
+{
+    float y = 840 + app->extra_h;
+    tplan_t plan = {0};
+
+    if (widget_icon_button(app, (float [4]){130, y, 370, 56}, ICON_PLUS,
+            "Nouveau format")) {
+        edit(app, format_builtin(0));
+        scene->fmt_edit.name[0] = '\0';
+        return;
+    }
+    if (!widget_icon_button(app, (float [4]){520, y, 370, 56}, ICON_PLUS,
+            "Nouveau modèle"))
+        return;
+    if (plan_phase_add(&plan, format_builtin(0), 16) == 0)
+        tour_plan_open(app, &plan);
+    free(plan.phases);
+}
+
 void tour_format_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    format_t const *first = format_builtin(0);
 
     widget_text(app, "Formats", (float [3]){130, 115, 40}, &sfWhite);
     list(app);
     if (scene->mode != TOUR_FORMAT)
         return;
-    if (widget_icon_button(app, (float [4]){130, 840 + app->extra_h, 480,
-            56}, ICON_PLUS, "Nouveau format")) {
-        edit(scene, first);
-        scene->fmt_edit.name[0] = '\0';
-    }
+    news(app, scene);
     if (scene->fmt_open)
         editor(app, scene);
+    if (scene->plan_open)
+        tour_plan_view(app);
     if (scene->mode != TOUR_FORMAT || !widget_back(app))
         return;
-    if (scene->fmt_open)
+    if (scene->plan_open)
+        tour_plan_back(app);
+    else if (scene->fmt_open)
         tour_format_close(app, 0);
     else
         tour_formats_leave(app);

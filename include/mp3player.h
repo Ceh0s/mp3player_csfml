@@ -93,6 +93,8 @@
     #define TOURNEY_PHASES_DB "data/tournament_phases.tsv"
     #define TOURNEY_PHASE_PLAYERS_DB "data/tournament_phase_players.tsv"
     #define FORMATS_DB "data/tournament_formats.tsv"
+    #define PLANS_DB "data/tournament_plans.tsv"
+    #define PLAN_PHASES_DB "data/tournament_plan_phases.tsv"
     #define SONGS_COLS_1 "id\tmerged_into\tfile\ttitle\talbum\tgenre\tyear"
     #define SONGS_COLS_2 "\tsrc_title\tsrc_artists\tduration_ms\tfirst_seen"
     #define SONGS_COLS_3 "\tlast_seen\tpresent\tlisten_ms\tplay_count"
@@ -131,7 +133,8 @@
     #define NOT_DUPS_COLUMNS "song_a\tsong_b"
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
-    #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool"
+    #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool" \
+        "\tplan"
     #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid\tentry"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
@@ -143,6 +146,8 @@
     #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
+    #define PLANS_COLUMNS "id\tname"
+    #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS
     #define TSV_MAX_FIELDS 20
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -386,6 +391,7 @@ int tour_tabs(app_t *app);
 void tour_phase_view(app_t *app);
 void tour_format_view(app_t *app);
 void tour_phase_start(app_t *app);
+int tour_plan_launch(app_t *app);
 void tour_phase_leave(app_t *app);
 void tour_phase_candidates(app_t *app);
 void tour_format_settings(app_t *app, format_t *fmt, float x, float y);
@@ -393,6 +399,13 @@ int tour_choice(app_t *app, float const *rect, char const *name, int on);
 void tour_formats_open(app_t *app, int id, tour_mode_t from);
 void tour_format_close(app_t *app, int save);
 void tour_formats_leave(app_t *app);
+void tour_plan_open(app_t *app, tplan_t const *plan);
+void tour_plan_close(app_t *app, int save);
+void tour_plan_back(app_t *app);
+void tour_plan_view(app_t *app);
+int tour_plan_row(app_t *app, tplan_t const *plan, float y);
+format_t const *format_at(library_t const *lib, int index);
+int format_count(library_t const *lib);
 float tour_column_x(app_t *app, int col);
 void tour_back_to_list(app_t *app);
 void tour_rank_of(library_t *lib, elo_kind_t kind, int id, rank_t *rank);
@@ -1123,6 +1136,17 @@ void db_format_parse(format_t *fmt, char **fields);
 void db_format_write(FILE *file, format_t const *fmt);
 void db_parse_format(library_t *lib, char **fields, int nb);
 int db_save_formats(library_t *lib);
+void db_parse_plan(library_t *lib, char **fields, int nb);
+void db_parse_plan_phase(library_t *lib, char **fields, int nb);
+int db_save_plans(library_t *lib);
+tplan_t const *plan_by_id(library_t const *lib, int id);
+int plan_total(tplan_t const *plan);
+int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants);
+int plan_copy(tplan_t *to, tplan_t const *from);
+tplan_t *plan_add(library_t *lib, tplan_t const *plan);
+void plan_remove(library_t *lib, tplan_t const *plan);
+int tournament_plan_next(library_t *lib, tournament_t const *tour,
+    format_t *fmt, int *players);
 int format_builtin_count(void);
 format_t const *format_builtin(int i);
 int format_type_ready(format_type_t type);

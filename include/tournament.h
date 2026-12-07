@@ -85,6 +85,24 @@ typedef struct format_s {
 } format_t;
 
 /*
+** a template of tournament: its phases in their order, each with a copy
+** of its format and the players who come in at it (entrants : the
+** lowest seeds waiting, like the invited ones of a Major); id > 0
+*/
+typedef struct plan_phase_s {
+    format_t fmt;
+    int entrants;
+} plan_phase_t;
+
+typedef struct tplan_s {
+    int id;
+    char name[TOURNEY_NAME];
+    plan_phase_t *phases;
+    int nb_phases;
+    struct tplan_s *next;
+} tplan_t;
+
+/*
 ** a phase of a tournament: its format and its players (raw ids, seed 1
 ** first)
 */
@@ -118,6 +136,8 @@ typedef struct tgame_s {
 ** players : raw ids, seed 1 first; one in no phase waits for a later one
 ** entry : how each of them got in (entry_t, in the order of players)
 ** legacy : read from an old line (one phase, given all the players)
+** plan : id of its template (tplan_t), 0 if none: its next phases are
+** prefilled
 */
 typedef struct tournament_s {
     int id;
@@ -139,6 +159,7 @@ typedef struct tournament_s {
     int nb_games;
     int size_games;
     int legacy;
+    int plan;
     struct tournament_s *next;
 } tournament_t;
 

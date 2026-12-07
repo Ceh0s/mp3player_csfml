@@ -253,7 +253,7 @@ void tour_players_view(app_t *app)
 
 /*
 ** the checked ones become the players, in the order of the seeds; its
-** first phase is chosen next
+** first phase is chosen next (launched at once with a template)
 */
 void tour_create_done(app_t *app)
 {
@@ -281,6 +281,7 @@ void tour_create_done(app_t *app)
     snprintf(tour->seed_cat, CAT_NAME_LEN, "%s",
         category_name(lib, scene->seed_cat));
     tour->created = time(NULL);
+    tour->plan = plan_by_id(lib, scene->draft.plan) ? scene->draft.plan : 0;
     for (int i = 0; i < scene->nb_cands; i++) {
         cand = &scene->cands[i];
         if (cand->checked)
@@ -288,6 +289,6 @@ void tour_create_done(app_t *app)
                 ? cand->rank.song->id : cand->rank.artist->id, ENTRY_INVITED);
     }
     db_save_tournaments(lib);
-    if (tour_open(app, tour) == 0)
+    if (tour_open(app, tour) == 0 && !tour_plan_launch(app))
         tour_phase_start(app);
 }

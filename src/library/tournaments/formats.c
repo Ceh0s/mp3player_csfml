@@ -231,3 +231,32 @@ void format_remove(library_t *lib, format_t const *fmt)
             link = &(*link)->next;
     }
 }
+
+/*
+** formats of the list: the built-in ones, then those of the author
+*/
+int format_count(library_t const *lib)
+{
+    int nb = format_builtin_count();
+
+    for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next)
+        nb++;
+    return nb;
+}
+
+/*
+** the format at this place in the list, NULL past its end
+*/
+format_t const *format_at(library_t const *lib, int index)
+{
+    format_t const *fmt = lib->formats;
+
+    if (index < format_builtin_count())
+        return format_builtin(index);
+    index -= format_builtin_count();
+    while (fmt && index > 0) {
+        fmt = fmt->next;
+        index--;
+    }
+    return fmt;
+}

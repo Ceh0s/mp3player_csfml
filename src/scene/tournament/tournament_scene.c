@@ -52,6 +52,8 @@ static void escape(app_t *app)
 
     if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->mode == TOUR_FORMAT && scene->plan_open)
+        tour_plan_back(app);
     else if (scene->mode == TOUR_FORMAT && scene->fmt_open)
         tour_format_close(app, 0);
     else if (scene->mode == TOUR_FORMAT)
@@ -156,6 +158,10 @@ void tour_event(app_t *app, sfEvent *event)
         && scene->fmt_saving)
         text_input_n(app, scene->fmt.name, TOURNEY_NAME, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT
+        && scene->plan_open)
+        text_input_n(app, scene->plan_edit.name, TOURNEY_NAME,
+            event->text.unicode);
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT
         && scene->fmt_open)
         text_input_n(app, scene->fmt_edit.name, TOURNEY_NAME,
             event->text.unicode);
@@ -229,6 +235,7 @@ void tour_destroy(app_t *app)
     free(scene->stat_vals);
     free(scene->card_tab);
     free(scene->list_count);
+    free(scene->plan_edit.phases);
     stage_free(&scene->stage);
     free(scene);
     app->tourscene = NULL;

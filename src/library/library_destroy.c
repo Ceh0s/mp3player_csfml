@@ -87,6 +87,7 @@ void library_destroy(library_t *lib)
     board_flaws_free(lib);
     tournament_remove(lib, NULL);
     format_remove(lib, NULL);
+    plan_remove(lib, NULL);
     free(lib->present);
     free(lib);
 }

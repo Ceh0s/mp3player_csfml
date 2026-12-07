@@ -35,7 +35,8 @@ static int typing(app_t *app)
     if (scene == TOURNAMENT)
         return app->tourscene && (app->tourscene->mode == TOUR_CREATE
             || (app->tourscene->mode == TOUR_FORMAT
-                && app->tourscene->fmt_open)
+                && (app->tourscene->fmt_open
+                    || app->tourscene->plan_open))
             || (app->tourscene->mode == TOUR_PHASE
                 && app->tourscene->fmt_saving)
             || app->tourscene->renaming);

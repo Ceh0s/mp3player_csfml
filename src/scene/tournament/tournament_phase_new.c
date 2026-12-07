@@ -94,6 +94,57 @@ static int format_named(library_t const *lib, char const *name)
     return INT_MAX;
 }
 
+/*
+** the next phase planned by the template of the tournament, launched at
+** once; returns 1 if it was
+*/
+int tour_plan_launch(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    tournament_t *tour = scene->tour;
+    int *players = malloc((tour->nb_players + 1) * sizeof(int));
+    format_t fmt;
+    int nb = 0;
+
+    if (!players)
+        return 0;
+    nb = tournament_plan_next(app->lib, tour, &fmt, players);
+    if (nb >= 2 && tournament_phase_add(tour, &fmt, players, nb)) {
+        db_save_tournaments(app->lib);
+        free(players);
+        tour_open(app, tour);
+        return 1;
+    }
+    free(players);
+    return 0;
+}
+
+/*
+** the format and the players planned by the template, if any: only they
+** are checked
+*/
+static void planned(app_t *app, tourscene_t *scene)
+{
+    int *players = malloc((scene->tour->nb_players + 1) * sizeof(int));
+    format_t fmt;
+    int nb = 0;
+    rank_t const *rank = NULL;
+
+    if (players)
+        nb = tournament_plan_next(app->lib, scene->tour, &fmt, players);
+    if (nb > 0) {
+        scene->fmt = fmt;
+        for (int i = 0; i < scene->nb_cands; i++) {
+            rank = &scene->cands[i].rank;
+            scene->cands[i].checked = 0;
+            for (int k = 0; k < nb && !scene->cands[i].checked; k++)
+                scene->cands[i].checked = players[k] == (rank->song
+                    ? rank->song->id : rank->artist->id);
+        }
+    }
+    free(players);
+}
+
 void tour_phase_start(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
@@ -104,13 +155,14 @@ void tour_phase_start(app_t *app)
     scene->fmt = *format_builtin(0);
     if (tour->nb_phases > 0)
         scene->fmt = tour->phases[tour->nb_phases - 1].fmt;
-    scene->fmt_pick = format_named(app->lib, scene->fmt.name);
     scene->fmt_saving = 0;
     scene->fmt_ask = 0;
     scene->swap = -1;
     scene->anchor = -1;
     scene->navigate = 0;
     tour_phase_candidates(app);
+    planned(app, scene);
+    scene->fmt_pick = format_named(app->lib, scene->fmt.name);
     scene->quick = scene->nb_cands / 2 > 2 ? scene->nb_cands / 2 : 2;
     scroll_jump(&scene->list, 0);
     scroll_jump(&scene->flist, 0);

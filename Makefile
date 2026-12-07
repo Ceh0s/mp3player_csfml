@@ -25,6 +25,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_bracket.c\
 		src/scene/tournament/tournament_create.c\
 		src/scene/tournament/tournament_format_page.c\
+		src/scene/tournament/tournament_plan_edit.c\
 		src/scene/tournament/tournament_format_panel.c\
 		src/scene/tournament/tournament_groups.c\
 		src/scene/tournament/tournament_swiss.c\
@@ -185,6 +186,8 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/boards/board_rules.c\
 		src/library/boards/boards.c\
 		src/library/tournaments/formats.c\
+		src/library/tournaments/plans.c\
+		src/library/tournaments/tournament_plan.c\
 		src/library/tournaments/stage.c\
 		src/library/tournaments/stage_double.c\
 		src/library/tournaments/stage_groups.c\
@@ -296,6 +299,7 @@ SRC_DOWNLOAD	=	src/download/dl_reason.c\
 SRC_DATA	=	src/data/db_all.c\
 		src/data/db_boards.c\
 		src/data/db_formats.c\
+		src/data/db_plans.c\
 		src/data/db_tournaments.c\
 		src/data/db_tournaments_save.c\
 		src/data/db_dups.c\

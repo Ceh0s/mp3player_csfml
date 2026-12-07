@@ -50,6 +50,19 @@ static void label(app_t *app, char const *text, float y)
 }
 
 /*
+** a template chosen checks the first seeds, as many as it has players
+*/
+static void plan_checks(app_t *app, tourscene_t *scene)
+{
+    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+
+    if (!plan)
+        return;
+    for (int i = 0; i < scene->nb_cands; i++)
+        scene->cands[i].checked = i < plan_total(plan);
+}
+
+/*
 ** kind and source change the players: the list is made again
 */
 static void players(app_t *app, tournament_t *draft)
@@ -71,8 +84,10 @@ static void players(app_t *app, tournament_t *draft)
         620}, &sfWhite);
     if (widget_button(app, (float [4]){838, 422, 52, 52}, ">"))
         draft->board = next_board(app->lib, board);
-    if (old[0] != (int)draft->kind || old[1] != draft->board)
+    if (old[0] != (int)draft->kind || old[1] != draft->board) {
         tour_candidates(app);
+        plan_checks(app, app->tourscene);
+    }
 }
 
 static int pool_count(tourscene_t const *scene)
@@ -147,8 +162,67 @@ static void seeding(app_t *app, tourscene_t *scene)
         if (widget_button(app, (float [4]){838, 532, 52, 52}, ">"))
             scene->seed_cat = next_category(app->lib, scene->seed_cat, 1);
     }
-    if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat)
+    if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat) {
         tour_candidates(app);
+        plan_checks(app, scene);
+    }
+}
+
+/*
+** the template after (1) or before (-1) the one chosen, "Aucun" (0)
+** between the last one and the first one
+*/
+static int next_plan(library_t const *lib, int id, int step)
+{
+    int ids[1024];
+    int nb = 1;
+    int at = 0;
+
+    ids[0] = 0;
+    for (tplan_t const *plan = lib->plans; plan && nb < 1024;
+        plan = plan->next) {
+        at = plan->id == id ? nb : at;
+        ids[nb] = plan->id;
+        nb++;
+    }
+    return ids[(at + step + nb) % nb];
+}
+
+static void plan_row(app_t *app, tourscene_t *scene)
+{
+    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+    int old = scene->draft.plan;
+    char line[TOURNEY_NAME + 48];
+
+    if (!app->lib->plans)
+        return;
+    if (plan)
+        snprintf(line, sizeof(line), "Modèle : %s (%d joueurs)", plan->name,
+            plan_total(plan));
+    else
+        snprintf(line, sizeof(line), "Modèle : aucun");
+    if (widget_button(app, (float [4]){130, 786, 52, 52}, "<"))
+        scene->draft.plan = next_plan(app->lib, scene->draft.plan, -1);
+    widget_fit(app, line, (float [4]){200, 796, 24, 620}, &sfWhite);
+    if (widget_button(app, (float [4]){838, 786, 52, 52}, ">"))
+        scene->draft.plan = next_plan(app->lib, scene->draft.plan, 1);
+    if (old != scene->draft.plan)
+        plan_checks(app, scene);
+}
+
+/*
+** with a template, as many players checked as it has
+*/
+static int count_ok(app_t *app, tourscene_t *scene, int nb, float y)
+{
+    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+    char line[48];
+
+    if (!plan || plan_total(plan) == nb)
+        return 1;
+    snprintf(line, sizeof(line), "%d / %d joueurs", nb, plan_total(plan));
+    widget_text(app, line, (float [3]){1150, y + 16, 22}, &gray);
+    return 0;
 }
 
 static void bottom(app_t *app, tourscene_t *scene)
@@ -157,7 +231,7 @@ static void bottom(app_t *app, tourscene_t *scene)
     float create[4] = {1430, y, 350, 56};
     int nb = tour_checked(scene);
 
-    if (nb < 2) {
+    if (!count_ok(app, scene, nb, y) || nb < 2) {
         if (app->wg->mode == WG_DRAW)
             widget_icon(app, (float [4]){create[0] + 8, y + 4, 48, 48},
                 ICON_CHECK, ICON_DIM);
@@ -181,6 +255,7 @@ void tour_create_view(app_t *app)
     players(app, &scene->draft);
     seeding(app, scene);
     games(app, scene);
+    plan_row(app, scene);
     if (scene->pool_open)
         tour_pool_view(app);
     else

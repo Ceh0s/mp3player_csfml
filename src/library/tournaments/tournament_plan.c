@@ -1,0 +1,70 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** the next phase of a tournament made from a template: its format, and
+** its players: the entrants of this phase (the lowest seeds among those
+** waiting, the best ones come in later), then those qualified by the
+** phase before, in its standings
+*/
+
+#include "mp3player.h"
+
+/*
+** the waiting players who come in at this phase, by their seeds;
+** returns their number
+*/
+static int entrants(tournament_t const *tour, int wanted, int *players)
+{
+    int *where = malloc((tour->nb_players + 1) * sizeof(int));
+    int waiting = 0;
+    int skip = 0;
+    int nb = 0;
+
+    if (!where || tournament_phases_of(tour, where, 0) == 84) {
+        free(where);
+        return 0;
+    }
+    for (int i = 0; i < tour->nb_players; i++)
+        waiting += where[i] < 0;
+    skip = waiting > wanted ? waiting - wanted : 0;
+    for (int i = 0; i < tour->nb_players; i++) {
+        if (where[i] >= 0)
+            continue;
+        if (skip > 0) {
+            skip--;
+            continue;
+        }
+        players[nb] = tour->players[i];
+        nb++;
+    }
+    free(where);
+    return nb;
+}
+
+/*
+** players : room for all the players of the tournament; returns the
+** number of players of the next phase, 0 if none is planned
+*/
+int tournament_plan_next(library_t *lib, tournament_t const *tour,
+    format_t *fmt, int *players)
+{
+    tplan_t const *plan = plan_by_id(lib, tour->plan);
+    int phase = tour->nb_phases;
+    stage_t st = {0};
+    int nb = 0;
+
+    if (!plan || phase >= plan->nb_phases)
+        return 0;
+    *fmt = plan->phases[phase].fmt;
+    fmt->next = NULL;
+    nb = entrants(tour, plan->phases[phase].entrants, players);
+    if (phase > 0 && stage_build(tour, phase - 1, &st) == 0)
+        for (int i = 0; i < st.nb_players; i++)
+            if (st.rank[i].out == 2) {
+                players[nb] = st.rank[i].id;
+                nb++;
+            }
+    stage_free(&st);
+    return nb;
+}

@@ -677,7 +677,10 @@ typedef struct tour_cand_s {
 ** pool_open : 1 while they are shown instead of its players
 ** fmt : format of the phase being added, fmt_edit : format opened in
 ** the page of the formats (fmt_open : 1 while it is shown, fmt_from :
-** screen the page goes back to), flist : scroll of the list of the formats,
+** screen the page goes back to), plan_edit : template opened instead
+** (its own phases; plan_open : 1 while it is shown, plan_phase : its
+** phase whose settings are shown, -1 = its list, plan_ask : template
+** whose removal was asked), flist : scroll of the list of the formats,
 ** fmt_pick : id of the format of the list it comes from, fmt_saving :
 ** 1 while its name is typed to keep it in the list, fmt_ask : format
 ** whose removal was asked (two clicks), quick : N of "Les N premiers",
@@ -724,6 +727,10 @@ typedef struct tourscene_s {
     format_t fmt;
     format_t fmt_edit;
     int fmt_open;
+    tplan_t plan_edit;
+    int plan_open;
+    int plan_phase;
+    int plan_ask;
     tour_mode_t fmt_from;
     scroll_t flist;
     int fmt_pick;
