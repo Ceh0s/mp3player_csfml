@@ -49,7 +49,7 @@ static void parse_legacy(tournament_t *tour, char **fields)
     if (tournament_phase_add(tour, &fmt, NULL, 0))
         tour->legacy = 1;
     tour->drawn = strcmp(fields[5], "all") != 0;
-    tour->seeding = strcmp(fields[6], "random") != 0;
+    tour->seeding = seeding_find(fields[6]);
     snprintf(tour->seed_cat, CAT_NAME_LEN, "%s", fields[7]);
     tour->created = atol(fields[9]);
 }
@@ -79,7 +79,7 @@ void db_parse_tournament(library_t *lib, char **fields, int nb)
         return;
     }
     tour->drawn = strcmp(fields[4], "all") != 0;
-    tour->seeding = strcmp(fields[5], "random") != 0;
+    tour->seeding = seeding_find(fields[5]);
     snprintf(tour->seed_cat, CAT_NAME_LEN, "%s", fields[6]);
     tour->created = atol(fields[7]);
     parse_pool(tour, fields[8]);
@@ -89,7 +89,7 @@ void db_parse_tournament(library_t *lib, char **fields, int nb)
 
 /*
 ** fields: tournament, seed, id, entry (absent from old lines: invited),
-** written in the order of the seeds
+** region (absent: none), written in the order of the seeds
 */
 void db_parse_tournament_player(library_t *lib, char **fields, int nb)
 {
@@ -100,7 +100,8 @@ void db_parse_tournament_player(library_t *lib, char **fields, int nb)
     tour = tournament_by_id(lib, atoi(fields[0]));
     if (tour)
         tournament_player_add(tour, atoi(fields[2]),
-            nb >= 4 ? entry_by_key(fields[3]) : ENTRY_INVITED);
+            nb >= 4 ? entry_by_key(fields[3]) : ENTRY_INVITED,
+            nb >= 5 ? atoi(fields[4]) : REGION_NONE);
 }
 
 /*

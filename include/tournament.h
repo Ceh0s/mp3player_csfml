@@ -21,6 +21,11 @@
     #define GROUP_MAX 32
     #define SWISS_MAX 16
     #define VRS_PRIZE_PER_PLAYER 1000
+    /* source of a tournament whose players come from the VRS (never the
+    id of a ranking), region of a player who came in by no region */
+    #define BOARD_VRS -1000000
+    #define REGION_NONE -1000001
+    #define MAX_REGIONS 32
     /* VRS (vrs.c): the VRS_FULL last tournaments count in full, then less
     and less until the VRS_WINDOW-th; the VRS_TOP best results of each
     factor are summed, then divided by those of the VRS_NORM-th player */
@@ -44,10 +49,12 @@ typedef enum format_type_e {
 } format_type_t;
 
 /*
-** how a player got into a tournament (ENTRY_INVITED : chosen by hand)
+** how a player got into a tournament (ENTRY_INVITED : chosen by hand,
+** ENTRY_VRS : by its place in the VRS, maybe in the quota of a region)
 */
 typedef enum entry_e {
     ENTRY_INVITED,
+    ENTRY_VRS,
     NB_ENTRIES
 } entry_t;
 
@@ -140,12 +147,15 @@ typedef struct tgame_s {
 } tgame_t;
 
 /*
-** board : ranking the players came from (a playlist: its auto ranking)
+** board : ranking the players came from (a playlist: its auto ranking),
+** BOARD_VRS for the VRS (tournament_board gives the general ranking)
 ** drawn : 1 if the category of each game is drawn in the pool (the
 ** categories of the total when it is empty), 0 = always "Tout confondu"
-** seeding : 1 by the Elo of the category named seed_cat, 0 at random
+** seeding : 1 by the Elo of the category named seed_cat, 0 at random,
+** 2 by the VRS points
 ** players : raw ids, seed 1 first; one in no phase waits for a later one
-** entry : how each of them got in (entry_t, in the order of players)
+** entry : how each of them got in (entry_t, in the order of players),
+** region : the ranking of its quota (REGION_NONE if none)
 ** legacy : read from an old line (one phase, given all the players)
 ** plan : id of its template (tplan_t), 0 if none: its next phases are
 ** prefilled
@@ -165,6 +175,7 @@ typedef struct tournament_s {
     long created;
     int *players;
     char *entry;
+    int *region;
     int nb_players;
     phase_t *phases;
     int nb_phases;
@@ -311,6 +322,24 @@ typedef struct vrs_s {
     double points;
     int place;
 } vrs_t;
+
+/*
+** invitations by the VRS (vrs_quotas.c): the wanted best players of
+** vrs (sorted by points), shared between the regions (rankings) by
+** their strength; out: quotas of the regions, invited[i] and
+** region_of[i] for each player of vrs (REGION_NONE if none)
+*/
+typedef struct vrs_invite_s {
+    elo_kind_t kind;
+    vrs_t const *vrs;
+    int nb_vrs;
+    int wanted;
+    int const *regions;
+    int nb_regions;
+    int quotas[MAX_REGIONS];
+    char *invited;
+    int *region_of;
+} vrs_invite_t;
 
 /*
 ** a result kept while the VRS is built: a prize (a = player, value) or a

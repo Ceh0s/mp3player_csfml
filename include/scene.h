@@ -645,12 +645,14 @@ typedef enum tour_page_e {
 
 /*
 ** a song or an artist that may play in the tournament being created or
-** in the phase being added; note : where it comes from (phase)
+** in the phase being added; note : where it comes from (phase); vrs :
+** its index in the VRS when the players come from it, else -1
 */
 typedef struct tour_cand_s {
     rank_t rank;
     int checked;
     char note[48];
+    int vrs;
 } tour_cand_t;
 
 /*
@@ -756,6 +758,13 @@ typedef struct tourscene_s {
     int vrs_board;
     int *vrs_rows;
     int nb_vrs_rows;
+    int invites;
+    int regions[MAX_REGIONS];
+    int quotas[MAX_REGIONS];
+    int nb_regions;
+    int regions_open;
+    char *invited;
+    int *region_of;
 } tourscene_t;
 
 #endif

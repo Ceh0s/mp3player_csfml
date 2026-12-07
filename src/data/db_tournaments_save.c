@@ -25,8 +25,8 @@ static int save_players(library_t *lib)
         return 84;
     for (tournament_t *tour = lib->tournaments; tour; tour = tour->next)
         for (int i = 0; i < tour->nb_players; i++)
-            fprintf(file, "%d\t%d\t%d\t%s\n", tour->id, i + 1,
-                tour->players[i], entry_key(tour->entry[i]));
+            fprintf(file, "%d\t%d\t%d\t%s\t%d\n", tour->id, i + 1,
+                tour->players[i], entry_key(tour->entry[i]), tour->region[i]);
     return tsv_commit(file, TOURNEY_PLAYERS_DB);
 }
 
@@ -89,7 +89,7 @@ int db_save_tournaments(library_t *lib)
         fprintf(file, "%d\t%s\t%s\t%d\t%s\t%s\t%s\t%ld\t", tour->id,
             tour->name, kind_name(tour->kind), tour->board,
             tour->drawn ? "random" : "all",
-            tour->seeding ? "elo" : "random", tour->seed_cat, tour->created);
+            seeding_key(tour->seeding), tour->seed_cat, tour->created);
         write_pool(file, tour);
     }
     if (tsv_commit(file, TOURNEYS_DB) == 84 || save_players(lib) == 84

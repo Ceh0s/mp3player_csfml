@@ -48,6 +48,10 @@ void tour_candidates(app_t *app)
     scene->nb_cands = 0;
     scene->swap = -1;
     scroll_jump(&scene->list, 0);
+    if (arena.board == BOARD_VRS) {
+        tour_vrs_candidates(app);
+        return;
+    }
     if (!board_by_id(app->lib, arena.board)) {
         arena.board = BOARD_GENERAL;
         scene->draft.board = BOARD_GENERAL;
@@ -58,6 +62,7 @@ void tour_candidates(app_t *app)
         scene->cands[i].rank = pool.items[i];
         elo_score(app->lib, &arena, &scene->cands[i].rank);
         scene->cands[i].checked = 1;
+        scene->cands[i].vrs = -1;
     }
     scene->nb_cands = scene->cands ? pool.nb : 0;
     free(pool.items);
@@ -65,7 +70,8 @@ void tour_candidates(app_t *app)
 }
 
 /*
-** elo : 1 by their rating (best first), 0 at random
+** elo : 1 by their rating (best first: their Elo, or their VRS points),
+** 0 at random
 */
 void tour_cands_order(tourscene_t *scene, int elo)
 {
@@ -262,6 +268,7 @@ void tour_create_done(app_t *app)
     tournament_t *tour = tournament_add(lib, lib->next_tournament > 0
         ? lib->next_tournament : 1, 1);
     tour_cand_t const *cand = NULL;
+    int by_vrs = 0;
 
     if (!tour)
         return;
@@ -285,9 +292,12 @@ void tour_create_done(app_t *app)
     tour->prize = atol(scene->prize);
     for (int i = 0; i < scene->nb_cands; i++) {
         cand = &scene->cands[i];
+        by_vrs = cand->vrs >= 0 && scene->invited
+            && scene->invited[cand->vrs];
         if (cand->checked)
-            tournament_player_add(tour, cand->rank.song
-                ? cand->rank.song->id : cand->rank.artist->id, ENTRY_INVITED);
+            tournament_player_add(tour, rank_id(&cand->rank), by_vrs
+                ? ENTRY_VRS : ENTRY_INVITED, by_vrs
+                ? scene->region_of[cand->vrs] : REGION_NONE);
     }
     db_save_tournaments(lib);
     if (tour_open(app, tour) == 0 && !tour_plan_launch(app))

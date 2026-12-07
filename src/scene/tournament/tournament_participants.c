@@ -183,6 +183,23 @@ static int tabs(app_t *app, int seed, float x, float y)
 }
 
 /*
+** "VRS - name of its region", or how it got in
+*/
+static void entry_text(app_t *app, int seed, char *text)
+{
+    tournament_t const *tour = app->tourscene->tour;
+    board_t *region = NULL;
+
+    if (tour->entry[seed] == ENTRY_VRS && tour->region[seed] != REGION_NONE)
+        region = board_by_id(app->lib, tour->region[seed]);
+    if (region)
+        snprintf(text, NAME_LEN + 16, "%s  -  %s",
+            entry_name(tour->entry[seed]), region->name);
+    else
+        snprintf(text, NAME_LEN + 16, "%s", entry_name(tour->entry[seed]));
+}
+
+/*
 ** the stats bars of an unfolded card, its values read the first time
 */
 static void stat_rows(app_t *app, int seed, int const *stats, float const *at)
@@ -192,7 +209,8 @@ static void stat_rows(app_t *app, int seed, int const *stats, float const *at)
     float y = 0;
 
     if (values[0] == -3)
-        stat_values_read(app, scene->tour->board, &scene->ranks[seed],
+        stat_values_read(app, tournament_board(scene->tour),
+            &scene->ranks[seed],
             values);
     for (int i = 0; i < at[2]; i++) {
         y = at[1] + i * ROW_H;
@@ -201,7 +219,7 @@ static void stat_rows(app_t *app, int seed, int const *stats, float const *at)
                 &row_color);
         widget_fit(app, stat_name(app->lib, stats[i]),
             (float [4]){at[0] + 14, y + 10, 18, 150}, &gray);
-        stat_bar(app, scene->tour->board, stats[i], values[stats[i]],
+        stat_bar(app, tournament_board(scene->tour), stats[i], values[stats[i]],
             (float [4]){at[0] + 176, y + 14, CARD_W - 246, 12});
     }
 }
@@ -243,6 +261,7 @@ static int card(app_t *app, int seed, cards_t const *cards, float *at)
 {
     tourscene_t *scene = app->tourscene;
     float h = card_height(app, seed, cards->nb_stats);
+    char band[NAME_LEN + 16];
     float y = at[1] + HEAD_H + BAND_H;
 
     if (mouse_in_rect(app, (float [4]){at[0], at[1], CARD_W, h})
@@ -258,9 +277,9 @@ static int card(app_t *app, int seed, cards_t const *cards, float *at)
     head(app, seed, at);
     widget_rect(app, (float [4]){at[0] + 8, at[1] + HEAD_H, CARD_W - 16,
         BAND_H - 4}, &band_color);
-    widget_fit(app, entry_name(scene->tour->entry[seed]),
-        (float [4]){at[0] + 18, at[1] + HEAD_H + 8, 18, CARD_W - 36},
-        &sfWhite);
+    entry_text(app, seed, band);
+    widget_fit(app, band, (float [4]){at[0] + 18, at[1] + HEAD_H + 8, 18,
+        CARD_W - 36}, &sfWhite);
     if (!scene->unfold[seed])
         return 0;
     if (tabs(app, seed, at[0], y))

@@ -129,7 +129,8 @@ src/scene/             table des scènes
                        « Tout déplier ») et Classement (_standings : places finales,
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
                        VRS : points actuels) ; « Classement VRS » (_vrs : musiques
-                       ou artistes, par région)
+                       ou artistes, par région) ; création depuis le VRS
+                       (_regions : invités, régions cochées et leurs quotas)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
                        _build, _view)
@@ -249,7 +250,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (tournament_prize.c : première moitié payée, part en 1 / p)
     vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
-                       et places (vrs_h2h.c)
+                       et places (vrs_h2h.c), quotas d'invitation des régions
+                       (vrs_quotas.c)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
@@ -516,12 +518,12 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
-| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
+| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
-| `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main ; absent des anciennes lignes = `invited`) |
+| `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
@@ -593,7 +595,14 @@ points 2 et 4 ; étape 3 de la phase 4.32), quatre sous-étapes commitées à pa
    « Classement VRS » (bouton de la liste des tournois, `tournament_vrs.c`) : musiques /
    artistes, région = un classement ou une playlist (places comptées entre ses membres) ;
    colonne « VRS » du classement final = points actuels.
-3. Invitations par VRS, quotas des régions.
+3. **Faite** : « Tirés de » peut valoir « VRS » (`BOARD_VRS`, après la dernière playlist) :
+   joueurs du VRS par points, N invités (« - N + »), têtes de série « VRS » ou au hasard ;
+   « Régions » (`tournament_regions.c`) : classements cochés, chacun un quota des N places
+   au prorata de sa force (points de ses N meilleurs membres, jamais plus que ses
+   membres), puis la plus forte invite d'abord ses meilleurs (`vrs_quotas.c`), places
+   restantes aux meilleurs du VRS. Entrée `ENTRY_VRS` et région gardées par joueur
+   (bandeau « VRS - région »). Un tournoi du VRS lit Elo et stats dans le Général
+   (`tournament_board`).
 4. Simulation des résultats (catégories, VRS ou les deux), manches marquées « simulé ».
 
 ### Phase 4.34 — Phases et formats des tournois (faite)

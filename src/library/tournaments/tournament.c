@@ -50,6 +50,7 @@ static void tournament_free(tournament_t *tour)
     free(tour->phases);
     free(tour->players);
     free(tour->entry);
+    free(tour->region);
     free(tour->games);
     free(tour);
 }
@@ -72,10 +73,15 @@ void tournament_remove(library_t *lib, tournament_t *tour)
     }
 }
 
-int tournament_player_add(tournament_t *tour, int id, entry_t entry)
+/*
+** region : ranking of the quota it came in by (REGION_NONE if none)
+*/
+int tournament_player_add(tournament_t *tour, int id, entry_t entry,
+    int region)
 {
     int *players = realloc(tour->players, (tour->nb_players + 1) * sizeof(int));
     char *entries = NULL;
+    int *regions = NULL;
 
     if (!players)
         return 84;
@@ -84,14 +90,46 @@ int tournament_player_add(tournament_t *tour, int id, entry_t entry)
     if (!entries)
         return 84;
     tour->entry = entries;
+    regions = realloc(tour->region, (tour->nb_players + 1) * sizeof(int));
+    if (!regions)
+        return 84;
+    tour->region = regions;
     tour->players[tour->nb_players] = id;
     tour->entry[tour->nb_players] = entry;
+    tour->region[tour->nb_players] = region;
     tour->nb_players++;
     return 0;
 }
 
-static char const *const entry_names[NB_ENTRIES] = {"Invité"};
-static char const *const entry_keys[NB_ENTRIES] = {"invited"};
+static char const *const entry_names[NB_ENTRIES] = {"Invité", "VRS"};
+static char const *const entry_keys[NB_ENTRIES] = {"invited", "vrs"};
+static char const *const seeding_keys[3] = {"random", "elo", "vrs"};
+
+/*
+** the ranking its games and its Elo seeds are read in: the general one
+** for a tournament from the VRS
+*/
+int tournament_board(tournament_t const *tour)
+{
+    return tour->board == BOARD_VRS ? BOARD_GENERAL : tour->board;
+}
+
+char const *seeding_key(int seeding)
+{
+    return seeding >= 0 && seeding < 3 ? seeding_keys[seeding]
+        : seeding_keys[1];
+}
+
+/*
+** "random", "vrs", else by the Elo (1)
+*/
+int seeding_find(char const *key)
+{
+    for (int i = 0; i < 3; i++)
+        if (strcmp(key, seeding_keys[i]) == 0)
+            return i;
+    return 1;
+}
 
 char const *entry_name(entry_t entry)
 {

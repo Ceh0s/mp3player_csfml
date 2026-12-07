@@ -34,7 +34,7 @@ static void cand_add(app_t *app, int id, char const *note, int checked)
 {
     tourscene_t *scene = app->tourscene;
     tournament_t const *tour = scene->tour;
-    arena_t arena = {tour->kind, tour->board,
+    arena_t arena = {tour->kind, tournament_board(tour),
         seed_category(app->lib, tour->seed_cat)};
     tour_cand_t *cand = &scene->cands[scene->nb_cands];
 
@@ -45,6 +45,7 @@ static void cand_add(app_t *app, int id, char const *note, int checked)
         elo_score(app->lib, &arena, &cand->rank);
     snprintf(cand->note, sizeof(cand->note), "%s", note);
     cand->checked = checked;
+    cand->vrs = -1;
     scene->nb_cands++;
 }
 

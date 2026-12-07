@@ -238,6 +238,8 @@ void tour_destroy(app_t *app)
     free(scene->list_count);
     free(scene->vrs);
     free(scene->vrs_rows);
+    free(scene->invited);
+    free(scene->region_of);
     free(scene->plan_edit.phases);
     stage_free(&scene->stage);
     free(scene);

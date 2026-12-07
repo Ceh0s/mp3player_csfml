@@ -4,9 +4,10 @@
 ** File description:
 ** creation of a tournament, left column: name, prize pool (the default
 ** one follows the players checked until it is typed), songs or artists, where
-** the players come from, seeding, category of the games and their pool
-** (checked on the right instead of the players); its first phase is
-** then chosen (tournament_phase_new.c)
+** the players come from (a ranking, or the VRS: how many invited, their
+** regions checked on the right: tournament_regions.c), seeding, category
+** of the games and their pool (checked on the right instead of the
+** players); its first phase is then chosen (tournament_phase_new.c)
 */
 
 #include "mp3player.h"
@@ -29,6 +30,8 @@ void tour_create_start(app_t *app)
     scene->pool_open = 0;
     scene->prize_focus = 0;
     scene->prize_typed = 0;
+    scene->nb_regions = 0;
+    scene->regions_open = 0;
     for (int i = 0; i < MAX_CATEGORIES; i++)
         scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
             && category_rated(app->lib, i);
@@ -61,8 +64,75 @@ static void plan_checks(app_t *app, tourscene_t *scene)
 
     if (!plan)
         return;
+    if (scene->draft.board == BOARD_VRS) {
+        scene->invites = plan_total(plan);
+        tour_vrs_invite(app);
+        return;
+    }
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = i < plan_total(plan);
+}
+
+/*
+** the rankings and playlists, then the VRS (between the last one and
+** the first one)
+*/
+static int next_source(library_t *lib, int id, int step)
+{
+    board_t *board = board_by_id(lib, id);
+
+    if (id == BOARD_VRS)
+        return step > 0 ? lib->boards->id : previous_board(lib, NULL);
+    if (step > 0)
+        return board && !board->next ? BOARD_VRS : next_board(lib, board);
+    return board == lib->boards ? BOARD_VRS : previous_board(lib, board);
+}
+
+/*
+** from the VRS: how many invited, the regions shown on the right
+*/
+static void vrs_row(app_t *app, tourscene_t *scene)
+{
+    char text[32];
+
+    widget_text(app, "VRS", (float [3]){200, 432, 26}, &sfWhite);
+    if (widget_button(app, (float [4]){290, 422, 48, 52}, "-")
+        && scene->invites > 2) {
+        scene->invites--;
+        tour_vrs_invite(app);
+    }
+    snprintf(text, sizeof(text), "%d", scene->invites);
+    widget_text(app, text, (float [3]){352, 432, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){410, 422, 48, 52}, "+")
+        && scene->invites < scene->nb_cands) {
+        scene->invites++;
+        tour_vrs_invite(app);
+    }
+    if (scene->nb_regions > 0)
+        snprintf(text, sizeof(text), "Régions : %d", scene->nb_regions);
+    else
+        snprintf(text, sizeof(text), "Régions : aucune");
+    if (tour_choice(app, (float [4]){478, 422, 340, 52}, text,
+            scene->regions_open)) {
+        scene->regions_open = !scene->regions_open;
+        scene->pool_open = 0;
+        scroll_jump(&scene->list, 0);
+    }
+}
+
+/*
+** the seeding by the VRS goes with it, the Elo with a ranking
+*/
+static void source_seeding(tourscene_t *scene)
+{
+    int vrs = scene->draft.board == BOARD_VRS;
+
+    if (vrs && scene->draft.seeding == 1)
+        scene->draft.seeding = 2;
+    if (!vrs && scene->draft.seeding == 2)
+        scene->draft.seeding = 1;
+    if (!vrs)
+        scene->regions_open = 0;
 }
 
 /*
@@ -82,12 +152,16 @@ static void players(app_t *app, tournament_t *draft)
         draft->kind = KIND_ARTIST;
     label(app, "Tirés de", 390);
     if (widget_button(app, (float [4]){130, 422, 52, 52}, "<"))
-        draft->board = previous_board(app->lib, board);
-    widget_fit(app, board ? board->name : "?", (float [4]){200, 430, 26,
-        620}, &sfWhite);
+        draft->board = next_source(app->lib, draft->board, -1);
+    if (old[1] == BOARD_VRS)
+        vrs_row(app, app->tourscene);
+    else
+        widget_fit(app, board ? board->name : "?", (float [4]){200, 430, 26,
+            620}, &sfWhite);
     if (widget_button(app, (float [4]){838, 422, 52, 52}, ">"))
-        draft->board = next_board(app->lib, board);
+        draft->board = next_source(app->lib, draft->board, 1);
     if (old[0] != (int)draft->kind || old[1] != draft->board) {
+        source_seeding(app->tourscene);
         tour_candidates(app);
         plan_checks(app, app->tourscene);
     }
@@ -127,6 +201,7 @@ static void games(app_t *app, tourscene_t *scene)
     if (tour_choice(app, (float [4]){130, 714, 400, 52}, line,
             scene->pool_open)) {
         scene->pool_open = !scene->pool_open;
+        scene->regions_open = 0;
         scroll_jump(&scene->list, 0);
     }
 }
@@ -146,18 +221,23 @@ static int next_category(library_t const *lib, int category, int step)
     return pos == lib->nb_cats ? CAT_TOTAL : stat_at(lib, pos);
 }
 
+/*
+** by the Elo of a category (players from a ranking) or the points (from
+** the VRS), or at random
+*/
 static void seeding(app_t *app, tourscene_t *scene)
 {
     int old[2] = {scene->draft.seeding, scene->seed_cat};
+    int vrs = scene->draft.board == BOARD_VRS;
 
     label(app, "Têtes de série", 500);
-    if (tour_choice(app, (float [4]){130, 532, 140, 52}, "Elo",
+    if (tour_choice(app, (float [4]){130, 532, 140, 52}, vrs ? "VRS" : "Elo",
             scene->draft.seeding))
-        scene->draft.seeding = 1;
+        scene->draft.seeding = vrs ? 2 : 1;
     if (tour_choice(app, (float [4]){290, 532, 200, 52}, "Au hasard",
             !scene->draft.seeding))
         scene->draft.seeding = 0;
-    if (scene->draft.seeding) {
+    if (scene->draft.seeding == 1) {
         if (widget_button(app, (float [4]){520, 532, 52, 52}, "<"))
             scene->seed_cat = next_category(app->lib, scene->seed_cat, -1);
         widget_fit(app, category_name(app->lib, scene->seed_cat),
@@ -295,7 +375,9 @@ void tour_create_view(app_t *app)
     seeding(app, scene);
     games(app, scene);
     plan_row(app, scene);
-    if (scene->pool_open)
+    if (scene->regions_open)
+        tour_regions_view(app);
+    else if (scene->pool_open)
         tour_pool_view(app);
     else
         tour_players_view(app);
