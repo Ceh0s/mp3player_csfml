@@ -27,6 +27,8 @@ static void reorder(format_t *fmt, int const *new_index, bmatch_t *moved)
             if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
                 && m->value[s] >= 0 && m->value[s] < fmt->nb_matches)
                 m->value[s] = new_index[m->value[s]];
+        if (m->cond >= 0 && m->cond < fmt->nb_matches)
+            m->cond = new_index[m->cond];
     }
     memcpy(fmt->matches, moved, fmt->nb_matches * sizeof(bmatch_t));
 }
@@ -60,7 +62,8 @@ static int move(format_t *fmt, int from, int to)
 }
 
 /*
-** 1 if the matches are sorted by column and every source is earlier
+** 1 if the matches are sorted by column and every source (and condition)
+** is earlier
 */
 static int custom_order_ok(format_t const *fmt)
 {
@@ -68,7 +71,7 @@ static int custom_order_ok(format_t const *fmt)
 
     for (int i = 0; i < fmt->nb_matches; i++) {
         m = &fmt->matches[i];
-        if (i > 0 && fmt->matches[i - 1].col > m->col)
+        if ((i > 0 && fmt->matches[i - 1].col > m->col) || m->cond >= i)
             return 0;
         for (int s = 0; s < 2; s++)
             if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
@@ -105,6 +108,7 @@ int custom_add(format_t *fmt, int col)
     memset(m, 0, sizeof(bmatch_t));
     m->col = col;
     m->bo = fmt->bo;
+    m->cond = -1;
     fmt->nb_matches++;
     if (col + 1 > fmt->nb_cols)
         fmt->nb_cols = col + 1;
@@ -116,7 +120,8 @@ int custom_add(format_t *fmt, int col)
 }
 
 /*
-** the sides it went to become empty
+** the sides it went to become empty, the matches played on its result
+** are always played
 */
 void custom_remove(format_t *fmt, int i)
 {
@@ -132,6 +137,8 @@ void custom_remove(format_t *fmt, int i)
             if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
                 && m->value[s] == i)
                 m->kind[s] = SRC_NONE;
+        if (m->cond == i)
+            m->cond = -1;
     }
     fmt->nb_matches--;
 }

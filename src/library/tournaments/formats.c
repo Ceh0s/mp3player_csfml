@@ -160,6 +160,8 @@ static void resolve_bracket(format_t *fmt)
             fmt->matches[i].col = 0;
         if (fmt->matches[i].col + 1 > fmt->nb_cols)
             fmt->nb_cols = fmt->matches[i].col + 1;
+        if (fmt->matches[i].cond >= i)
+            fmt->matches[i].cond = -1;
     }
 }
 

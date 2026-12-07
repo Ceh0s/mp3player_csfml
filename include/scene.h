@@ -641,7 +641,7 @@ typedef enum tour_mode_e {
 ** (no player), list / x : its scroll in height and in width; sel : match
 ** chosen (-1 = none), side : its side waiting for a source (-1 = none),
 ** right : 1 while a right click is read; gen : 1 while "Partir de..."
-** is shown, gen_double / gen_size / gen_third : its choices, gen_ask :
+** is shown, gen_double / gen_size / gen_third / gen_reset : its choices, gen_ask :
 ** 1 once "Remplacer" was clicked
 */
 typedef struct bedit_s {
@@ -657,6 +657,7 @@ typedef struct bedit_s {
     int gen_double;
     int gen_size;
     int gen_third;
+    int gen_reset;
     int gen_ask;
 } bedit_t;
 

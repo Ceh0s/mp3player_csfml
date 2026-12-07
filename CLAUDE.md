@@ -603,7 +603,14 @@ de la 4.37 étaient nécessaires ; trois levées, les blocs haut / bas non deman
    jusqu'à 1 024 : 0 différence ; tournoi de 998 joueurs en double élimination libre
    simulé jusqu'au bout). Bug corrigé au passage : « Ajouter une phase » d'un modèle
    lisait le format de la dernière phase après le `realloc` de la liste.
-2. Matchs conditionnels (reset de grande finale).
+2. **Faite** : match conditionnel (`bmatch_t.cond`, -1 = toujours joué ; 7ᵉ champ d'un
+   match de la colonne `bracket` : `c5` ou `-`, absent des lignes de la 4.37) : joué
+   seulement si le côté 2 de Mx le gagne ; ses côtés attendent Mx, sinon il est caché
+   (`tmatch_t.skip`) et compté gagné par son côté 1. Ligne « Joué » du panneau (« < > » :
+   toujours, puis chaque match d'avant), « Si le côté 2 gagne Mx » au-dessus de la boîte
+   (place laissée : `CUSTOM_COND_H`). « Partir de… » double élimination : « Reset de la
+   grande finale : oui / non » (oui par défaut) ; banc d'essai avec reset : 0 différence,
+   reset joué dans 24 cas sur 44.
 3. Noms de colonnes.
 
 ### Phase 4.37 — Bracket libre (faite)

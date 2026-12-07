@@ -74,7 +74,10 @@ typedef enum source_kind_e {
 /*
 ** a match of a free bracket: its column, its games (bo), the source of
 ** each side; place[0] / place[1] : place given by hand to its winner /
-** loser when they go nowhere after it (0 = the automatic one)
+** loser when they go nowhere after it (0 = the automatic one); cond :
+** an earlier match, it is played only if the side 2 of that one wins it
+** (a reset of the grand final), else it counts as won by its side 1;
+** -1 = always played
 */
 typedef struct bmatch_s {
     int col;
@@ -82,6 +85,7 @@ typedef struct bmatch_s {
     source_kind_t kind[2];
     int value[2];
     int place[2];
+    int cond;
 } bmatch_t;
 
 /*

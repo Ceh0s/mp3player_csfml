@@ -117,7 +117,8 @@ int custom_seeds(format_t const *fmt)
 
 /*
 ** height of m[i]: the mean of the matches whose winners it takes, never
-** over the match above it in its column
+** over the match above it in its column (with room over it for its
+** condition, if any)
 */
 static float match_y(stage_t const *st, int i)
 {
@@ -127,6 +128,8 @@ static float match_y(stage_t const *st, int i)
     float sum = 0;
     int nb = 0;
 
+    if (st->fmt.matches[i].cond >= 0)
+        lowest += CUSTOM_COND_H;
     for (int s = 0; s < 2; s++)
         if (m->from[s] >= 0) {
             sum += st->m[m->from[s]].y;
@@ -249,6 +252,33 @@ static int standings(stage_t *st)
     return 0;
 }
 
+/*
+** a match played only on a result: its sides wait for that match; if
+** its side 1 won it, the match is not played and counts as won by its
+** own side 1; returns 1 if it is not to be played (yet)
+*/
+static int not_played(stage_t *st, int i)
+{
+    int cond = st->fmt.matches[i].cond;
+    tmatch_t *m = &st->m[i];
+
+    if (cond < 0 || cond >= i)
+        return 0;
+    if (st->m[cond].winner < 0) {
+        m->ids[0] = TOURNEY_TBD;
+        m->ids[1] = TOURNEY_TBD;
+        m->seeds[0] = -1;
+        m->seeds[1] = -1;
+        return 1;
+    }
+    if (st->m[cond].winner == 1)
+        return 0;
+    m->skip = 1;
+    if (m->ids[0] != TOURNEY_TBD && m->ids[1] != TOURNEY_TBD)
+        m->winner = m->ids[0] == TOURNEY_BYE ? 1 : 0;
+    return 1;
+}
+
 int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
 {
     if (stage_room(st, st->fmt.nb_matches, st->fmt.nb_cols) == 84)
@@ -258,7 +288,8 @@ int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
     for (int i = 0; i < st->nb; i++) {
         fill_side(st, ph, i, 0);
         fill_side(st, ph, i, 1);
-        stage_settle(tour, st, i);
+        if (!not_played(st, i))
+            stage_settle(tour, st, i);
     }
     stage_players(st, ph);
     if (standings(st) == 84)

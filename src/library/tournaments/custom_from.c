@@ -5,8 +5,9 @@
 ** a free bracket made from a built-in format, to be changed afterwards:
 ** single elimination (match for the third place in option) or double
 ** elimination of size players (a power of 2, BRACKET_GEN_MAX at most),
-** with the same places as the built-in ones; the grand final is never played again (a match
-** played only on a result cannot be written in a free bracket)
+** with the same places as the built-in ones; the reset of the grand
+** final (in option) is played only if the side 2 of the grand final wins
+** it
 */
 
 #include "mp3player.h"
@@ -21,6 +22,7 @@ static int add_match(format_t *fmt, int col)
     memset(m, 0, sizeof(bmatch_t));
     m->col = col;
     m->bo = fmt->bo;
+    m->cond = -1;
     if (col + 1 > fmt->nb_cols)
         fmt->nb_cols = col + 1;
     fmt->nb_matches++;
@@ -155,7 +157,7 @@ static void lower_round(format_t *fmt, int const *up, int *low, int size,
 ** grand final
 */
 static void double_columns(format_t *fmt, int **rows, int size,
-    int const *places)
+    int const *places, int reset)
 {
     int rounds = rounds_of(size);
     int lower = 2 * (rounds - 1);
@@ -176,9 +178,15 @@ static void double_columns(format_t *fmt, int **rows, int size,
     i = add_match(fmt, last);
     set_side(fmt, i, 0, SRC_WIN, up[(rounds - 1) * size]);
     set_side(fmt, i, 1, SRC_WIN, low[(lower - 1) * size]);
+    if (!reset)
+        return;
+    reset = add_match(fmt, last + 1);
+    set_side(fmt, reset, 0, SRC_WIN, i);
+    set_side(fmt, reset, 1, SRC_LOSE, i);
+    fmt->matches[reset].cond = i;
 }
 
-int custom_from_double(format_t *fmt, int size)
+int custom_from_double(format_t *fmt, int size, int reset)
 {
     int rounds = rounds_of(size);
     int *rows[2] = {NULL, NULL};
@@ -192,7 +200,7 @@ int custom_from_double(format_t *fmt, int size)
     if (rows[0] && rows[1])
         places = start(fmt, size, 2 * size - 1);
     if (places) {
-        double_columns(fmt, rows, size, places);
+        double_columns(fmt, rows, size, places, reset);
         done = 0;
     }
     free(rows[0]);

@@ -6,7 +6,8 @@
 ** games, moved up / down or to another column, removed, the source of
 ** each side by < >, the places of those who go nowhere after it), or
 ** "Partir de..." : a single or double elimination of N players made in
-** its place (in two clicks when it is not empty)
+** its place (in two clicks when it is not empty); a match can be played
+** only if the side 2 of an earlier one wins it
 */
 
 #include "mp3player.h"
@@ -128,6 +129,41 @@ static void place_row(app_t *app, int const *place, int out, float x)
 }
 
 /*
+** the next condition (step 1) or the one before (-1): always (-1), then
+** each earlier match, in a loop
+*/
+static int step_cond(int cond, int step, int sel)
+{
+    cond += step;
+    if (cond < -1)
+        return sel - 1;
+    if (cond >= sel)
+        return -1;
+    return cond;
+}
+
+/*
+** always played, or only if the side 2 of an earlier match wins it
+*/
+static void cond_row(app_t *app, bedit_t *be)
+{
+    int *cond = &be->fmt->matches[be->sel].cond;
+    float y = (BEDIT_PANEL + app->extra_h) + 192;
+    char text[48];
+
+    widget_text(app, "Joué", (float [3]){130, y + 12, 22}, &gray);
+    if (widget_button(app, (float [4]){230, y, 52, 52}, "<"))
+        *cond = step_cond(*cond, -1, be->sel);
+    if (*cond >= 0)
+        snprintf(text, sizeof(text), "Si le côté 2 gagne M%d", *cond + 1);
+    else
+        snprintf(text, sizeof(text), "Toujours");
+    widget_fit(app, text, (float [4]){296, y + 12, 22, 300}, &sfWhite);
+    if (widget_button(app, (float [4]){610, y, 52, 52}, ">"))
+        *cond = step_cond(*cond, 1, be->sel);
+}
+
+/*
 ** its games, up / down, to the column before / after, removal
 */
 static int match_row(app_t *app, bedit_t *be)
@@ -190,8 +226,15 @@ static void gen_choices(app_t *app, bedit_t *be)
         be->gen_size *= 2;
     snprintf(text, sizeof(text), "3e place : %s", be->gen_third ? "oui"
         : "non");
-    if (!be->gen_double && widget_button(app, (float [4]){530,
-            (BEDIT_PANEL + app->extra_h) + 64, 380, 52}, text))
+    if (be->gen_double)
+        snprintf(text, sizeof(text), "Reset de la grande finale : %s",
+            be->gen_reset ? "oui" : "non");
+    if (!widget_button(app, (float [4]){530, (BEDIT_PANEL + app->extra_h)
+            + 64, 460, 52}, text))
+        return;
+    if (be->gen_double)
+        be->gen_reset = !be->gen_reset;
+    else
         be->gen_third = !be->gen_third;
 }
 
@@ -209,7 +252,7 @@ static void generator(app_t *app, bedit_t *be)
         return;
     }
     if (be->gen_double)
-        custom_from_double(be->fmt, be->gen_size);
+        custom_from_double(be->fmt, be->gen_size, be->gen_reset);
     else
         custom_from_single(be->fmt, be->gen_size, be->gen_third);
     be->gen = 0;
@@ -235,4 +278,5 @@ void tour_bedit_panel(app_t *app, int const *place)
     side_row(app, be, 1, 820);
     place_row(app, place, 0, 130);
     place_row(app, place, 1, 820);
+    cond_row(app, be);
 }

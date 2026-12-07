@@ -30,8 +30,10 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->x = 0;
     be->gen = fmt->nb_matches == 0;
     be->gen_ask = 0;
-    if (be->gen_size < 2)
+    if (be->gen_size < 2) {
         be->gen_size = 8;
+        be->gen_reset = 1;
+    }
     if (fmt->nb_cols < 1)
         fmt->nb_cols = 1;
     scroll_jump(&be->list, 0);
@@ -110,8 +112,8 @@ static void frame(app_t *app, float const *box)
 }
 
 /*
-** the box of the match i, its number, its sides and the places of its
-** winner / loser when they go nowhere
+** the box of the match i, its number, its sides, the places of its
+** winner / loser when they go nowhere, and over it its condition
 */
 static void draw_match(app_t *app, int i, float const *box,
     int const *place)
@@ -127,6 +129,11 @@ static void draw_match(app_t *app, int i, float const *box,
             box[2] - 46, 30}, &chosen);
     snprintf(text, sizeof(text), "M%d", i + 1);
     widget_text(app, text, (float [3]){box[0] + 6, box[1] + 22, 18}, &gray);
+    if (m->cond >= 0) {
+        snprintf(text, sizeof(text), "Si le côté 2 gagne M%d", m->cond + 1);
+        widget_fit(app, text, (float [4]){box[0], box[1] - 24, 16, box[2]},
+            &gray);
+    }
     for (int s = 0; s < 2; s++) {
         tour_source_text(m->kind[s], m->value[s], text);
         widget_fit(app, text, (float [4]){box[0] + 50, box[1] + 5 + s * 30,

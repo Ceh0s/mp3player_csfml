@@ -212,6 +212,8 @@
     #define TOUR_TOP 310
     #define TOUR_UNIT 80
     #define TOUR_BOX_H 64
+    /* room over a match played only on a result (its condition) */
+    #define CUSTOM_COND_H 26
     /* editor of a free bracket: columns, boxes, top and bottom of its
     preview, top of its panel */
     #define BEDIT_COL_W 340
@@ -1259,7 +1261,7 @@ int custom_places(format_t const *fmt, int *place);
 int *custom_places_new(format_t const *fmt);
 int custom_seeds(format_t const *fmt);
 int custom_from_single(format_t *fmt, int size, int third);
-int custom_from_double(format_t *fmt, int size);
+int custom_from_double(format_t *fmt, int size, int reset);
 int double_upper_feed(int size, int j, int k);
 int custom_add(format_t *fmt, int col);
 void custom_remove(format_t *fmt, int i);
