@@ -633,6 +633,16 @@ typedef enum tour_mode_e {
 } tour_mode_t;
 
 /*
+** what the page of a tournament shows under its tabs: the phase of the
+** tab, its players or its final standings
+*/
+typedef enum tour_page_e {
+    TOUR_PAGE_PHASE,
+    TOUR_PAGE_PLAYERS,
+    TOUR_PAGE_STANDINGS
+} tour_page_t;
+
+/*
 ** a song or an artist that may play in the tournament being created or
 ** in the phase being added; note : where it comes from (phase)
 */
@@ -671,6 +681,11 @@ typedef struct tour_cand_s {
 ** 1 while its name is typed to keep it in the list, fmt_ask : format
 ** whose removal was asked (two clicks), quick : N of "Les N premiers",
 ** anchor : last row checked (Shift + click checks the rows between)
+** page : phase, players or final standings under the tabs; final : the
+** standings (tournament_final), finished : 1 once it is over
+** unfold : 1 per player (by seed) whose stats are shown, stat_vals :
+** its stats (NB_STATS per player, -3 = not read yet), unfold_all :
+** state of the switch "Tout déplier"
 */
 typedef struct tourscene_s {
     sfTexture *bg_texture;
@@ -711,6 +726,12 @@ typedef struct tourscene_s {
     int fmt_ask;
     int quick;
     int anchor;
+    tour_page_t page;
+    tfinal_t *final;
+    int finished;
+    char *unfold;
+    int *stat_vals;
+    int unfold_all;
 } tourscene_t;
 
 #endif

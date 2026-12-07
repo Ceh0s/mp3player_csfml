@@ -24,7 +24,7 @@ void edit_summary_read(app_t *app)
     edit_t *edit = app->edit;
     rank_t rank = {song_resolve(app->lib, edit->song), NULL, 0, 0, 0, 0, 0};
 
-    stat_values_read(app, &rank, edit->stat_values);
+    stat_values_read(app, app->arena.board, &rank, edit->stat_values);
     edit->stat_board = app->arena.board;
 }
 
@@ -79,7 +79,7 @@ static void stat_line(app_t *app, edit_t *edit, int stat, float y)
         app->lib->cats[stat].desc);
     widget_fit(app, stat_name(app->lib, stat),
         (float [4]){130, y + 6, 22, 300}, &sfWhite);
-    stat_bar(app, stat, stat_value(app, edit, stat),
+    stat_bar(app, app->arena.board, stat, stat_value(app, edit, stat),
         (float [4]){450, y + 11, 560, 14});
 }
 

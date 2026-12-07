@@ -411,6 +411,10 @@ int tour_navigate_key(app_t *app, sfKeyCode code);
 void tour_navigate_toggle(app_t *app);
 void tour_rename_start(app_t *app);
 void tour_rename_end(app_t *app, int save);
+void tour_participants_view(app_t *app);
+void tour_standings_view(app_t *app);
+void tour_page(app_t *app, int page);
+void tour_list_area(app_t *app, float height);
 char const *key_name(int code, char *buf);
 void battle_reload(app_t *app);
 void battle_restore(app_t *app);
@@ -600,9 +604,11 @@ int catlist_event(app_t *app, sfEvent *event);
 void catdesc_open(app_t *app, int stat);
 int catdesc_save(app_t *app);
 int elo_percent(library_t *lib, arena_t const *arena, int subject);
-void stat_values_read(app_t *app, rank_t const *subject, int *values);
+void stat_values_read(app_t *app, int board, rank_t const *subject,
+    int *values);
 void stat_panel_open(app_t *app, statpanel_t *panel, rank_t const *subject);
-void stat_bar(app_t *app, int stat, int value, float const *rect);
+void stat_bar(app_t *app, int board, int stat, int value,
+    float const *rect);
 void stat_panel(app_t *app, statpanel_t *panel);
 void stat_panel_right(app_t *app, statpanel_t *panel);
 int catdesc_view(app_t *app);
@@ -664,6 +670,7 @@ void widgets_destroy(widgets_t *wg);
 void widget_text(app_t *app, char const *str, float const *pos,
     sfColor const *color);
 int widget_button(app_t *app, float const *rect, char const *label);
+int widget_switch(app_t *app, float const *rect, int on, char const *label);
 int widget_field(app_t *app, float const *rect, char *value,
     int focused);
 void widget_box(app_t *app, float const *rect, int focused);
@@ -1133,6 +1140,7 @@ int phase_has(phase_t const *ph, int id);
 int tournament_waiting(tournament_t const *tour, int id);
 int tournament_nb_waiting(tournament_t const *tour);
 void tournament_legacy(tournament_t *tour);
+int tournament_final(tournament_t const *tour, tfinal_t *out);
 int stage_room(stage_t *st, int nb, int rounds);
 void stage_free(stage_t *st);
 int stage_index(stage_t const *st, int round, int match);

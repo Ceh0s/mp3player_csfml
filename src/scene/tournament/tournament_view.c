@@ -4,7 +4,8 @@
 ** File description:
 ** page of a tournament: its name and format, the next match or its
 ** winner, its phases in tabs (tournament_tabs.c) and the one shown
-** (tournament_bracket.c), the last vote taken back,
+** (tournament_bracket.c) or its players (tournament_participants.c) or
+** its final standings (tournament_standings.c), the last vote taken back,
 ** its removal (two clicks), its name changed (pencil)
 */
 
@@ -146,7 +147,11 @@ static int bottom(app_t *app, tourscene_t *scene)
 
     if (take_back(app, scene, y))
         return 1;
-    keys_help(app, scene, y);
+    if (scene->page == TOUR_PAGE_PHASE)
+        keys_help(app, scene, y);
+    else
+        widget_text(app, "Clic droit sur un nom : sa page",
+            (float [3]){620, y + 2, 20}, &gray);
     if (!widget_icon_button(app, (float [4]){1380, y, 400, 56}, ICON_TRASH,
             scene->remove_ask ? "Confirmer la suppression"
             : "Supprimer le tournoi"))
@@ -168,7 +173,12 @@ void tour_bracket_view(app_t *app)
     if (header(app, scene) || next(app, scene) || tour_tabs(app)
         || bottom(app, scene))
         return;
-    tour_bracket_rounds(app);
+    if (scene->page == TOUR_PAGE_PLAYERS)
+        tour_participants_view(app);
+    else if (scene->page == TOUR_PAGE_STANDINGS)
+        tour_standings_view(app);
+    else
+        tour_bracket_rounds(app);
     if (scene->mode == TOUR_BRACKET && widget_back(app))
         tour_back_to_list(app);
 }

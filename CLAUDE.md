@@ -55,7 +55,8 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            (song_t, fprint_t, artist_t, link_t, playlist_t, board_t, rule_t, rejected_t,
            source_t, note_t, period_t, video_alias_t, envelope_t, not_dup_t, dup_info_t, dup_pair_t, like_t, tie_order_t,
            suggest_t, sug_state_t, settings_t, library_t, id3_tag_t)  tournament.h
-           (tournament_t, format_t, phase_t, tgame_t, tmatch_t, tplace_t, stage_t)
+           (tournament_t, format_t, phase_t, tgame_t, tmatch_t, tplace_t, stage_t,
+           tfinal_t)
            download.h
            (download_t, dl_options_t, dl_entry_t, dl_report_t)  elo.h (arena_t, elo_t,
            rank_t, ranked_t, pool_t)
@@ -116,7 +117,12 @@ src/scene/             table des scènes
                        (_match : cartes de la battle, catégorie tirée), passage
                        d'un mode à l'autre (_open ; curseur sur la rencontre jouée
                        au retour d'un match), tournoi ouvert gardé au retour
-                       d'une page (app->tourney_open)
+                       d'une page (app->tourney_open), onglets Participants
+                       (_participants : ligne dépliée = barres de stats dans le
+                       classement source, lues au premier dessin ; « Tout
+                       déplier ») et Classement (_standings : places finales,
+                       « provisoire » tant qu'il n'est pas fini ; Récompense et
+                       VRS vides)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
                        _build, _view)
@@ -145,7 +151,7 @@ src/ui/                tables d'éléments (atlas), collisions, formes, widgets,
                        listes (scroll.c : calcul ; scroll_bar.c : coupe
                        et barre), icônes de
                        l'atlas (widget_icon.c : contour, disque plein = état actif,
-                       estompé = inactif), ligne de titre (widget_song.c : titre en
+                       estompé = inactif), interrupteur (widget_switch.c), ligne de titre (widget_song.c : titre en
                        gros, artistes dessous), « … » (text_fit.c), champ de
                        saisie (widget_field.c : curseur cliquable, texte qui défile ;
                        field_select.c : sélection en glissant, double-clic = mot),
@@ -226,6 +232,10 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        swiss_pairs.c, classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
                        (prochain match, noms des tours, places : stage_read.c),
+                       classement final (tournament_final.c : dernière phase,
+                       puis qualifiés d'office, puis éliminés des phases
+                       d'avant ; places inconnues tant que quelqu'un attend,
+                       sauf celles des éliminés des phases d'avant),
                        catégorie d'une manche (dans la pool) et vote (_game)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
@@ -549,7 +559,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.34 — Phases et formats des tournois (en cours)
+### Phase 4.34 — Phases et formats des tournois (faite)
 Plan : `docs/plans/phase_4.34_tournois_formats.md` (étape 2 de la phase 4.32), cinq
 sous-étapes commitées à part :
 1. **Faite** : un tournoi est fait de phases ajoutées au fil du tournoi (« + » quand la
@@ -588,7 +598,13 @@ sous-étapes commitées à part :
    `stage_t.met` = match de chaque joueur à chaque ronde (revanches, exempts,
    confrontation directe). Panneau des réglages resserré (lignes de 60 px, liste des
    formats sur 3 lignes) : il tenait mal en 16:9.
-5. Onglets Participants (stats dépliables, interrupteur) et Classement final.
+5. **Faite** : onglets « Participants » et « Classement » à droite des phases
+   (`tourscene_t.page`, sans mode clavier). Participants : par tête de série, état
+   (« Phase 2 », « Qualifié en phase 1 », « Éliminé en phase 1 », « Qualifié
+   d'office », « Vainqueur »), clic = barres de stats (pool, ou stats affichées par
+   défaut en « Tout confondu ») mesurées dans le classement source (`stat_values_read`
+   / `stat_bar` prennent le classement), lues au premier dessin de la ligne dépliée ;
+   interrupteur « Tout déplier ». Classement : `tournament_final`, médailles 1 / 2 / 3.
 
 ### Phase 4.33 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du
@@ -614,8 +630,8 @@ En trois étapes (choix de l'auteur) :
    catégorie de chaque manche tirée parmi celles du total sans se répéter dans un match
    (ou toujours « Tout confondu »), match pour la 3e place en option, bracket à colonnes
    défilant, annulation du dernier vote, suppression.
-2. **À faire** : double élimination, ronde suisse, groupes, enchaînement de phases,
-   règles de départage.
+2. **Fait** (phase 4.34) : double élimination, ronde suisse, groupes, enchaînement de
+   phases, règles de départage, participants et classement final.
 3. **À faire** : classement compétitif (type VRS), puis classement mixte avec l'Elo.
 
 Décisions de l'auteur (2026-12-03) :

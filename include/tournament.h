@@ -179,6 +179,21 @@ typedef struct tplace_s {
 } tplace_t;
 
 /*
+** a player in the final standings of a tournament: seed (0 = the first),
+** places place to last (0 = not known yet), phase where it plays or
+** stopped (-1 : it waits for a later one), out : 1 out, 2 winner of its
+** last phase, 0 still playing
+*/
+typedef struct tfinal_s {
+    int id;
+    int seed;
+    int place;
+    int last;
+    int phase;
+    int out;
+} tfinal_t;
+
+/*
 ** a group of a phase in groups: its members are places[first .. first +
 ** nb) (indices of seeds, in the order of its standings), drawn from top
 ** on height pixels

@@ -177,7 +177,7 @@ copié dans `docs/plans/phase_4.34_tournois_formats.md`.
 2. **Double élimination.**
 3. **Groupes**, avec les départages.
 4. **Ronde suisse.**
-5. **Onglets Participants et Classement**, avec l'interrupteur.
+5. **Onglets Participants et Classement**, avec l'interrupteur. (fait)
 
 ## Fichiers touchés (principaux)
 - `include/tournament.h` (`format_t`, `phase_t`, `stage_t`), `include/scene.h`

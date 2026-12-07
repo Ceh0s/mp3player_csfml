@@ -26,13 +26,14 @@ static float row_y(int row)
 
 /*
 ** value of each stat of a song or an artist (resolved song): its rank in
-** the ranking of the arena, the value set by hand, -2 = not for it
+** the ranking board (that of the arena, or of a tournament), the value
+** set by hand, -2 = not for it
 */
-void stat_values_read(app_t *app, rank_t const *subject, int *values)
+void stat_values_read(app_t *app, int board, rank_t const *subject,
+    int *values)
 {
     library_t *lib = app->lib;
-    arena_t arena = {subject->song ? KIND_SONG : KIND_ARTIST,
-        app->arena.board, 0};
+    arena_t arena = {subject->song ? KIND_SONG : KIND_ARTIST, board, 0};
 
     for (int i = 0; i < NB_STATS; i++) {
         arena.category = i;
@@ -56,7 +57,8 @@ void stat_panel_open(app_t *app, statpanel_t *panel, rank_t const *subject)
     panel->subject = *subject;
     if (subject->song)
         panel->subject.song = song_resolve(app->lib, subject->song);
-    stat_values_read(app, &panel->subject, panel->values);
+    stat_values_read(app, app->arena.board, &panel->subject,
+        panel->values);
 }
 
 /*
@@ -72,9 +74,12 @@ static sfColor bar_color(float good)
 }
 
 /*
-** rect = {x, y, w, h} of the track, the value written at its right
+** rect = {x, y, w, h} of the track, the value written at its right;
+** board : ranking the value was read in (a flaw there is shown the
+** other way)
 */
-void stat_bar(app_t *app, int stat, int value, float const *rect)
+void stat_bar(app_t *app, int board, int stat, int value,
+    float const *rect)
 {
     float track[4] = {rect[0], rect[1], rect[2], rect[3]};
     sfColor back = {255, 255, 255, 40};
@@ -86,7 +91,7 @@ void stat_bar(app_t *app, int stat, int value, float const *rect)
     widget_rect(app, track, &back);
     snprintf(text, sizeof(text), "-");
     if (value >= 0) {
-        if (category_flaw(app->lib, app->arena.board, stat))
+        if (category_flaw(app->lib, board, stat))
             good = 1 - good;
         fill = bar_color(good);
         track[2] = rect[2] * value / 100.0;
@@ -99,7 +104,8 @@ void stat_bar(app_t *app, int stat, int value, float const *rect)
 
 static void draw_bar(app_t *app, int stat, int value, float y)
 {
-    stat_bar(app, stat, value, (float [4]){BAR_X, y + 14, BAR_W, 18});
+    stat_bar(app, app->arena.board, stat, value,
+        (float [4]){BAR_X, y + 14, BAR_W, 18});
 }
 
 /*
@@ -179,7 +185,8 @@ static void header(app_t *app, statpanel_t *panel)
     widget_fit(app, rank_name(&panel->subject),
         (float [4]){540, 178, 24, 440}, &gray);
     if (board_picker(app, 1000, 174, (float [2]){24, 340}))
-        stat_values_read(app, &panel->subject, panel->values);
+        stat_values_read(app, app->arena.board, &panel->subject,
+        panel->values);
     widget_tip(app, choose, "Choisir les stats");
     if (widget_icon(app, choose, ICON_SLIDERS, panel->choose ? ICON_FILLED
             : ICON_OUTLINE))

@@ -30,6 +30,7 @@ void tour_show_phase(app_t *app, int phase)
     tourscene_t *scene = app->tourscene;
 
     scene->tab = phase;
+    scene->page = TOUR_PAGE_PHASE;
     scene->navigate = 0;
     stage_build(scene->tour, phase, &scene->stage);
     scroll_jump(&scene->list, 0);
@@ -41,7 +42,7 @@ void tour_show_phase(app_t *app, int phase)
 
 /*
 ** the winner once the tournament is over (its last phase played and
-** nobody waiting for a later one)
+** nobody waiting for a later one), its final standings
 */
 void tour_refresh(app_t *app)
 {
@@ -49,6 +50,7 @@ void tour_refresh(app_t *app)
     tournament_t const *tour = scene->tour;
     stage_t last = {0};
 
+    scene->finished = tournament_final(tour, scene->final);
     scene->champion = TOURNEY_TBD;
     scene->last_done = tour->nb_phases == 0;
     if (tour->nb_phases > 0
@@ -61,14 +63,33 @@ void tour_refresh(app_t *app)
     stage_free(&last);
 }
 
+/*
+** room for the standings and the stats of the players (none unfolded)
+*/
+static int players_room(tourscene_t *scene, int nb)
+{
+    free(scene->ranks);
+    free(scene->final);
+    free(scene->unfold);
+    free(scene->stat_vals);
+    scene->ranks = calloc(nb + 1, sizeof(rank_t));
+    scene->final = calloc(nb + 1, sizeof(tfinal_t));
+    scene->unfold = calloc(nb + 1, 1);
+    scene->stat_vals = malloc((nb + 1) * NB_STATS * sizeof(int));
+    scene->unfold_all = 0;
+    if (!scene->ranks || !scene->final || !scene->unfold || !scene->stat_vals)
+        return 84;
+    for (int i = 0; i < (nb + 1) * NB_STATS; i++)
+        scene->stat_vals[i] = -3;
+    return 0;
+}
+
 int tour_open(app_t *app, tournament_t *tour)
 {
     tourscene_t *scene = app->tourscene;
 
     preview_stop(app);
-    free(scene->ranks);
-    scene->ranks = calloc(tour->nb_players + 1, sizeof(rank_t));
-    if (!scene->ranks)
+    if (players_room(scene, tour->nb_players) == 84)
         return 84;
     for (int i = 0; i < tour->nb_players; i++)
         tour_rank_of(app->lib, tour->kind, tour->players[i], &scene->ranks[i]);
@@ -130,6 +151,7 @@ void tour_play(app_t *app, int index)
     if (!stage_playable(&scene->stage, index))
         return;
     preview_stop(app);
+    scene->page = TOUR_PAGE_PHASE;
     scene->match = index;
     scene->category = tournament_category(app->lib, scene->tour,
         &scene->stage, index);

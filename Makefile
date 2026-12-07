@@ -36,6 +36,8 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_pool.c\
 		src/scene/tournament/tournament_scene.c\
 		src/scene/tournament/tournament_tabs.c\
+		src/scene/tournament/tournament_participants.c\
+		src/scene/tournament/tournament_standings.c\
 		src/scene/tournament/tournament_view.c\
 		src/scene/tournament/tournament_follow.c\
 		src/scene/tournament/tournament_navigate.c\
@@ -147,6 +149,7 @@ SRC_UI	=	src/ui/image_cache.c\
 		src/ui/widget_field.c\
 		src/ui/field_select.c\
 		src/ui/widget_icon.c\
+		src/ui/widget_switch.c\
 		src/ui/widget_song.c\
 		src/ui/text_fit.c\
 		src/ui/text_fallback.c
@@ -194,6 +197,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/tournament.c\
 		src/library/tournaments/tournament_game.c\
 		src/library/tournaments/tournament_phase.c\
+		src/library/tournaments/tournament_final.c\
 		src/library/artists/artists.c\
 		src/library/artists/artists_names.c\
 		src/library/artists/artists_stats.c\

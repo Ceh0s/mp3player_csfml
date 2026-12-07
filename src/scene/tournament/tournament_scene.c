@@ -71,13 +71,14 @@ static void escape(app_t *app)
 static float wheel_step(tourscene_t const *scene)
 {
     if (scene->mode == TOUR_BRACKET)
-        return TOUR_UNIT;
+        return scene->page == TOUR_PAGE_PHASE ? TOUR_UNIT : 64;
     return scene->mode == TOUR_LIST ? 62 : 56;
 }
 
 /*
 ** in the bracket: the action key moves the cursor with the arrows, else
-** Enter plays the next match and left / right move it in width
+** Enter plays the next match and left / right move it in width (not
+** over the players or the standings)
 */
 static void bracket_key(app_t *app, sfKeyCode code)
 {
@@ -88,6 +89,8 @@ static void bracket_key(app_t *app, sfKeyCode code)
             tour_rename_end(app, 1);
         return;
     }
+    if (scene->page != TOUR_PAGE_PHASE)
+        return;
     if ((int)code == app->lib->settings.action_key) {
         tour_navigate_toggle(app);
         return;
@@ -125,7 +128,8 @@ static void wheel(app_t *app, sfMouseWheelScrollEvent const *event)
         || sfKeyboard_isKeyPressed(sfKeyLShift)
         || sfKeyboard_isKeyPressed(sfKeyRShift);
 
-    if (scene->mode == TOUR_BRACKET && across && !app->arrow_key) {
+    if (scene->mode == TOUR_BRACKET && scene->page == TOUR_PAGE_PHASE
+        && across && !app->arrow_key) {
         tour_x_by(app, -event->delta * tour_column_w(&scene->stage) / 2);
         return;
     }
@@ -216,6 +220,9 @@ void tour_destroy(app_t *app)
         sfRectangleShape_destroy(scene->panel);
     free(scene->cands);
     free(scene->ranks);
+    free(scene->final);
+    free(scene->unfold);
+    free(scene->stat_vals);
     stage_free(&scene->stage);
     free(scene);
     app->tourscene = NULL;
