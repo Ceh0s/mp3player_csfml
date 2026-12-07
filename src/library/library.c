@@ -120,5 +120,6 @@ library_t *library_load(void)
     tsv_touch(LISTENS_LOG, LISTENS_COLUMNS);
     tsv_touch(BATTLES_LOG, BATTLES_COLUMNS);
     db_save_all(lib);
+    trash_purge();
     return lib;
 }

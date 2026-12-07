@@ -62,7 +62,8 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            rank_t, ranked_t, pool_t)
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
            prototypes)
-src/core/              création/destruction de l'app, boucle à tick, fenêtre, vue, signaux,
+src/core/              création/destruction de l'app, instance unique,
+                       boucle à tick, fenêtre, vue, signaux,
                        nom affiché d'une touche (key_names.c),
                        touches maintenues (keys.c : seuls Retour arrière et flèches répètent ;
                        ↑ / ↓ = un cran de molette, donc défilement de toutes les listes,
@@ -188,7 +189,7 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
     file/              fichiers sur disque : validation mp3, empreinte audio, scan du
                        dossier, durées, fichiers au son identique à un autre
                        (same_files.c : même empreinte, gardés à part), oubli des
-                       fichiers effacés sans rescan (missing_files.c)
+                       fichiers effacés sans rescan (missing_files.c), corbeille (trash.c)
     id3/               lecture des tags ID3 et de la pochette (APIC)
     images/            images des musiques/artistes : miniatures, import, nettoyage du
                        chemin, réparation unique des images décalées (cover_check.c)
@@ -462,8 +463,13 @@ Rien n'est jamais supprimé : une musique retirée garde ses stats (`present = 0
 exception, demandée explicitement : « Supprimer le fichier » (titre retiré d'une playlist du
 site), « Supprimer le fichier en trop » (doublon fusionné, aussi automatiquement si la
 bascule est sur oui), « Effacer ce fichier » (son identique), « Exclure » et « Supprimer du
-lecteur » (mode sélection, édition) effacent le mp3 de `music/` (`song_delete_files`,
-ligne dans `edits.log`) ; la musique garde ses stats et passe `present = 0`.
+lecteur » (mode sélection, édition) déplacent le mp3 de `music/` dans la corbeille
+`data/trash/` (`song_delete_files`, `trash_file` ; ligne « (corbeille) » dans `edits.log`),
+où il est nommé « <date> <nom> » et effacé pour de bon après 30 jours (`trash_purge`, au
+lancement) ; la musique garde ses stats et passe `present = 0`. Ajouté le 2026-12-07 après la
+perte d'un fichier dont la vidéo n'était plus disponible.
+Une seule appli à la fois sur un même `data/` (`instance_lock.c`, verrou `data/.lock`) :
+deux instances écrasaient mutuellement leurs sauvegardes ; la seconde quitte tout de suite.
 Seule exception à la conservation des stats : **« Oublier »** (liste « Exclus » du
 téléchargement, demandé deux fois, `song_forget`) efface tout d'une musique exclue dont
 le fichier n'est plus là : musique, empreintes, enveloppes, liens, playlists, ordres,
@@ -512,6 +518,8 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main ; absent des anciennes lignes = `invited`) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
+| `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
+| `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
 | `images/songs/`, `images/artists/` | `<id>.jpg` (400 px) et `<id>_s.jpg` (120 px), carrés |
 

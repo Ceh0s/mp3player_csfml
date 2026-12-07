@@ -7,6 +7,7 @@
 
 SRC_CORE	=	src/core/app_destroy.c\
 		src/core/app_init.c\
+		src/core/instance_lock.c\
 		src/core/key_names.c\
 		src/core/keys.c\
 		src/core/loop.c\
@@ -222,6 +223,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/file/scan_music.c\
 		src/library/file/same_files.c\
 		src/library/file/missing_files.c\
+		src/library/file/trash.c\
 		src/library/id3/id3_cover.c\
 		src/library/id3/id3_frames.c\
 		src/library/id3/id3_read.c\

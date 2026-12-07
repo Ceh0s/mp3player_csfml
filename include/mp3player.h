@@ -37,6 +37,9 @@
 
     #define MUSIC_DIR "music"
     #define DATA_DIR "data"
+    #define TRASH_DIR "data/trash"
+    #define TRASH_DAYS 30
+    #define LOCK_PATH "data/.lock"
     #define SONGS_DB "data/songs.tsv"
     #define FPRINTS_DB "data/fingerprints.tsv"
     #define ARTISTS_DB "data/artists.tsv"
@@ -240,6 +243,7 @@ int view_create(app_t *app);
 void view_update(app_t *app);
 void view_mouse(app_t *app);
 int signals_block(void);
+int instance_lock(void);
 int signals_pending(void);
 int signals_unblock(void);
 
@@ -841,6 +845,8 @@ void same_file_add(library_t *lib, song_t *found, int song_id);
 void same_files_free(library_t *lib);
 song_t *same_file_video(library_t *lib, char const *id);
 void same_file_delete(same_file_t *same);
+int trash_file(char const *path);
+void trash_purge(void);
 void same_files_of(library_t *lib, song_t *song);
 
 // src/library/videos : videos the songs come from

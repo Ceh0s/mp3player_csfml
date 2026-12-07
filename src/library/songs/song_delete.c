@@ -2,7 +2,7 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** removal of the files of a song from music/, only when asked (songs
+** removal of the files of a song from music/ (moved to the trash), only when asked (songs
 ** absent from a playlist, duplicates): the song keeps its stats in
 ** data/ and only becomes absent (present = 0), like a file removed by
 ** hand. Each removed file is written in edits.log.
@@ -14,7 +14,7 @@ void song_log_delete(int song_id, char const *path)
 {
     char line[PATH_LEN + 64];
 
-    snprintf(line, sizeof(line), "%d\tfile\t%s\t(supprimé)", song_id,
+    snprintf(line, sizeof(line), "%d\tfile\t%s\t(corbeille)", song_id,
         path);
     log_line(EDITS_LOG, EDITS_COLUMNS, line);
 }
@@ -30,8 +30,7 @@ void song_remove_files(library_t *lib, song_t *song)
             != song)
             continue;
         song_log_delete(fp->song_id, fp->path);
-        if (unlink(fp->path) != 0)
-            fprintf(stderr, "Cannot remove %s\n", fp->path);
+        trash_file(fp->path);
     }
     same_files_of(lib, song);
 }

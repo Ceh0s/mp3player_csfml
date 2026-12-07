@@ -64,14 +64,13 @@ song_t *same_file_video(library_t *lib, char const *id)
 }
 
 /*
-** removes the file from music/ (written in edits.log); it leaves the
+** moves the file from music/ to the trash (written in edits.log); it leaves the
 ** list with library_drop_missing
 */
 void same_file_delete(same_file_t *same)
 {
     song_log_delete(same->song_id, same->path);
-    if (unlink(same->path) != 0)
-        fprintf(stderr, "Cannot remove %s\n", same->path);
+    trash_file(same->path);
 }
 
 /*

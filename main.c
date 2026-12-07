@@ -9,8 +9,11 @@
 
 int main(void)
 {
-    app_t *app = app_create();
+    app_t *app = NULL;
 
+    if (instance_lock() != 0)
+        return 84;
+    app = app_create();
     if (!app)
         return 84;
     while (sfRenderWindow_isOpen(app->window))
