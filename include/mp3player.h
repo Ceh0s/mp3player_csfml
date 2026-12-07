@@ -390,7 +390,9 @@ void tour_candidates(app_t *app);
 int tour_checked(tourscene_t const *scene);
 int tour_open(app_t *app, tournament_t *tour);
 void tour_create_text(app_t *app, sfUint32 code);
+int tour_next_category(library_t const *lib, int category, int step);
 int tour_vrs_load(app_t *app, elo_kind_t kind);
+void tour_vrs_mix(app_t *app, int board);
 void tour_vrs_candidates(app_t *app);
 void tour_vrs_invite(app_t *app);
 void tour_regions_view(app_t *app);
@@ -1205,6 +1207,9 @@ int vrs_index(vrs_work_t const *work, int id);
 void vrs_factors(vrs_work_t *work);
 void vrs_head_to_head(vrs_work_t *work);
 int vrs_invite(library_t *lib, vrs_invite_t *inv);
+void vrs_mix(library_t *lib, arena_t const *arena, int weight, vrs_t *vrs,
+    int nb);
+void vrs_sort_mixed(vrs_t *vrs, int nb);
 double tournament_sim_chance(library_t *lib, sim_t const *sim,
     int const *ids, int category);
 int tournament_sim_game(library_t *lib, sim_t const *sim, stage_t *st,

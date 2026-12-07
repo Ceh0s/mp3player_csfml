@@ -2,7 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** invitations by the VRS: with no region, its wanted first players;
+** invitations by the VRS (or the mixed ranking, by which it is then
+** sorted): with no region, its wanted first players;
 ** with regions (rankings or playlists), each one gets a quota of the
 ** places from its strength (the points of its wanted best members),
 ** never more than its members, then invites its best players not
@@ -47,7 +48,8 @@ static int members(library_t *lib, vrs_invite_t const *inv, int board,
 }
 
 /*
-** the points of the wanted best members
+** the points of the wanted best members (their mixed scores if the
+** players are sorted by them)
 */
 static double strength(vrs_invite_t const *inv, char const *in)
 {
@@ -56,7 +58,7 @@ static double strength(vrs_invite_t const *inv, char const *in)
 
     for (int i = 0; i < inv->nb_vrs && nb < inv->wanted; i++)
         if (in[i]) {
-            sum += inv->vrs[i].points;
+            sum += inv->mixed ? inv->vrs[i].mixed : inv->vrs[i].points;
             nb++;
         }
     return sum;

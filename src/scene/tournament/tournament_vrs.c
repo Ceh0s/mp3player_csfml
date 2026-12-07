@@ -5,7 +5,9 @@
 ** "Classement VRS" (vrs.c): the songs or the artists by their VRS
 ** points, in a region (a ranking or a playlist: its members only, their
 ** places counted between them) or all of them ("Général"); the three
-** factors in percent; right click : the page of the song or artist
+** factors in percent; or the mixed ranking (vrs_mixed.c: part of the
+** VRS, Elo in a category of the region); right click : the page of the
+** song or artist
 */
 
 #include <math.h>
@@ -30,6 +32,20 @@ int tour_vrs_load(app_t *app, elo_kind_t kind)
         return 84;
     }
     return 0;
+}
+
+/*
+** the mixed scores of the players, Elo in the category of the arena in
+** this ranking; the VRS is then sorted by them
+*/
+void tour_vrs_mix(app_t *app, int board)
+{
+    tourscene_t *scene = app->tourscene;
+    arena_t arena = {scene->vrs_kind, board, app->arena.category};
+
+    vrs_mix(app->lib, &arena, app->lib->settings.mix_weight, scene->vrs,
+        scene->nb_vrs);
+    vrs_sort_mixed(scene->vrs, scene->nb_vrs);
 }
 
 /*
@@ -67,7 +83,8 @@ static void keep_rows(tourscene_t *scene, int const *members, int nb)
 }
 
 /*
-** the rows of the region chosen
+** the rows of the region chosen, by their points or their mixed scores
+** (built again)
 */
 static void region_rows(app_t *app)
 {
@@ -76,6 +93,9 @@ static void region_rows(app_t *app)
     pool_t pool = {NULL, 0};
     int *members = NULL;
 
+    tour_vrs_load(app, scene->vrs_kind);
+    if (app->lib->settings.vrs_mixed)
+        tour_vrs_mix(app, scene->vrs_board);
     free(scene->vrs_rows);
     scene->vrs_rows = malloc((scene->nb_vrs + 1) * sizeof(int));
     scene->nb_vrs_rows = 0;
@@ -104,22 +124,77 @@ void tour_vrs_open(app_t *app)
 
     scene->mode = TOUR_VRS;
     scene->vrs_board = BOARD_GENERAL;
-    tour_vrs_load(app, app->arena.kind);
+    scene->vrs_kind = app->arena.kind;
     region_rows(app);
+}
+
+/*
+** the mixed ranking: part of the VRS (by 10 %), category of the Elo (the
+** one of the arena, TOTAL too); returns 1 if one changed
+*/
+static int mix_row(app_t *app)
+{
+    settings_t *set = &app->lib->settings;
+    int *cat = &app->arena.category;
+    int old[2] = {set->mix_weight, *cat};
+    char text[32];
+
+    if (widget_button(app, (float [4]){560, 110, 48, 52}, "-")
+        && set->mix_weight > 0)
+        set->mix_weight -= 10;
+    snprintf(text, sizeof(text), "VRS %d %%", set->mix_weight);
+    widget_text(app, text, (float [3]){620, 120, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){760, 110, 48, 52}, "+")
+        && set->mix_weight < 100)
+        set->mix_weight += 10;
+    if (widget_button(app, (float [4]){830, 110, 52, 52}, "<"))
+        *cat = tour_next_category(app->lib, *cat, -1);
+    widget_fit(app, category_name(app->lib, *cat), (float [4]){895, 120, 24,
+        300}, &sfWhite);
+    if (widget_button(app, (float [4]){1210, 110, 52, 52}, ">"))
+        *cat = tour_next_category(app->lib, *cat, 1);
+    if (old[0] == set->mix_weight && old[1] == *cat)
+        return 0;
+    db_save_settings(app->lib);
+    return 1;
+}
+
+/*
+** "VRS" or "Mixte" (kept: it also chooses how the tournaments from the
+** VRS invite and seed); returns 1 if it changed
+*/
+static int mode_row(app_t *app)
+{
+    settings_t *set = &app->lib->settings;
+    int old = set->vrs_mixed;
+
+    if (tour_choice(app, (float [4]){1300, 110, 200, 52}, "VRS",
+            !set->vrs_mixed))
+        set->vrs_mixed = 0;
+    if (tour_choice(app, (float [4]){1520, 110, 200, 52}, "Mixte",
+            set->vrs_mixed))
+        set->vrs_mixed = 1;
+    if (old == set->vrs_mixed)
+        return 0;
+    db_save_settings(app->lib);
+    return 1;
 }
 
 static void top(app_t *app, tourscene_t *scene)
 {
     board_t *board = board_by_id(app->lib, scene->vrs_board);
     int old[2] = {scene->vrs_kind, scene->vrs_board};
+    int changed = mode_row(app);
 
     widget_text(app, "Classement VRS", (float [3]){130, 115, 40}, &sfWhite);
+    if (app->lib->settings.vrs_mixed)
+        changed |= mix_row(app);
     if (tour_choice(app, (float [4]){130, 190, 240, 52}, "Musiques",
             scene->vrs_kind == KIND_SONG))
-        tour_vrs_load(app, KIND_SONG);
+        scene->vrs_kind = KIND_SONG;
     if (tour_choice(app, (float [4]){390, 190, 240, 52}, "Artistes",
             scene->vrs_kind == KIND_ARTIST))
-        tour_vrs_load(app, KIND_ARTIST);
+        scene->vrs_kind = KIND_ARTIST;
     widget_text(app, "Région", (float [3]){700, 200, 24}, &gray);
     if (widget_button(app, (float [4]){800, 190, 52, 52}, "<"))
         scene->vrs_board = previous_board(app->lib, board);
@@ -127,13 +202,19 @@ static void top(app_t *app, tourscene_t *scene)
         520}, &sfWhite);
     if (widget_button(app, (float [4]){1400, 190, 52, 52}, ">"))
         scene->vrs_board = next_board(app->lib, board);
-    if (old[0] != scene->vrs_kind || old[1] != scene->vrs_board)
+    if (changed || old[0] != scene->vrs_kind || old[1] != scene->vrs_board)
         region_rows(app);
 }
 
 static void header(app_t *app)
 {
     widget_text(app, "Place", (float [3]){150, 270, 20}, &gray);
+    if (app->lib->settings.vrs_mixed) {
+        widget_text(app, "Mixte", (float [3]){1000, 270, 20}, &gray);
+        widget_text(app, "VRS", (float [3]){1200, 270, 20}, &gray);
+        widget_text(app, "Elo", (float [3]){1380, 270, 20}, &gray);
+        return;
+    }
     widget_text(app, "Points", (float [3]){1000, 270, 20}, &gray);
     widget_text(app, "Prime", (float [3]){1200, 270, 20}, &gray);
     widget_text(app, "Collectée", (float [3]){1380, 270, 20}, &gray);
@@ -141,15 +222,27 @@ static void header(app_t *app)
 }
 
 /*
-** the place in the region: shared with the row above by the same
-** rounded points
+** what the rows are sorted by, rounded: the points, or the mixed score
+** to a tenth
 */
-static int region_place(tourscene_t const *scene, int row)
+static long shown_value(app_t *app, int row)
+{
+    vrs_t const *v = &app->tourscene->vrs[app->tourscene->vrs_rows[row]];
+
+    if (app->lib->settings.vrs_mixed)
+        return lround(v->mixed * 10);
+    return lround(v->points);
+}
+
+/*
+** the place in the region: shared with the row above by the same
+** rounded value
+*/
+static int region_place(app_t *app, int row)
 {
     int place = row + 1;
 
-    while (row > 0 && lround(scene->vrs[scene->vrs_rows[row]].points)
-        == lround(scene->vrs[scene->vrs_rows[row - 1]].points)) {
+    while (row > 0 && shown_value(app, row) == shown_value(app, row - 1)) {
         row--;
         place = row + 1;
     }
@@ -164,6 +257,28 @@ static void factor(app_t *app, double value, float x, float y)
     widget_text(app, text, (float [3]){x, y + 18, 22}, &gray);
 }
 
+/*
+** "78,4 %", the points, the Elo ("-" without a battle)
+*/
+static void mixed_columns(app_t *app, vrs_t const *v, float y)
+{
+    char text[32];
+    char *dot = NULL;
+
+    snprintf(text, sizeof(text), "%.1f %%", v->mixed);
+    dot = strchr(text, '.');
+    if (dot)
+        *dot = ',';
+    widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
+    snprintf(text, sizeof(text), "%ld", lround(v->points));
+    widget_text(app, text, (float [3]){1200, y + 18, 22}, &gray);
+    if (v->elo >= 0)
+        snprintf(text, sizeof(text), "%ld", lround(v->elo));
+    else
+        snprintf(text, sizeof(text), "-");
+    widget_text(app, text, (float [3]){1380, y + 18, 22}, &gray);
+}
+
 static void row(app_t *app, int i, float y)
 {
     tourscene_t *scene = app->tourscene;
@@ -172,7 +287,7 @@ static void row(app_t *app, int i, float y)
     char text[32];
 
     tour_rank_of(app->lib, scene->vrs_kind, v->id, &rank);
-    snprintf(text, sizeof(text), "%d", region_place(scene, i));
+    snprintf(text, sizeof(text), "%d", region_place(app, i));
     widget_text(app, text, (float [3]){150, y + 16, 26}, &sfWhite);
     if (!rank.song && !rank.artist)
         return;
@@ -181,6 +296,10 @@ static void row(app_t *app, int i, float y)
     widget_image(app, image_get(app, &rank, 1), (float [4]){250, y + 4,
         56, 56}, rank.artist != NULL);
     widget_rank(app, &rank, (float [4]){326, y + 6, 640, 52}, &sfWhite);
+    if (app->lib->settings.vrs_mixed) {
+        mixed_columns(app, v, y);
+        return;
+    }
     snprintf(text, sizeof(text), "%ld", lround(v->points));
     widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
     factor(app, v->offered, 1200, y);

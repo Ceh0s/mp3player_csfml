@@ -30,6 +30,10 @@
     #define SIM_CATEGORIES 0
     #define SIM_VRS 1
     #define SIM_BOTH 2
+    #define SIM_MIXED 3
+    #define NB_SIM_BASES 4
+    /* seeding of a tournament by the mixed ranking (0 random, 1 Elo, 2 VRS) */
+    #define SEED_MIXED 3
     /* VRS (vrs.c): the VRS_FULL last tournaments count in full, then less
     and less until the VRS_WINDOW-th; the VRS_TOP best results of each
     factor are summed, then divided by those of the VRS_NORM-th player */
@@ -317,7 +321,8 @@ typedef struct stage_s {
 ** offered by the players it beat, network : the players it beat, each
 ** from 0 to 1; seed = VRS_LOW + VRS_SPAN * their mean, points : after
 ** the matches replayed from it (head to head); place shared by the same
-** rounded points
+** rounded points; elo : its rating in the arena of the mixed ranking (-1
+** without a battle), mixed : its mixed score from 0 to 100 (vrs_mixed.c)
 */
 typedef struct vrs_s {
     int id;
@@ -327,12 +332,15 @@ typedef struct vrs_s {
     double seed;
     double points;
     int place;
+    double elo;
+    double mixed;
 } vrs_t;
 
 /*
 ** invitations by the VRS (vrs_quotas.c): the wanted best players of
 ** vrs (sorted by points), shared between the regions (rankings) by
-** their strength; out: quotas of the regions, invited[i] and
+** their strength (their points, or their mixed scores if mixed is 1:
+** vrs is then sorted by them); out: quotas of the regions, invited[i] and
 ** region_of[i] for each player of vrs (REGION_NONE if none)
 */
 typedef struct vrs_invite_s {
@@ -340,6 +348,7 @@ typedef struct vrs_invite_s {
     vrs_t const *vrs;
     int nb_vrs;
     int wanted;
+    int mixed;
     int const *regions;
     int nb_regions;
     int quotas[MAX_REGIONS];

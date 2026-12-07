@@ -25,8 +25,8 @@ void tour_vrs_invite(app_t *app)
     if (scene->invites > scene->nb_cands)
         scene->invites = scene->nb_cands;
     inv = (vrs_invite_t){scene->draft.kind, scene->vrs, scene->nb_vrs,
-        scene->invites, scene->regions, scene->nb_regions, {0},
-        scene->invited, scene->region_of};
+        scene->invites, app->lib->settings.vrs_mixed, scene->regions,
+        scene->nb_regions, {0}, scene->invited, scene->region_of};
     if (vrs_invite(app->lib, &inv) == 84)
         return;
     memcpy(scene->quotas, inv.quotas, sizeof(scene->quotas));
@@ -36,8 +36,9 @@ void tour_vrs_invite(app_t *app)
 }
 
 /*
-** the players of the VRS of the kind chosen, by their points; as many
-** invited as the template has players (16 without one)
+** the players of the VRS of the kind chosen, by their points (or their
+** mixed scores, Elo in the general ranking); as many invited as the
+** template has players (16 without one)
 */
 void tour_vrs_candidates(app_t *app)
 {
@@ -46,6 +47,8 @@ void tour_vrs_candidates(app_t *app)
     tour_cand_t *cand = NULL;
 
     tour_vrs_load(app, scene->draft.kind);
+    if (app->lib->settings.vrs_mixed)
+        tour_vrs_mix(app, BOARD_GENERAL);
     free(scene->invited);
     free(scene->region_of);
     scene->cands = calloc(scene->nb_vrs + 1, sizeof(tour_cand_t));
@@ -59,7 +62,8 @@ void tour_vrs_candidates(app_t *app)
             &cand->rank);
         if (!cand->rank.song && !cand->rank.artist)
             continue;
-        cand->rank.rating = scene->vrs[i].points;
+        cand->rank.rating = app->lib->settings.vrs_mixed
+            ? scene->vrs[i].mixed : scene->vrs[i].points;
         cand->vrs = i;
         scene->nb_cands++;
     }

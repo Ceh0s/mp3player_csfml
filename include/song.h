@@ -562,6 +562,11 @@ typedef struct settings_s {
     int action_key;
     /* what the simulation of the tournaments draws by (SIM_...) */
     int sim_base;
+    /* "Classement VRS" shows the mixed ranking (it then invites and
+    seeds the tournaments from the VRS), mix_weight : part of the VRS in
+    it, from 0 to 100 */
+    int vrs_mixed;
+    int mix_weight;
 } settings_t;
 
 typedef struct library_s {

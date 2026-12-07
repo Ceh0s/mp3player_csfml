@@ -6,7 +6,8 @@
 ** drawn as for a real one, its winner at random with the chance given
 ** by the Elo formula, from the ratings of the two players in this
 ** category (in the ranking of the tournament), from their VRS points
-** (VRS_LOW if not in it), or the mean of the two chances; the game is
+** (VRS_LOW if not in it), the mean of the two chances, or from their
+** mixed scores (vrs_mixed.c) put on the scale of the VRS; the game is
 ** saved as a real one, marked as simulated
 */
 
@@ -34,12 +35,20 @@ static double rating(library_t *lib, tournament_t const *tour, int id,
     return rank.rating;
 }
 
+/*
+** the points of a player, or its mixed score from VRS_LOW (0 %) to
+** VRS_LOW + VRS_SPAN (100 %); VRS_LOW if it is not in the VRS
+*/
 static double points(library_t *lib, sim_t const *sim, int id)
 {
     vrs_t const *found = vrs_find(sim->vrs, sim->nb_vrs,
         subject_resolve(lib, sim->tour->kind, id));
 
-    return found ? found->points : VRS_LOW;
+    if (!found)
+        return VRS_LOW;
+    if (sim->base == SIM_MIXED)
+        return VRS_LOW + VRS_SPAN * found->mixed / 100;
+    return found->points;
 }
 
 /*
@@ -51,14 +60,14 @@ double tournament_sim_chance(library_t *lib, sim_t const *sim,
     double by_elo = 0;
     double by_vrs = 0;
 
-    if (sim->base != SIM_VRS)
+    if (sim->base == SIM_CATEGORIES || sim->base == SIM_BOTH)
         by_elo = expected(rating(lib, sim->tour, ids[0], category),
             rating(lib, sim->tour, ids[1], category));
     if (sim->base != SIM_CATEGORIES)
         by_vrs = expected(points(lib, sim, ids[0]), points(lib, sim, ids[1]));
     if (sim->base == SIM_CATEGORIES)
         return by_elo;
-    if (sim->base == SIM_VRS)
+    if (sim->base == SIM_VRS || sim->base == SIM_MIXED)
         return by_vrs;
     return (by_elo + by_vrs) / 2;
 }

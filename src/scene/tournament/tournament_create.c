@@ -121,15 +121,16 @@ static void vrs_row(app_t *app, tourscene_t *scene)
 }
 
 /*
-** the seeding by the VRS goes with it, the Elo with a ranking
+** the seeding by the VRS (or the mixed ranking, when "Classement VRS"
+** shows it) goes with it, the Elo with a ranking
 */
-static void source_seeding(tourscene_t *scene)
+static void source_seeding(app_t *app, tourscene_t *scene)
 {
     int vrs = scene->draft.board == BOARD_VRS;
 
-    if (vrs && scene->draft.seeding == 1)
-        scene->draft.seeding = 2;
-    if (!vrs && scene->draft.seeding == 2)
+    if (vrs && scene->draft.seeding != 0)
+        scene->draft.seeding = app->lib->settings.vrs_mixed ? SEED_MIXED : 2;
+    if (!vrs && scene->draft.seeding >= 2)
         scene->draft.seeding = 1;
     if (!vrs)
         scene->regions_open = 0;
@@ -161,7 +162,7 @@ static void players(app_t *app, tournament_t *draft)
     if (widget_button(app, (float [4]){838, 422, 52, 52}, ">"))
         draft->board = next_source(app->lib, draft->board, 1);
     if (old[0] != (int)draft->kind || old[1] != draft->board) {
-        source_seeding(app->tourscene);
+        source_seeding(app, app->tourscene);
         tour_candidates(app);
         plan_checks(app, app->tourscene);
     }
@@ -209,7 +210,7 @@ static void games(app_t *app, tourscene_t *scene)
 /*
 ** the categories in their order, then TOTAL
 */
-static int next_category(library_t const *lib, int category, int step)
+int tour_next_category(library_t const *lib, int category, int step)
 {
     int nb = lib->nb_cats + 1;
     int pos = lib->nb_cats;
@@ -223,27 +224,30 @@ static int next_category(library_t const *lib, int category, int step)
 
 /*
 ** by the Elo of a category (players from a ranking) or the points (from
-** the VRS), or at random
+** the VRS, or the mixed scores), or at random
 */
 static void seeding(app_t *app, tourscene_t *scene)
 {
     int old[2] = {scene->draft.seeding, scene->seed_cat};
     int vrs = scene->draft.board == BOARD_VRS;
+    int mixed = vrs && app->lib->settings.vrs_mixed;
 
     label(app, "Têtes de série", 500);
-    if (tour_choice(app, (float [4]){130, 532, 140, 52}, vrs ? "VRS" : "Elo",
-            scene->draft.seeding))
-        scene->draft.seeding = vrs ? 2 : 1;
+    if (tour_choice(app, (float [4]){130, 532, 140, 52}, mixed ? "Mixte"
+            : vrs ? "VRS" : "Elo", scene->draft.seeding))
+        scene->draft.seeding = mixed ? SEED_MIXED : vrs ? 2 : 1;
     if (tour_choice(app, (float [4]){290, 532, 200, 52}, "Au hasard",
             !scene->draft.seeding))
         scene->draft.seeding = 0;
     if (scene->draft.seeding == 1) {
         if (widget_button(app, (float [4]){520, 532, 52, 52}, "<"))
-            scene->seed_cat = next_category(app->lib, scene->seed_cat, -1);
+            scene->seed_cat = tour_next_category(app->lib,
+                scene->seed_cat, -1);
         widget_fit(app, category_name(app->lib, scene->seed_cat),
             (float [4]){585, 542, 22, 240}, &sfWhite);
         if (widget_button(app, (float [4]){838, 532, 52, 52}, ">"))
-            scene->seed_cat = next_category(app->lib, scene->seed_cat, 1);
+            scene->seed_cat = tour_next_category(app->lib,
+                scene->seed_cat, 1);
     }
     if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat) {
         tour_candidates(app);

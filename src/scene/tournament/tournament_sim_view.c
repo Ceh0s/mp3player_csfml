@@ -92,15 +92,18 @@ static void base_row(app_t *app, float y)
     int *base = &app->lib->settings.sim_base;
     int old = *base;
 
-    if (tour_choice(app, (float [4]){600, y, 260, 52}, "Catégories",
+    if (tour_choice(app, (float [4]){600, y, 210, 52}, "Catégories",
             *base == SIM_CATEGORIES))
         *base = SIM_CATEGORIES;
-    if (tour_choice(app, (float [4]){880, y, 160, 52}, "VRS",
+    if (tour_choice(app, (float [4]){822, y, 130, 52}, "VRS",
             *base == SIM_VRS))
         *base = SIM_VRS;
-    if (tour_choice(app, (float [4]){1060, y, 220, 52}, "Les deux",
+    if (tour_choice(app, (float [4]){964, y, 170, 52}, "Les deux",
             *base == SIM_BOTH))
         *base = SIM_BOTH;
+    if (tour_choice(app, (float [4]){1146, y, 154, 52}, "Mixte",
+            *base == SIM_MIXED))
+        *base = SIM_MIXED;
     if (old != *base)
         db_save_settings(app->lib);
 }
@@ -123,6 +126,8 @@ static void start(app_t *app)
     scene->sim_match = st->m[index].match;
     if (app->lib->settings.sim_base != SIM_CATEGORIES)
         tour_vrs_load(app, scene->tour->kind);
+    if (app->lib->settings.sim_base == SIM_MIXED)
+        tour_vrs_mix(app, tournament_board(scene->tour));
     scene->sim_tour = scene->tour->id;
     scene->sim_before[0] = scene->tour->nb_games;
     scene->sim_before[1] = scene->tour->nb_phases;

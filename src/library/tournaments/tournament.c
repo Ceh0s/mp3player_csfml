@@ -103,7 +103,8 @@ int tournament_player_add(tournament_t *tour, int id, entry_t entry,
 
 static char const *const entry_names[NB_ENTRIES] = {"Invité", "VRS"};
 static char const *const entry_keys[NB_ENTRIES] = {"invited", "vrs"};
-static char const *const seeding_keys[3] = {"random", "elo", "vrs"};
+static char const *const seeding_keys[4] = {"random", "elo", "vrs",
+    "mixed"};
 
 /*
 ** the ranking its games and its Elo seeds are read in: the general one
@@ -116,16 +117,16 @@ int tournament_board(tournament_t const *tour)
 
 char const *seeding_key(int seeding)
 {
-    return seeding >= 0 && seeding < 3 ? seeding_keys[seeding]
+    return seeding >= 0 && seeding < 4 ? seeding_keys[seeding]
         : seeding_keys[1];
 }
 
 /*
-** "random", "vrs", else by the Elo (1)
+** "random", "vrs", "mixed", else by the Elo (1)
 */
 int seeding_find(char const *key)
 {
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 4; i++)
         if (strcmp(key, seeding_keys[i]) == 0)
             return i;
     return 1;
