@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** list of the tournaments: creation, search by id, removal, players
-** and games added one by one (the phases: tournament_phase.c)
+** (with how they got in) and games added one by one (the phases: tournament_phase.c)
 */
 
 #include "mp3player.h"
@@ -48,6 +48,7 @@ static void tournament_free(tournament_t *tour)
         free(tour->phases[i].players);
     free(tour->phases);
     free(tour->players);
+    free(tour->entry);
     free(tour->games);
     free(tour);
 }
@@ -70,15 +71,46 @@ void tournament_remove(library_t *lib, tournament_t *tour)
     }
 }
 
-int tournament_player_add(tournament_t *tour, int id)
+int tournament_player_add(tournament_t *tour, int id, entry_t entry)
 {
     int *players = realloc(tour->players, (tour->nb_players + 1) * sizeof(int));
+    char *entries = NULL;
+
     if (!players)
         return 84;
     tour->players = players;
+    entries = realloc(tour->entry, tour->nb_players + 1);
+    if (!entries)
+        return 84;
+    tour->entry = entries;
     tour->players[tour->nb_players] = id;
+    tour->entry[tour->nb_players] = entry;
     tour->nb_players++;
     return 0;
+}
+
+static char const *const entry_names[NB_ENTRIES] = {"Invité"};
+static char const *const entry_keys[NB_ENTRIES] = {"invited"};
+
+char const *entry_name(entry_t entry)
+{
+    return entry < NB_ENTRIES ? entry_names[entry] : entry_names[0];
+}
+
+char const *entry_key(entry_t entry)
+{
+    return entry < NB_ENTRIES ? entry_keys[entry] : entry_keys[0];
+}
+
+/*
+** ENTRY_INVITED when the key is not known (or absent from old lines)
+*/
+entry_t entry_by_key(char const *key)
+{
+    for (int i = 0; i < NB_ENTRIES; i++)
+        if (strcmp(key, entry_keys[i]) == 0)
+            return i;
+    return ENTRY_INVITED;
 }
 
 int tournament_game_add(tournament_t *tour, tgame_t const *game)

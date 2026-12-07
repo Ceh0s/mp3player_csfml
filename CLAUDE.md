@@ -118,8 +118,9 @@ src/scene/             table des scènes
                        d'un mode à l'autre (_open ; curseur sur la rencontre jouée
                        au retour d'un match), tournoi ouvert gardé au retour
                        d'une page (app->tourney_open), onglets Participants
-                       (_participants : cartes sur 4 colonnes, entrée « Phase 1 » /
-                       « Qualifié d'office », bandeau tête de série et état ;
+                       (_participants : cartes sur 4 colonnes, en sections par
+                       phase d'entrée puis « En attente », bandeau = moyen
+                       d'invitation (« Invité ») ;
                        carte dépliée = onglets Stats (barres dans le classement
                        source, lues au premier dessin) et Artistes / Titres ;
                        « Tout déplier ») et Classement (_standings : places finales,
@@ -504,7 +505,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
-| `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut |
+| `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main ; absent des anciennes lignes = `invited`) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -611,6 +612,10 @@ sous-étapes commitées à part :
    plus haute carte) : étiquette d'entrée, bandeau « Tête de série N · état », onglets
    « Stats » et « Artistes » (rôle en featuring / remix) ou « Titres » d'un artiste
    (`tourscene_t.card_tab`, nombre de lignes compté une fois : `list_count`).
+   Puis (`Features_and_bugs.md` du 2026-12-07) : cartes en sections par phase d'entrée
+   (`tournament_phases_of`, première phase de chaque joueur), bandeau = moyen d'invitation
+   (`tournament_t.entry`, `entry_t` : « Invité » seulement pour l'instant, « VRS » viendra
+   avec le classement compétitif) ; plus de tête de série ni d'état sur la carte.
 
 ### Phase 4.33 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du

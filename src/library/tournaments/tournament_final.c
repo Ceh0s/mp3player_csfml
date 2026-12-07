@@ -27,10 +27,13 @@ static int by_id(void const *a, void const *b)
 }
 
 /*
-** where[seed] = last phase of each player (-1 = in none, it waits)
+** where[seed] = last phase of each player, or its first one (first = 1:
+** the phase where it came in); -1 = in none, it waits
 */
-static int phases_of(tournament_t const *tour, int *where)
+int tournament_phases_of(tournament_t const *tour, int *where, int first)
 {
+    int k = 0;
+
     seed_key_t *keys = malloc((tour->nb_players + 1) * sizeof(seed_key_t));
     seed_key_t key = {0};
     seed_key_t *found = NULL;
@@ -42,7 +45,8 @@ static int phases_of(tournament_t const *tour, int *where)
         where[i] = -1;
     }
     qsort(keys, tour->nb_players, sizeof(seed_key_t), &by_id);
-    for (int k = 0; k < tour->nb_phases; k++)
+    for (int step = 0; step < tour->nb_phases; step++) {
+        k = first ? tour->nb_phases - 1 - step : step;
         for (int i = 0; i < tour->phases[k].nb_players; i++) {
             key.id = tour->phases[k].players[i];
             found = bsearch(&key, keys, tour->nb_players,
@@ -50,6 +54,7 @@ static int phases_of(tournament_t const *tour, int *where)
             if (found)
                 where[found->seed] = k;
         }
+    }
     free(keys);
     return 0;
 }
@@ -152,7 +157,7 @@ int tournament_final(tournament_t const *tour, tfinal_t *out)
     int nb = 0;
     int state[2] = {0, 0};
 
-    if (!where || phases_of(tour, where) == 84) {
+    if (!where || tournament_phases_of(tour, where, 0) == 84) {
         free(where);
         return 0;
     }

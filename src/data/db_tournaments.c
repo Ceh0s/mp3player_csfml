@@ -85,7 +85,8 @@ void db_parse_tournament(library_t *lib, char **fields, int nb)
 }
 
 /*
-** fields: tournament, seed, id (written in the order of the seeds)
+** fields: tournament, seed, id, entry (absent from old lines: invited),
+** written in the order of the seeds
 */
 void db_parse_tournament_player(library_t *lib, char **fields, int nb)
 {
@@ -95,7 +96,8 @@ void db_parse_tournament_player(library_t *lib, char **fields, int nb)
         return;
     tour = tournament_by_id(lib, atoi(fields[0]));
     if (tour)
-        tournament_player_add(tour, atoi(fields[2]));
+        tournament_player_add(tour, atoi(fields[2]),
+            nb >= 4 ? entry_by_key(fields[3]) : ENTRY_INVITED);
 }
 
 /*

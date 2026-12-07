@@ -132,7 +132,7 @@
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
     #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool"
-    #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid"
+    #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid\tentry"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
         "\tloser\tphase"
@@ -1109,7 +1109,10 @@ int db_save_tournaments(library_t *lib);
 tournament_t *tournament_add(library_t *lib, int id, int first);
 tournament_t *tournament_by_id(library_t *lib, int id);
 void tournament_remove(library_t *lib, tournament_t *tour);
-int tournament_player_add(tournament_t *tour, int id);
+int tournament_player_add(tournament_t *tour, int id, entry_t entry);
+char const *entry_name(entry_t entry);
+char const *entry_key(entry_t entry);
+entry_t entry_by_key(char const *key);
 int tournament_game_add(tournament_t *tour, tgame_t const *game);
 void db_parse_tournament_phase(library_t *lib, char **fields, int nb);
 void db_parse_tournament_phase_player(library_t *lib, char **fields,
@@ -1141,6 +1144,7 @@ int tournament_waiting(tournament_t const *tour, int id);
 int tournament_nb_waiting(tournament_t const *tour);
 void tournament_legacy(tournament_t *tour);
 int tournament_final(tournament_t const *tour, tfinal_t *out);
+int tournament_phases_of(tournament_t const *tour, int *where, int first);
 int stage_room(stage_t *st, int nb, int rounds);
 void stage_free(stage_t *st);
 int stage_index(stage_t const *st, int round, int match);

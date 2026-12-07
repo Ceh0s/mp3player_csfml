@@ -33,6 +33,14 @@ typedef enum format_type_e {
 } format_type_t;
 
 /*
+** how a player got into a tournament (ENTRY_INVITED : chosen by hand)
+*/
+typedef enum entry_e {
+    ENTRY_INVITED,
+    NB_ENTRIES
+} entry_t;
+
+/*
 ** rules deciding between players with the same record (groups, swiss)
 */
 typedef enum tiebreak_e {
@@ -108,6 +116,7 @@ typedef struct tgame_s {
 ** categories of the total when it is empty), 0 = always "Tout confondu"
 ** seeding : 1 by the Elo of the category named seed_cat, 0 at random
 ** players : raw ids, seed 1 first; one in no phase waits for a later one
+** entry : how each of them got in (entry_t, in the order of players)
 ** legacy : read from an old line (one phase, given all the players)
 */
 typedef struct tournament_s {
@@ -122,6 +131,7 @@ typedef struct tournament_s {
     char seed_cat[CAT_NAME_LEN];
     long created;
     int *players;
+    char *entry;
     int nb_players;
     phase_t *phases;
     int nb_phases;

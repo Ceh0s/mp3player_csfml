@@ -2,15 +2,16 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** players of a tournament as cards on 4 columns, in the order of their
-** seeds (like Liquipedia): image, name, how the player came in ("Phase
-** 1", "Qualifié d'office"), then a band with its seed and where it is;
-** a click on the top of a card unfolds it on two tabs: its stats bars
-** (its rank in the ranking the players came from, in the categories of
-** the pool, or those shown on the page of a song when it is "Tout
-** confondu"), and the artists of a song or the songs of an artist; the
-** switch "Tout déplier" unfolds or folds them all; the stats are read
-** when an unfolded card is drawn for the first time
+** players of a tournament as cards on 4 columns (like Liquipedia), in
+** sections by the phase where they came in ("En attente" : in none yet),
+** each in the order of the seeds: image, name, then a band saying how
+** the player got in ("Invité"); a click on the top of a card unfolds it
+** on two tabs: its stats bars (its rank in the ranking the players came
+** from, in the categories of the pool, or those shown on the page of a
+** song when it is "Tout confondu"), and the artists of a song or the
+** songs of an artist; the switch "Tout déplier" unfolds or folds them
+** all; the stats are read when an unfolded card is drawn for the first
+** time
 */
 
 #include "mp3player.h"
@@ -28,6 +29,20 @@ static const sfColor tab_color = {72, 72, 80, 255};
     #define BAND_H 40
     #define TABS_H 48
     #define ROW_H 40
+    #define TITLE_H 48
+
+/*
+** the cards in their sections: order = seeds, section after section,
+** start[k] = first index of the section k in order (the phase k, the
+** last one : those waiting), start[nb_sections] = all of them
+*/
+typedef struct cards_s {
+    int *order;
+    int *start;
+    int nb_sections;
+    int const *stats;
+    int nb_stats;
+} cards_t;
 
 /*
 ** area of the list under the tabs, given its height, and its bar
@@ -123,59 +138,19 @@ static float card_height(app_t *app, int seed, int nb_stats)
 }
 
 /*
-** how the player came in: in the first phase, or later as qualified
-** without playing before ("Qualifié d'office", also while it waits)
-*/
-static char const *entry_text(tournament_t const *tour, int seed)
-{
-    if (tour->nb_phases > 0 && phase_has(&tour->phases[0],
-            tour->players[seed]))
-        return "Phase 1";
-    return "Qualifié d'office";
-}
-
-/*
-** seed and where the player is: "Tête de série 3 · Phase 2"
-*/
-static void band_text(tourscene_t const *scene, tfinal_t const *f, char *buf)
-{
-    int seed = f->seed + 1;
-
-    if (f->phase < 0)
-        snprintf(buf, 96, "Tête de série %d", seed);
-    else if (scene->finished && f->place == 1)
-        snprintf(buf, 96, "Tête de série %d · Vainqueur", seed);
-    else if (f->out == 1)
-        snprintf(buf, 96, "Tête de série %d · Éliminé en phase %d", seed,
-            f->phase + 1);
-    else if (f->out == 2)
-        snprintf(buf, 96, "Tête de série %d · Qualifié en phase %d", seed,
-            f->phase + 1);
-    else
-        snprintf(buf, 96, "Tête de série %d · Phase %d", seed, f->phase + 1);
-}
-
-/*
-** top of a card: image, name, entry, arrow; a click folds or unfolds it
+** top of a card: image, name, arrow; a click folds or unfolds it
 */
 static void head(app_t *app, int seed, float const *at)
 {
     tourscene_t *scene = app->tourscene;
     rank_t const *rank = &scene->ranks[seed];
-    char const *text = entry_text(scene->tour, seed);
-    float width = 0;
 
-    width = widget_text_width(app, text, 16) + 20;
     if (rank->song || rank->artist) {
         widget_image(app, image_get(app, rank, 1), (float [4]){at[0] + 10,
             at[1] + 10, 52, 52}, rank->artist != NULL);
         widget_rank(app, rank, (float [4]){at[0] + 74, at[1] + 10,
-            CARD_W - 130 - width, 52}, &sfWhite);
+            CARD_W - 126, 52}, &sfWhite);
     }
-    widget_rect(app, (float [4]){at[0] + CARD_W - 52 - width, at[1] + 22,
-        width, 28}, &band_color);
-    widget_text(app, text, (float [3]){at[0] + CARD_W - 42 - width,
-        at[1] + 26, 16}, &sfWhite);
     widget_icon(app, (float [4]){at[0] + CARD_W - 40, at[1] + 22, 28, 28},
         scene->unfold[seed] ? ICON_ASC : ICON_DESC, ICON_OUTLINE);
 }
@@ -264,13 +239,11 @@ static void list_rows(app_t *app, int seed, float x, float y)
 /*
 ** a card from its top left corner; returns 1 if it was clicked
 */
-static int card(app_t *app, tfinal_t const *f, int const *stats, float *at)
+static int card(app_t *app, int seed, cards_t const *cards, float *at)
 {
     tourscene_t *scene = app->tourscene;
-    int seed = f->seed;
-    float h = card_height(app, seed, at[2]);
+    float h = card_height(app, seed, cards->nb_stats);
     float y = at[1] + HEAD_H + BAND_H;
-    char text[96];
 
     if (mouse_in_rect(app, (float [4]){at[0], at[1], CARD_W, h})
         && (scene->ranks[seed].song || scene->ranks[seed].artist))
@@ -285,9 +258,9 @@ static int card(app_t *app, tfinal_t const *f, int const *stats, float *at)
     head(app, seed, at);
     widget_rect(app, (float [4]){at[0] + 8, at[1] + HEAD_H, CARD_W - 16,
         BAND_H - 4}, &band_color);
-    band_text(scene, f, text);
-    widget_fit(app, text, (float [4]){at[0] + 18, at[1] + HEAD_H + 8, 18,
-        CARD_W - 36}, &sfWhite);
+    widget_fit(app, entry_name(scene->tour->entry[seed]),
+        (float [4]){at[0] + 18, at[1] + HEAD_H + 8, 18, CARD_W - 36},
+        &sfWhite);
     if (!scene->unfold[seed])
         return 0;
     if (tabs(app, seed, at[0], y))
@@ -295,7 +268,8 @@ static int card(app_t *app, tfinal_t const *f, int const *stats, float *at)
     if (scene->card_tab[seed])
         list_rows(app, seed, at[0], y + TABS_H);
     else
-        stat_rows(app, seed, stats, (float [3]){at[0], y + TABS_H, at[2]});
+        stat_rows(app, seed, cards->stats, (float [3]){at[0], y + TABS_H,
+            cards->nb_stats});
     return 0;
 }
 
@@ -315,79 +289,134 @@ static int unfold_switch(app_t *app)
 }
 
 /*
-** height of the row of cards starting at seed first
+** the seeds sorted by the phase where they came in (counting sort, the
+** order of the seeds kept in each section); returns 84 on failure
 */
-static float row_height(app_t *app, int first, int nb_stats)
+static int sections(tournament_t const *tour, cards_t *cards)
 {
-    int nb = app->tourscene->tour->nb_players;
+    int nb = tour->nb_players;
+    int *where = malloc((nb + 1) * sizeof(int));
+    int *next = NULL;
+
+    cards->nb_sections = tour->nb_phases + 1;
+    cards->order = malloc((nb + 1) * sizeof(int));
+    cards->start = calloc(cards->nb_sections + 1, sizeof(int));
+    next = calloc(cards->nb_sections + 1, sizeof(int));
+    if (!where || !cards->order || !cards->start || !next
+        || tournament_phases_of(tour, where, 1) == 84) {
+        free(where);
+        free(next);
+        return 84;
+    }
+    for (int i = 0; i < nb; i++) {
+        where[i] = where[i] < 0 ? tour->nb_phases : where[i];
+        cards->start[where[i] + 1]++;
+    }
+    for (int k = 0; k < cards->nb_sections; k++) {
+        cards->start[k + 1] += cards->start[k];
+        next[k] = cards->start[k];
+    }
+    for (int i = 0; i < nb; i++) {
+        cards->order[next[where[i]]] = i;
+        next[where[i]]++;
+    }
+    free(where);
+    free(next);
+    return 0;
+}
+
+/*
+** height of the row of cards order[first] to order[end - 1] (at most
+** COLUMNS of them)
+*/
+static float row_height(app_t *app, cards_t const *cards, int first, int end)
+{
     float h = 0;
     float card = 0;
 
-    for (int seed = first; seed < first + COLUMNS && seed < nb; seed++) {
-        card = card_height(app, seed, nb_stats);
+    for (int i = first; i < first + COLUMNS && i < end; i++) {
+        card = card_height(app, cards->order[i], cards->nb_stats);
         h = card > h ? card : h;
     }
     return h;
 }
 
 /*
-** the final standing of each seed, to find it without a search
+** the title of the section k: its phase and its format, or "En attente"
 */
-static void final_of_seeds(tourscene_t const *scene, int *of_seed)
+static void title(app_t *app, int k, float y)
 {
-    for (int i = 0; i < scene->tour->nb_players; i++)
-        of_seed[scene->final[i].seed] = i;
+    tournament_t const *tour = app->tourscene->tour;
+    char text[TOURNEY_NAME + 32];
+
+    if (k < tour->nb_phases)
+        snprintf(text, sizeof(text), "Phase %d : %s", k + 1,
+            tour->phases[k].fmt.name);
+    else
+        snprintf(text, sizeof(text), "En attente");
+    widget_fit(app, text, (float [4]){130, y + 8, 26, 1640}, &sfWhite);
 }
 
 /*
-** the cards of the row starting at seed first; returns 1 if one was
-** clicked; at = {y of the row, number of stats}
+** the cards of a row; returns 1 if one was clicked
 */
-static int draw_row(app_t *app, int first, int const *of_seed,
-    int const *stats, float const *at)
+static int draw_row(app_t *app, cards_t const *cards, int const *range,
+    float y)
 {
-    tourscene_t *scene = app->tourscene;
-    int nb = scene->tour->nb_players;
-    float corner[3] = {0, at[0], at[1]};
+    float corner[2] = {0, y};
 
-    for (int seed = first; seed < first + COLUMNS && seed < nb; seed++) {
-        corner[0] = 130 + (seed - first) * (CARD_W + GAP);
-        if (card(app, &scene->final[of_seed[seed]], stats, corner))
+    for (int i = range[0]; i < range[0] + COLUMNS && i < range[1]; i++) {
+        corner[0] = 130 + (i - range[0]) * (CARD_W + GAP);
+        if (card(app, cards->order[i], cards, corner))
             return 1;
     }
     return 0;
 }
 
+/*
+** the sections from the top: their height when draw is 0, else they are
+** drawn (-1 if a card was clicked)
+*/
+static float walk(app_t *app, cards_t const *cards, int draw)
+{
+    scroll_t *list = &app->tourscene->list;
+    float total = 0;
+    float h = 0;
+    int end = 0;
+
+    for (int k = 0; k < cards->nb_sections; k++) {
+        end = cards->start[k + 1];
+        if (cards->start[k] == end)
+            continue;
+        if (draw && scroll_seen(list, scroll_y(list, total), TITLE_H))
+            title(app, k, scroll_y(list, total));
+        total += TITLE_H;
+        for (int i = cards->start[k]; i < end; i += COLUMNS) {
+            h = row_height(app, cards, i, end);
+            if (draw && scroll_seen(list, scroll_y(list, total), h)
+                && draw_row(app, cards, (int [2]){i, end},
+                    scroll_y(list, total)))
+                return -1;
+            total += h + GAP;
+        }
+    }
+    return total;
+}
+
 void tour_participants_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    int nb = scene->tour->nb_players;
     int stats[NB_STATS];
-    int nb_stats = stats_shown(app, stats);
-    int *of_seed = malloc((nb + 1) * sizeof(int));
-    float total = 0;
-    float h = 0;
-    float y = 0;
+    cards_t cards = {NULL, NULL, 0, stats, 0};
 
-    if (!of_seed || unfold_switch(app)) {
-        free(of_seed);
-        return;
-    }
-    final_of_seeds(scene, of_seed);
-    for (int first = 0; first < nb; first += COLUMNS)
-        total += row_height(app, first, nb_stats) + GAP;
-    tour_list_area(app, total);
-    if (scroll_rows_begin(app, &scene->list)) {
-        total = 0;
-        for (int first = 0; first < nb; first += COLUMNS) {
-            h = row_height(app, first, nb_stats);
-            y = scroll_y(&scene->list, total);
-            if (scroll_seen(&scene->list, y, h) && draw_row(app, first,
-                    of_seed, stats, (float [2]){y, nb_stats}))
-                break;
-            total += h + GAP;
+    cards.nb_stats = stats_shown(app, stats);
+    if (!unfold_switch(app) && sections(scene->tour, &cards) == 0) {
+        tour_list_area(app, walk(app, &cards, 0));
+        if (scroll_rows_begin(app, &scene->list)) {
+            walk(app, &cards, 1);
+            scroll_rows_end(app);
         }
-        scroll_rows_end(app);
     }
-    free(of_seed);
+    free(cards.order);
+    free(cards.start);
 }

@@ -25,7 +25,8 @@ static int save_players(library_t *lib)
         return 84;
     for (tournament_t *tour = lib->tournaments; tour; tour = tour->next)
         for (int i = 0; i < tour->nb_players; i++)
-            fprintf(file, "%d\t%d\t%d\n", tour->id, i + 1, tour->players[i]);
+            fprintf(file, "%d\t%d\t%d\t%s\n", tour->id, i + 1,
+                tour->players[i], entry_key(tour->entry[i]));
     return tsv_commit(file, TOURNEY_PLAYERS_DB);
 }
 

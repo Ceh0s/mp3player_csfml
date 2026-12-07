@@ -285,7 +285,7 @@ void tour_create_done(app_t *app)
         cand = &scene->cands[i];
         if (cand->checked)
             tournament_player_add(tour, cand->rank.song
-                ? cand->rank.song->id : cand->rank.artist->id);
+                ? cand->rank.song->id : cand->rank.artist->id, ENTRY_INVITED);
     }
     db_save_tournaments(lib);
     if (tour_open(app, tour) == 0)
