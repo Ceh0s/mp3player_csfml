@@ -223,6 +223,8 @@ void tour_destroy(app_t *app)
     free(scene->final);
     free(scene->unfold);
     free(scene->stat_vals);
+    free(scene->card_tab);
+    free(scene->list_count);
     stage_free(&scene->stage);
     free(scene);
     app->tourscene = NULL;

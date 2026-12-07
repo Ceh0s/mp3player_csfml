@@ -72,15 +72,22 @@ static int players_room(tourscene_t *scene, int nb)
     free(scene->final);
     free(scene->unfold);
     free(scene->stat_vals);
+    free(scene->card_tab);
+    free(scene->list_count);
     scene->ranks = calloc(nb + 1, sizeof(rank_t));
     scene->final = calloc(nb + 1, sizeof(tfinal_t));
     scene->unfold = calloc(nb + 1, 1);
     scene->stat_vals = malloc((nb + 1) * NB_STATS * sizeof(int));
+    scene->card_tab = calloc(nb + 1, 1);
+    scene->list_count = malloc((nb + 1) * sizeof(int));
     scene->unfold_all = 0;
-    if (!scene->ranks || !scene->final || !scene->unfold || !scene->stat_vals)
+    if (!scene->ranks || !scene->final || !scene->unfold || !scene->stat_vals
+        || !scene->card_tab || !scene->list_count)
         return 84;
     for (int i = 0; i < (nb + 1) * NB_STATS; i++)
         scene->stat_vals[i] = -3;
+    for (int i = 0; i <= nb; i++)
+        scene->list_count[i] = -1;
     return 0;
 }
 

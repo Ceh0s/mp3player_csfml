@@ -685,7 +685,9 @@ typedef struct tour_cand_s {
 ** standings (tournament_final), finished : 1 once it is over
 ** unfold : 1 per player (by seed) whose stats are shown, stat_vals :
 ** its stats (NB_STATS per player, -3 = not read yet), unfold_all :
-** state of the switch "Tout déplier"
+** state of the switch "Tout déplier", card_tab : tab of each card (0 =
+** stats, 1 = artists of a song or songs of an artist), list_count :
+** number of rows of that second tab (-1 = not counted yet)
 */
 typedef struct tourscene_s {
     sfTexture *bg_texture;
@@ -732,6 +734,8 @@ typedef struct tourscene_s {
     char *unfold;
     int *stat_vals;
     int unfold_all;
+    char *card_tab;
+    int *list_count;
 } tourscene_t;
 
 #endif

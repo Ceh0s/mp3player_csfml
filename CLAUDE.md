@@ -118,9 +118,11 @@ src/scene/             table des scènes
                        d'un mode à l'autre (_open ; curseur sur la rencontre jouée
                        au retour d'un match), tournoi ouvert gardé au retour
                        d'une page (app->tourney_open), onglets Participants
-                       (_participants : ligne dépliée = barres de stats dans le
-                       classement source, lues au premier dessin ; « Tout
-                       déplier ») et Classement (_standings : places finales,
+                       (_participants : cartes sur 4 colonnes, entrée « Phase 1 » /
+                       « Qualifié d'office », bandeau tête de série et état ;
+                       carte dépliée = onglets Stats (barres dans le classement
+                       source, lues au premier dessin) et Artistes / Titres ;
+                       « Tout déplier ») et Classement (_standings : places finales,
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
                        VRS vides)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
@@ -605,6 +607,10 @@ sous-étapes commitées à part :
    défaut en « Tout confondu ») mesurées dans le classement source (`stat_values_read`
    / `stat_bar` prennent le classement), lues au premier dessin de la ligne dépliée ;
    interrupteur « Tout déplier ». Classement : `tournament_final`, médailles 1 / 2 / 3.
+   Puis Participants en cartes à la Liquipedia (4 colonnes, rangée à la hauteur de sa
+   plus haute carte) : étiquette d'entrée, bandeau « Tête de série N · état », onglets
+   « Stats » et « Artistes » (rôle en featuring / remix) ou « Titres » d'un artiste
+   (`tourscene_t.card_tab`, nombre de lignes compté une fois : `list_count`).
 
 ### Phase 4.33 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du
