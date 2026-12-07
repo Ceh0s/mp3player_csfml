@@ -21,6 +21,7 @@ tournament_t *tournament_add(library_t *lib, int id, int first)
         return NULL;
     tour->id = id;
     tour->drawn = 1;
+    tour->prize = -1;
     if (id >= lib->next_tournament)
         lib->next_tournament = id + 1;
     if (first || !last) {

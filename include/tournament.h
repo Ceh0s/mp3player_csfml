@@ -20,6 +20,7 @@
     #define FORMAT_TIES 4
     #define GROUP_MAX 32
     #define SWISS_MAX 16
+    #define VRS_PRIZE_PER_PLAYER 1000
 
 /*
 ** kinds of phases (FMT_SINGLE : single elimination)
@@ -138,6 +139,8 @@ typedef struct tgame_s {
 ** legacy : read from an old line (one phase, given all the players)
 ** plan : id of its template (tplan_t), 0 if none: its next phases are
 ** prefilled
+** prize : prize pool in $ shared by the places (tournament_prize.c), -1 =
+** the default one (VRS_PRIZE_PER_PLAYER by player)
 */
 typedef struct tournament_s {
     int id;
@@ -160,6 +163,7 @@ typedef struct tournament_s {
     int size_games;
     int legacy;
     int plan;
+    long prize;
     struct tournament_s *next;
 } tournament_t;
 

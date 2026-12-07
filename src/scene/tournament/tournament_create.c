@@ -2,7 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** creation of a tournament, left column: name, songs or artists, where
+** creation of a tournament, left column: name, prize pool (the default
+** one follows the players checked until it is typed), songs or artists, where
 ** the players come from, seeding, category of the games and their pool
 ** (checked on the right instead of the players); its first phase is
 ** then chosen (tournament_phase_new.c)
@@ -26,6 +27,8 @@ void tour_create_start(app_t *app)
     draft->seeding = 1;
     scene->seed_cat = CAT_ALL;
     scene->pool_open = 0;
+    scene->prize_focus = 0;
+    scene->prize_typed = 0;
     for (int i = 0; i < MAX_CATEGORIES; i++)
         scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
             && category_rated(app->lib, i);
@@ -243,15 +246,51 @@ static void bottom(app_t *app, tourscene_t *scene)
         tour_create_done(app);
 }
 
+/*
+** name and prize pool: a click gives the keys to one of them
+*/
+static void fields(app_t *app, tourscene_t *scene)
+{
+    int free_keys = !app->search.focus;
+
+    if (!scene->prize_typed)
+        snprintf(scene->prize, sizeof(scene->prize), "%ld",
+            (long)VRS_PRIZE_PER_PLAYER * tour_checked(scene));
+    label(app, "Nom", 180);
+    if (widget_field(app, (float [4]){130, 212, 540, 52}, scene->draft.name,
+            free_keys && !scene->prize_focus))
+        scene->prize_focus = 0;
+    widget_text(app, "Dotation ($)", (float [3]){690, 180, 24}, &sfWhite);
+    if (widget_field(app, (float [4]){690, 212, 200, 52}, scene->prize,
+            free_keys && scene->prize_focus))
+        scene->prize_focus = 1;
+}
+
+/*
+** the prize pool only takes digits (and the keys under 32: backspace,
+** Ctrl + A / C / X / V)
+*/
+void tour_create_text(app_t *app, sfUint32 code)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (!scene->prize_focus) {
+        text_input_n(app, scene->draft.name, TOURNEY_NAME, code);
+        return;
+    }
+    if (code >= 32 && (code < '0' || code > '9'))
+        return;
+    text_input_n(app, scene->prize, sizeof(scene->prize), code);
+    scene->prize_typed = 1;
+}
+
 void tour_create_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
     widget_text(app, "Nouveau tournoi", (float [3]){130, 115, 40},
         &sfWhite);
-    label(app, "Nom", 180);
-    widget_field(app, (float [4]){130, 212, 760, 52}, scene->draft.name,
-        !app->search.focus);
+    fields(app, scene);
     players(app, &scene->draft);
     seeding(app, scene);
     games(app, scene);

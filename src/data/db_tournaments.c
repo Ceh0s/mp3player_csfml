@@ -56,7 +56,7 @@ static void parse_legacy(tournament_t *tour, char **fields)
 
 /*
 ** fields: id, name, kind, board, draw, seeding, seed_category, created,
-** pool, plan (absent: 0; old lines: id, name, kind, board, bo, draw, seeding,
+** pool, plan (absent: 0), prize (absent: -1, the default; old lines: id, name, kind, board, bo, draw, seeding,
 ** seed_category, third, created)
 */
 void db_parse_tournament(library_t *lib, char **fields, int nb)
@@ -84,6 +84,7 @@ void db_parse_tournament(library_t *lib, char **fields, int nb)
     tour->created = atol(fields[7]);
     parse_pool(tour, fields[8]);
     tour->plan = nb >= 10 ? atoi(fields[9]) : 0;
+    tour->prize = nb >= 11 ? atol(fields[10]) : -1;
 }
 
 /*

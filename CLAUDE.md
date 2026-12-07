@@ -243,7 +243,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        puis qualifiés d'office, puis éliminés des phases
                        d'avant ; places inconnues tant que quelqu'un attend,
                        sauf celles des éliminés des phases d'avant),
-                       catégorie d'une manche (dans la pool) et vote (_game)
+                       catégorie d'une manche (dans la pool) et vote (_game),
+                       dotation et récompense de chaque place
+                       (tournament_prize.c : première moitié payée, part en 1 / p)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
@@ -510,7 +512,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
-| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
+| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format) ; une phase garde sa copie |
@@ -573,6 +575,16 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.35 — Cashprize, VRS, invitations par région, simulation (en cours)
+Plan : `docs/plans/phase_4.35_vrs_simulation.md` (`Features_and_bugs.md` du 2026-12-07,
+points 2 et 4 ; étape 3 de la phase 4.32), quatre sous-étapes commitées à part :
+1. **Faite** : dotation de chaque tournoi (« Dotation ($) » à la création, 1 000 $ par
+   joueur tant qu'elle n'est pas tapée), colonne « Récompense » du classement final.
+2. VRS (prime offerte, prime collectée, réseau, tête-à-tête ; déclin par tournoi joué) et
+   écran « Classement VRS » (régions = classements sources).
+3. Invitations par VRS, quotas des régions.
+4. Simulation des résultats (catégories, VRS ou les deux), manches marquées « simulé ».
 
 ### Phase 4.34 — Phases et formats des tournois (faite)
 Plan : `docs/plans/phase_4.34_tournois_formats.md` (étape 2 de la phase 4.32), cinq

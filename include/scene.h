@@ -746,6 +746,9 @@ typedef struct tourscene_s {
     int unfold_all;
     char *card_tab;
     int *list_count;
+    char prize[16];
+    int prize_focus;
+    int prize_typed;
 } tourscene_t;
 
 #endif

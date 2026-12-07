@@ -3,8 +3,9 @@
 ** mp3player
 ** File description:
 ** final standings of a tournament (tournament_final.c): place, image,
-** name, phase where the player stopped; the reward and the VRS points
-** are not given yet ("-"); "provisoire" while it goes on
+** name, phase where the player stopped, prize money once the place is
+** known (tournament_prize.c); the VRS points are not given yet ("-");
+** "provisoire" while it goes on
 */
 
 #include "mp3player.h"
@@ -58,7 +59,13 @@ static void row(app_t *app, tfinal_t const *f, float y)
     else
         snprintf(text, sizeof(text), "Phase %d", f->phase + 1);
     widget_fit(app, text, (float [4]){1160, y + 18, 22, 220}, &gray);
-    widget_text(app, "-", (float [3]){1400, y + 18, 22}, &gray);
+    if (f->place > 0)
+        money_text(tournament_prize(scene->tour, f->place, f->last), text,
+            sizeof(text));
+    else
+        snprintf(text, sizeof(text), "-");
+    widget_text(app, text, (float [3]){1400, y + 18, 22},
+        f->place > 0 ? &sfWhite : &gray);
     widget_text(app, "-", (float [3]){1640, y + 18, 22}, &gray);
 }
 

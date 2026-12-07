@@ -137,7 +137,7 @@
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
     #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool" \
-        "\tplan"
+        "\tplan\tprize"
     #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid\tentry"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
@@ -389,6 +389,7 @@ void tour_create_done(app_t *app);
 void tour_candidates(app_t *app);
 int tour_checked(tourscene_t const *scene);
 int tour_open(app_t *app, tournament_t *tour);
+void tour_create_text(app_t *app, sfUint32 code);
 void tour_show_phase(app_t *app, int phase);
 void tour_refresh(app_t *app);
 int tour_tabs(app_t *app);
@@ -1175,6 +1176,9 @@ int tournament_waiting(tournament_t const *tour, int id);
 int tournament_nb_waiting(tournament_t const *tour);
 void tournament_legacy(tournament_t *tour);
 int tournament_final(tournament_t const *tour, tfinal_t *out);
+long tournament_prize_pool(tournament_t const *tour);
+long tournament_prize(tournament_t const *tour, int place, int last);
+void money_text(long amount, char *buf, size_t size);
 int tournament_phases_of(tournament_t const *tour, int *where, int first);
 int stage_room(stage_t *st, int nb, int rounds);
 void stage_free(stage_t *st);

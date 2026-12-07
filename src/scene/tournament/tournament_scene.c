@@ -150,8 +150,7 @@ void tour_event(app_t *app, sfEvent *event)
     tourscene_t *scene = app->tourscene;
 
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_CREATE)
-        text_input_n(app, scene->draft.name, TOURNEY_NAME,
-            event->text.unicode);
+        tour_create_text(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->renaming)
         text_input_n(app, scene->rename, TOURNEY_NAME, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_PHASE

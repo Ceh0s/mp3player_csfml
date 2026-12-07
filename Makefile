@@ -202,6 +202,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/tournament_game.c\
 		src/library/tournaments/tournament_phase.c\
 		src/library/tournaments/tournament_final.c\
+		src/library/tournaments/tournament_prize.c\
 		src/library/artists/artists.c\
 		src/library/artists/artists_names.c\
 		src/library/artists/artists_stats.c\

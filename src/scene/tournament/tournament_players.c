@@ -282,6 +282,7 @@ void tour_create_done(app_t *app)
         category_name(lib, scene->seed_cat));
     tour->created = time(NULL);
     tour->plan = plan_by_id(lib, scene->draft.plan) ? scene->draft.plan : 0;
+    tour->prize = atol(scene->prize);
     for (int i = 0; i < scene->nb_cands; i++) {
         cand = &scene->cands[i];
         if (cand->checked)
