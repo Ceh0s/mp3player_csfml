@@ -1,0 +1,336 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** editor of a free bracket: its preview drawn as a bracket (the engine
+** without players), each side writing where it comes from, the places of
+** those who go nowhere at the right of their match; a click on a side
+** chooses it, then a click on an earlier match gives it its winner (a
+** right click: its loser); "+" over a column adds a match at its bottom;
+** the places are written "V 1" (its winner) and "P 5-8" (its loser);
+** the panel under it: tournament_bracket_panel.c
+*/
+
+#include "mp3player.h"
+
+static const sfColor gray = {180, 180, 180, 255};
+static const sfColor line_color = {120, 120, 120, 255};
+static const sfColor chosen = {60, 70, 140, 255};
+static const sfColor gold = {255, 200, 0, 255};
+
+void tour_bedit_open(app_t *app, format_t *fmt)
+{
+    tourscene_t *scene = app->tourscene;
+    bedit_t *be = &scene->bedit;
+
+    be->fmt = fmt;
+    be->from = scene->mode;
+    be->sel = -1;
+    be->side = -1;
+    be->x = 0;
+    be->gen = fmt->nb_matches == 0;
+    be->gen_ask = 0;
+    if (be->gen_size < 2)
+        be->gen_size = 8;
+    if (fmt->nb_cols < 1)
+        fmt->nb_cols = 1;
+    scroll_jump(&be->list, 0);
+    scene->mode = TOUR_BEDIT;
+}
+
+void tour_bedit_close(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    scene->mode = scene->bedit.from;
+    scene->bedit.fmt = NULL;
+}
+
+static float col_x(bedit_t const *be, int col)
+{
+    return 130 + col * BEDIT_COL_W - be->x;
+}
+
+/*
+** Shift + wheel: in width, within the columns
+*/
+void tour_bedit_wheel_x(app_t *app, float delta)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    float most = be->fmt ? be->fmt->nb_cols * BEDIT_COL_W - 1660 : 0;
+
+    be->x -= delta * BEDIT_COL_W / 2;
+    if (be->x > most)
+        be->x = most;
+    if (be->x < 0)
+        be->x = 0;
+}
+
+/*
+** "Tête de série 3", "Vainqueur M2", "Perdant M5" or "-" (buf : 48)
+*/
+void tour_source_text(source_kind_t kind, int value, char *buf)
+{
+    if (kind == SRC_SEED)
+        snprintf(buf, 48, "Tête de série %d", value);
+    else if (kind == SRC_WIN)
+        snprintf(buf, 48, "Vainqueur M%d", value + 1);
+    else if (kind == SRC_LOSE)
+        snprintf(buf, 48, "Perdant M%d", value + 1);
+    else
+        snprintf(buf, 48, "-");
+}
+
+/*
+** "5-8" from the places of the bracket (buf : 16)
+*/
+void tour_bedit_place(int const *place, int nb, int value, char *buf)
+{
+    int same = 0;
+
+    for (int i = 0; i < 2 * nb; i++)
+        same += place[i] == value;
+    if (same > 1)
+        snprintf(buf, 16, "%d-%d", value, value + same - 1);
+    else
+        snprintf(buf, 16, "%d", value);
+}
+
+static void frame(app_t *app, float const *box)
+{
+    float x = box[0] - 6;
+    float y = box[1] - 6;
+    float w = box[2] + 12;
+    float h = box[3] + 12;
+
+    widget_rect(app, (float [4]){x, y, w, 3}, &sfWhite);
+    widget_rect(app, (float [4]){x, y + h - 3, w, 3}, &sfWhite);
+    widget_rect(app, (float [4]){x, y + 3, 3, h - 6}, &sfWhite);
+    widget_rect(app, (float [4]){x + w - 3, y + 3, 3, h - 6}, &sfWhite);
+}
+
+/*
+** the box of the match i, its number, its sides and the places of its
+** winner / loser when they go nowhere
+*/
+static void draw_match(app_t *app, int i, float const *box,
+    int const *place)
+{
+    bedit_t const *be = &app->tourscene->bedit;
+    bmatch_t const *m = &be->fmt->matches[i];
+    char text[48];
+    char range[16];
+
+    widget_box(app, box, be->side >= 0 && i < be->sel);
+    if (i == be->sel && be->side >= 0)
+        widget_rect(app, (float [4]){box[0] + 44, box[1] + 2 + be->side * 30,
+            box[2] - 46, 30}, &chosen);
+    snprintf(text, sizeof(text), "M%d", i + 1);
+    widget_text(app, text, (float [3]){box[0] + 6, box[1] + 22, 18}, &gray);
+    for (int s = 0; s < 2; s++) {
+        tour_source_text(m->kind[s], m->value[s], text);
+        widget_fit(app, text, (float [4]){box[0] + 50, box[1] + 5 + s * 30,
+            20, box[2] - 56}, m->kind[s] == SRC_NONE ? &gray : &sfWhite);
+        if (place[2 * i + s] <= 0)
+            continue;
+        tour_bedit_place(place, be->fmt->nb_matches, place[2 * i + s], range);
+        snprintf(text, sizeof(text), "%s %s", s == 0 ? "V" : "P", range);
+        widget_text(app, text, (float [3]){box[0] + box[2] + 8,
+            box[1] + 5 + s * 30, 20}, &gold);
+    }
+    if (i == be->sel)
+        frame(app, box);
+}
+
+/*
+** lines from the matches whose winners it takes
+*/
+static void links(app_t *app, tmatch_t const *m, float x)
+{
+    bedit_t const *be = &app->tourscene->bedit;
+    float y = scroll_y(&be->list, m->y);
+    float join = x - 20;
+    float from_y = 0;
+    float right = 0;
+    float top = y;
+    float bottom = y;
+
+    for (int k = 0; k < 2; k++) {
+        if (m->from[k] < 0)
+            continue;
+        from_y = scroll_y(&be->list, be->stage.m[m->from[k]].y);
+        right = col_x(be, be->stage.m[m->from[k]].col) + BEDIT_BOX_W;
+        widget_rect(app, (float [4]){right, from_y, join - right, 2},
+            &line_color);
+        top = from_y < top ? from_y : top;
+        bottom = from_y > bottom ? from_y : bottom;
+    }
+    if (m->from[0] < 0 && m->from[1] < 0)
+        return;
+    widget_rect(app, (float [4]){join, top, 2, bottom - top + 2},
+        &line_color);
+    widget_rect(app, (float [4]){join, y, 20, 2}, &line_color);
+}
+
+/*
+** a click on the match i (side s): an earlier match gives its winner
+** (its loser on a right click) to the side waiting, else the side is
+** chosen; the other side waits next if it is empty
+*/
+static void click_match(app_t *app, int i, int s)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    format_t *fmt = be->fmt;
+
+    app->wg->mode = WG_IDLE;
+    if (be->sel >= 0 && be->side >= 0 && i < be->sel) {
+        custom_link(fmt, be->sel, be->side, be->right ? SRC_LOSE : SRC_WIN,
+            i);
+        be->side = fmt->matches[be->sel].kind[1 - be->side] == SRC_NONE
+            ? 1 - be->side : -1;
+        return;
+    }
+    if (be->right)
+        return;
+    be->sel = i;
+    be->side = s;
+}
+
+static void boxes(app_t *app, int const *place)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    stage_t const *st = &be->stage;
+    float box[4] = {0, 0, BEDIT_BOX_W, TOUR_BOX_H};
+
+    for (int i = 0; i < st->nb; i++) {
+        box[0] = col_x(be, st->m[i].col);
+        if (box[0] + BEDIT_COL_W < 120 || box[0] - 40 > 1810)
+            continue;
+        box[1] = scroll_y(&be->list, st->m[i].y) - TOUR_BOX_H / 2;
+        if (app->wg->mode == WG_DRAW)
+            links(app, &st->m[i], box[0]);
+        if (!scroll_seen(&be->list, box[1], TOUR_BOX_H))
+            continue;
+        if (app->wg->mode == WG_CLICK && mouse_in_rect(app, box)) {
+            click_match(app, i, app->mouse.y >= box[1] + TOUR_BOX_H / 2);
+            return;
+        }
+        if (app->wg->mode == WG_DRAW)
+            draw_match(app, i, box, place);
+    }
+}
+
+/*
+** "Tour n" over each column, "+" adds a match at its bottom; the empty
+** column at the end can be taken away
+*/
+static void columns(app_t *app, bedit_t *be)
+{
+    format_t *fmt = be->fmt;
+    float x = 0;
+    char text[32];
+
+    for (int c = 0; c < fmt->nb_cols; c++) {
+        x = col_x(be, c);
+        if (x < 120 || x + BEDIT_BOX_W > 1810)
+            continue;
+        snprintf(text, sizeof(text), "Tour %d", c + 1);
+        widget_text(app, text, (float [3]){x, BEDIT_TOP - 44, 22}, &gray);
+        if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 40,
+                BEDIT_TOP - 50, 40, 40}, ICON_PLUS, "Ajouter un match")) {
+            be->sel = custom_add(fmt, c);
+            be->side = be->sel >= 0 ? 0 : -1;
+            return;
+        }
+        if (c == fmt->nb_cols - 1 && c > 0 && be->stage.base[c] == fmt->nb_matches
+            && widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 90,
+                BEDIT_TOP - 50, 40, 40}, ICON_TRASH, "Retirer la colonne")) {
+            custom_drop_column(fmt);
+            return;
+        }
+    }
+}
+
+/*
+** the preview: the engine without players, laid out again
+*/
+static void preview(bedit_t *be)
+{
+    stage_t *st = &be->stage;
+
+    st->fmt = *be->fmt;
+    st->fmt.next = NULL;
+    if (stage_room(st, st->fmt.nb_matches, st->fmt.nb_cols) == 84) {
+        st->nb = 0;
+        return;
+    }
+    custom_layout(st);
+}
+
+static void canvas(app_t *app, bedit_t *be, int const *place)
+{
+    float area[4] = {120, BEDIT_TOP, 1690, BEDIT_BOTTOM + app->extra_h
+        - BEDIT_TOP};
+
+    scroll_frame(&be->list, area, be->stage.height);
+    if (app->wg->mode == WG_DRAW)
+        scroll_bar_draw(app, &be->list);
+    if (!scroll_rows_begin(app, &be->list))
+        return;
+    boxes(app, place);
+    scroll_rows_end(app);
+    if (app->wg->mode == WG_CLICK && !be->right
+        && mouse_in_rect(app, area)) {
+        be->sel = -1;
+        be->side = -1;
+    }
+}
+
+/*
+** title, "Partir de...", "Colonne", what to do, the first problem
+*/
+static void top(app_t *app, bedit_t *be)
+{
+    char text[TOURNEY_NAME + 16];
+
+    snprintf(text, sizeof(text), "Bracket : %s", be->fmt->name);
+    widget_fit(app, text, (float [4]){130, 112, 36, 880}, &sfWhite);
+    if (widget_icon_button(app, (float [4]){1080, 108, 340, 56},
+            ICON_BRACKET, "Partir de…")) {
+        be->gen = !be->gen;
+        be->gen_ask = 0;
+    }
+    if (be->fmt->nb_cols < BRACKET_MAX && widget_icon_button(app,
+            (float [4]){1440, 108, 340, 56}, ICON_PLUS, "Colonne"))
+        be->fmt->nb_cols++;
+    widget_text(app, "Clic sur un côté puis sur un match d'avant : son "
+        "vainqueur ; clic droit : son perdant", (float [3]){130, 176, 20},
+        &gray);
+    if (custom_problem(be->fmt, text))
+        widget_fit(app, text, (float [4]){1080, 176, 20, 700},
+            &(sfColor){255, 110, 110, 255});
+}
+
+void tour_bedit_view(app_t *app)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    int place[2 * BRACKET_MAX];
+
+    if (!be->fmt)
+        return;
+    preview(be);
+    custom_places(be->fmt, place);
+    if (be->right) {
+        canvas(app, be, place);
+        return;
+    }
+    if (be->sel >= be->fmt->nb_matches)
+        be->sel = -1;
+    top(app, be);
+    columns(app, be);
+    tour_bedit_panel(app, place);
+    if (app->wg->mode != WG_IDLE)
+        canvas(app, be, place);
+    if (app->tourscene->mode == TOUR_BEDIT && widget_back(app))
+        tour_bedit_close(app);
+}

@@ -119,7 +119,8 @@ static float match_y(stage_t const *st, int i)
 
 /*
 ** rounds = columns, places of the matches on the screen, lines from the
-** matches whose winners they take; the matches are already empty
+** matches of a column before whose winners they take; the matches are
+** already empty
 ** (stage_room)
 */
 void custom_layout(stage_t *st)
@@ -142,7 +143,9 @@ void custom_layout(stage_t *st)
         m->col = b->col;
         m->need = b->bo / 2 + 1;
         for (int s = 0; s < 2; s++)
-            m->from[s] = b->kind[s] == SRC_WIN ? b->value[s] : -1;
+            m->from[s] = b->kind[s] == SRC_WIN && b->value[s] >= 0
+                && b->value[s] < i && fmt->matches[b->value[s]].col < b->col
+                ? b->value[s] : -1;
         m->y = match_y(st, i);
         if (m->y + TOUR_UNIT / 2 + 8 > st->height)
             st->height = m->y + TOUR_UNIT / 2 + 8;

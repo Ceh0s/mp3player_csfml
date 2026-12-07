@@ -1,0 +1,238 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** panel under the preview of a free bracket: the match chosen (its
+** games, moved up / down or to another column, removed, the source of
+** each side by < >, the places of those who go nowhere after it), or
+** "Partir de..." : a single or double elimination of N players made in
+** its place (in two clicks when it is not empty)
+*/
+
+#include "mp3player.h"
+
+static const sfColor gray = {180, 180, 180, 255};
+
+/*
+** 1 if no other side than the side s of the match i comes from it
+*/
+static int source_free(format_t const *fmt, int i, int s,
+    source_kind_t kind, int value)
+{
+    bmatch_t const *m = NULL;
+
+    if (kind == SRC_NONE)
+        return 1;
+    for (int k = 0; k < fmt->nb_matches; k++) {
+        m = &fmt->matches[k];
+        for (int side = 0; side < 2; side++)
+            if ((k != i || side != s) && m->kind[side] == kind
+                && m->value[side] == value)
+                return 0;
+    }
+    return 1;
+}
+
+/*
+** the option k of a side of the match i: nothing, the seeds (one more
+** than the highest one), then the winner and the loser of each earlier
+** match
+*/
+static void option_at(int seeds, int k, source_kind_t *kind, int *value)
+{
+    *kind = SRC_NONE;
+    *value = 0;
+    if (k >= 1 && k <= seeds) {
+        *kind = SRC_SEED;
+        *value = k;
+    } else if (k > seeds) {
+        *kind = (k - seeds - 1) % 2 == 0 ? SRC_WIN : SRC_LOSE;
+        *value = (k - seeds - 1) / 2;
+    }
+}
+
+/*
+** the next free option after (step 1) or before (-1) the current one
+*/
+static void step_source(format_t *fmt, int i, int s, int step)
+{
+    bmatch_t const *m = &fmt->matches[i];
+    int seeds = custom_seeds(fmt) + 1;
+    int nb = 0;
+    int k = 0;
+    source_kind_t kind = SRC_NONE;
+    int value = 0;
+
+    if (seeds > 2 * BRACKET_MAX)
+        seeds = 2 * BRACKET_MAX;
+    nb = 1 + seeds + 2 * i;
+    for (int j = 0; j < nb; j++) {
+        option_at(seeds, j, &kind, &value);
+        if (kind == m->kind[s] && (kind == SRC_NONE || value == m->value[s]))
+            k = j;
+    }
+    for (int tries = 0; tries < nb; tries++) {
+        k = (k + step + nb) % nb;
+        option_at(seeds, k, &kind, &value);
+        if (source_free(fmt, i, s, kind, value)) {
+            custom_link(fmt, i, s, kind, value);
+            return;
+        }
+    }
+}
+
+static void side_row(app_t *app, bedit_t *be, int s, float x)
+{
+    bmatch_t const *m = &be->fmt->matches[be->sel];
+    float y = (BEDIT_PANEL + app->extra_h) + 64;
+    char text[48];
+
+    snprintf(text, sizeof(text), "Côté %d", s + 1);
+    widget_text(app, text, (float [3]){x, y + 12, 22}, &gray);
+    if (widget_button(app, (float [4]){x + 100, y, 52, 52}, "<"))
+        step_source(be->fmt, be->sel, s, -1);
+    tour_source_text(m->kind[s], m->value[s], text);
+    widget_fit(app, text, (float [4]){x + 166, y + 12, 22, 300}, &sfWhite);
+    if (widget_button(app, (float [4]){x + 480, y, 52, 52}, ">"))
+        step_source(be->fmt, be->sel, s, 1);
+}
+
+/*
+** place of the winner (out 0) or the loser (out 1) going nowhere: by
+** hand with - and +, "Auto" gives back the automatic one
+*/
+static void place_row(app_t *app, int const *place, int out, float x)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    int *manual = &be->fmt->matches[be->sel].place[out];
+    float y = (BEDIT_PANEL + app->extra_h) + 128;
+    int shown = place[2 * be->sel + out];
+    char text[48];
+    char range[16];
+
+    if (shown <= 0)
+        return;
+    widget_text(app, out == 0 ? "Vainqueur" : "Perdant", (float [3]){x,
+        y + 12, 22}, &gray);
+    if (widget_button(app, (float [4]){x + 140, y, 52, 52}, "-") && shown > 1)
+        *manual = shown - 1;
+    tour_bedit_place(place, be->fmt->nb_matches, shown, range);
+    snprintf(text, sizeof(text), "Place %s", range);
+    widget_text(app, text, (float [3]){x + 206, y + 12, 22}, &sfWhite);
+    if (widget_button(app, (float [4]){x + 360, y, 52, 52}, "+")
+        && shown < 2 * BRACKET_MAX)
+        *manual = shown + 1;
+    if (*manual > 0 && widget_button(app, (float [4]){x + 430, y, 120, 52},
+            "Auto"))
+        *manual = 0;
+}
+
+/*
+** its games, up / down, to the column before / after, removal
+*/
+static int match_row(app_t *app, bedit_t *be)
+{
+    bmatch_t *m = &be->fmt->matches[be->sel];
+    float y = (BEDIT_PANEL + app->extra_h);
+    int values[3] = {1, 3, 5};
+    char text[32];
+
+    snprintf(text, sizeof(text), "M%d", be->sel + 1);
+    widget_text(app, text, (float [3]){130, y + 10, 28}, &sfWhite);
+    for (int i = 0; i < 3; i++) {
+        snprintf(text, sizeof(text), "BO%d", values[i]);
+        if (tour_choice(app, (float [4]){230 + i * 130, y, 120, 52}, text,
+                m->bo == values[i]))
+            m->bo = values[i];
+    }
+    if (widget_button(app, (float [4]){640, y, 170, 52}, "Monter"))
+        be->sel = custom_move(be->fmt, be->sel, -1, 0);
+    if (widget_button(app, (float [4]){820, y, 200, 52}, "Descendre"))
+        be->sel = custom_move(be->fmt, be->sel, 1, 0);
+    if (widget_button(app, (float [4]){1040, y, 230, 52}, "< Colonne"))
+        be->sel = custom_move(be->fmt, be->sel, -1, 1);
+    if (widget_button(app, (float [4]){1280, y, 230, 52}, "Colonne >"))
+        be->sel = custom_move(be->fmt, be->sel, 1, 1);
+    if (!widget_icon_tip(app, (float [4]){1530, y + 4, 44, 44}, ICON_TRASH,
+            "Supprimer"))
+        return 0;
+    custom_remove(be->fmt, be->sel);
+    be->sel = -1;
+    be->side = -1;
+    return 1;
+}
+
+/*
+** single or double elimination, players (a power of 2), third place
+*/
+static void gen_choices(app_t *app, bedit_t *be)
+{
+    int most = be->gen_double ? BRACKET_MAX / 2 : BRACKET_MAX;
+    char text[48];
+
+    if (tour_choice(app, (float [4]){130, (BEDIT_PANEL + app->extra_h), 380, 52},
+            "Élimination directe", !be->gen_double))
+        be->gen_double = 0;
+    if (tour_choice(app, (float [4]){530, (BEDIT_PANEL + app->extra_h), 380, 52},
+            "Double élimination", be->gen_double))
+        be->gen_double = 1;
+    if (be->gen_size > most)
+        be->gen_size = most;
+    if (be->gen_double && be->gen_size < 4)
+        be->gen_size = 4;
+    if (widget_button(app, (float [4]){130, (BEDIT_PANEL + app->extra_h) + 64, 52, 52}, "-")
+        && be->gen_size > (be->gen_double ? 4 : 2))
+        be->gen_size /= 2;
+    snprintf(text, sizeof(text), "%d joueurs", be->gen_size);
+    widget_text(app, text, (float [3]){200, (BEDIT_PANEL + app->extra_h) + 76, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){360, (BEDIT_PANEL + app->extra_h) + 64, 52, 52}, "+")
+        && be->gen_size < most)
+        be->gen_size *= 2;
+    snprintf(text, sizeof(text), "3e place : %s", be->gen_third ? "oui"
+        : "non");
+    if (!be->gen_double && widget_button(app, (float [4]){530,
+            (BEDIT_PANEL + app->extra_h) + 64, 380, 52}, text))
+        be->gen_third = !be->gen_third;
+}
+
+static void generator(app_t *app, bedit_t *be)
+{
+    int ask = be->fmt->nb_matches > 0 && !be->gen_ask;
+
+    gen_choices(app, be);
+    if (!widget_icon_button(app, (float [4]){130, (BEDIT_PANEL + app->extra_h) + 128, 460,
+            56}, ICON_BRACKET, be->gen_ask ? "Remplacer le bracket"
+            : "Générer"))
+        return;
+    if (ask) {
+        be->gen_ask = 1;
+        return;
+    }
+    if (be->gen_double)
+        custom_from_double(be->fmt, be->gen_size);
+    else
+        custom_from_single(be->fmt, be->gen_size, be->gen_third);
+    be->gen = 0;
+    be->gen_ask = 0;
+    be->sel = -1;
+    be->side = -1;
+    be->x = 0;
+    scroll_jump(&be->list, 0);
+}
+
+void tour_bedit_panel(app_t *app, int const *place)
+{
+    bedit_t *be = &app->tourscene->bedit;
+
+    if (be->gen) {
+        generator(app, be);
+        return;
+    }
+    if (be->sel < 0 || be->sel >= be->fmt->nb_matches
+        || match_row(app, be))
+        return;
+    side_row(app, be, 0, 130);
+    side_row(app, be, 1, 820);
+    place_row(app, place, 0, 130);
+    place_row(app, place, 1, 820);
+}

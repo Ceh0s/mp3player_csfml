@@ -39,9 +39,9 @@ int tour_init(app_t *app)
 
 static void build(app_t *app)
 {
-    void (*const screens[7])(app_t *) = {&tour_list_view, &tour_create_view,
+    void (*const screens[8])(app_t *) = {&tour_list_view, &tour_create_view,
         &tour_bracket_view, &tour_match_view, &tour_phase_view,
-        &tour_format_view, &tour_vrs_view};
+        &tour_format_view, &tour_vrs_view, &tour_bedit_view};
 
     screens[app->tourscene->mode](app);
 }
@@ -56,6 +56,8 @@ static void escape(app_t *app)
         scene->sim_open = 0;
     else if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->mode == TOUR_BEDIT)
+        tour_bedit_close(app);
     else if (scene->mode == TOUR_FORMAT && scene->plan_open)
         tour_plan_back(app);
     else if (scene->mode == TOUR_FORMAT && scene->fmt_open)
@@ -140,6 +142,13 @@ static void wheel(app_t *app, sfMouseWheelScrollEvent const *event)
         || sfKeyboard_isKeyPressed(sfKeyLShift)
         || sfKeyboard_isKeyPressed(sfKeyRShift);
 
+    if (scene->mode == TOUR_BEDIT) {
+        if (across && !app->arrow_key)
+            tour_bedit_wheel_x(app, event->delta);
+        else
+            scroll_wheel(app, &scene->bedit.list, event->delta, TOUR_UNIT);
+        return;
+    }
     if (scene->mode == TOUR_BRACKET && scene->page == TOUR_PAGE_PHASE
         && across && !app->arrow_key) {
         tour_x_by(app, -event->delta * tour_column_w(&scene->stage) / 2);
@@ -177,6 +186,16 @@ void tour_event(app_t *app, sfEvent *event)
     if (event->type == sfEvtMouseWheelScrolled)
         wheel(app, &event->mouseWheelScroll);
     if (event->type == sfEvtMouseButtonReleased
+        && event->mouseButton.button == sfMouseRight
+        && scene->mode == TOUR_BEDIT) {
+        scene->bedit.right = 1;
+        app->wg->mode = WG_CLICK;
+        build(app);
+        app->wg->mode = WG_DRAW;
+        scene->bedit.right = 0;
+        return;
+    }
+    if (event->type == sfEvtMouseButtonReleased
         && event->mouseButton.button == sfMouseRight)
         tour_right_click(app);
     if (event->type != sfEvtMouseButtonReleased
@@ -199,6 +218,10 @@ void tour_update(app_t *app)
     }
     if (scene->mode == TOUR_BRACKET)
         tour_x_update(app);
+    if (scene->mode == TOUR_BEDIT) {
+        scroll_grab(app, &scene->bedit.list);
+        scroll_update(app, &scene->bedit.list);
+    }
     tour_sim_update(app);
     if (scene->navigate)
         scene->blink = (scene->blink + app->delta_us) % 1200000;
@@ -249,6 +272,7 @@ void tour_destroy(app_t *app)
     free(scene->region_of);
     free(scene->plan_edit.phases);
     stage_free(&scene->stage);
+    stage_free(&scene->bedit.stage);
     free(scene);
     app->tourscene = NULL;
 }

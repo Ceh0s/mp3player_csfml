@@ -630,8 +630,35 @@ typedef enum tour_mode_e {
     TOUR_MATCH,
     TOUR_PHASE,
     TOUR_FORMAT,
-    TOUR_VRS
+    TOUR_VRS,
+    TOUR_BEDIT
 } tour_mode_t;
+
+/*
+** editor of a free bracket (TOUR_BEDIT): fmt : the format changed (the
+** one of the page of the formats, of a phase of a template or of the
+** phase being added), from : screen to go back to; stage : its preview
+** (no player), list / x : its scroll in height and in width; sel : match
+** chosen (-1 = none), side : its side waiting for a source (-1 = none),
+** right : 1 while a right click is read; gen : 1 while "Partir de..."
+** is shown, gen_double / gen_size / gen_third : its choices, gen_ask :
+** 1 once "Remplacer" was clicked
+*/
+typedef struct bedit_s {
+    format_t *fmt;
+    tour_mode_t from;
+    stage_t stage;
+    scroll_t list;
+    float x;
+    int sel;
+    int side;
+    int right;
+    int gen;
+    int gen_double;
+    int gen_size;
+    int gen_third;
+    int gen_ask;
+} bedit_t;
 
 /*
 ** what the page of a tournament shows under its tabs: the phase of the
@@ -747,6 +774,7 @@ typedef struct tourscene_s {
     int plan_phase;
     int plan_ask;
     tour_mode_t fmt_from;
+    bedit_t bedit;
     scroll_t flist;
     int fmt_pick;
     int fmt_saving;

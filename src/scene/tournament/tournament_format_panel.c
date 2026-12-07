@@ -138,10 +138,31 @@ static void swiss_rows(app_t *app, format_t *fmt, float x, float y)
         10});
 }
 
+/*
+** a free bracket: the games of a new match, its players and matches,
+** its editor
+*/
+static void custom_rows(app_t *app, format_t *fmt, float x, float y)
+{
+    char text[64];
+
+    bo_row(app, "Matchs", &fmt->bo, (float [2]){x, y});
+    snprintf(text, sizeof(text), "%d joueurs  -  %d matchs",
+        custom_seeds(fmt), fmt->nb_matches);
+    widget_text(app, text, (float [3]){x, y + PANEL_ROW + 12, 24}, &gray);
+    if (widget_icon_button(app, (float [4]){x, y + 2 * PANEL_ROW, 460, 56},
+            ICON_BRACKET, "Éditer le bracket"))
+        tour_bedit_open(app, fmt);
+}
+
 void tour_format_settings(app_t *app, format_t *fmt, float x, float y)
 {
     type_row(app, fmt, x, y);
     y += PANEL_ROW;
+    if (fmt->type == FMT_CUSTOM) {
+        custom_rows(app, fmt, x, y);
+        return;
+    }
     bo_row(app, "Matchs", &fmt->bo, (float [2]){x, y});
     y += PANEL_ROW;
     if (fmt->type != FMT_GROUPS) {

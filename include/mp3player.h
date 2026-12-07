@@ -212,6 +212,13 @@
     #define TOUR_TOP 310
     #define TOUR_UNIT 80
     #define TOUR_BOX_H 64
+    /* editor of a free bracket: columns, boxes, top and bottom of its
+    preview, top of its panel */
+    #define BEDIT_COL_W 340
+    #define BEDIT_BOX_W 260
+    #define BEDIT_TOP 270
+    #define BEDIT_BOTTOM 700
+    #define BEDIT_PANEL 716
     #define DUP_TEXT_W 610
     #define DUP_SAME_H 56
     #define DLPOPUP_ROWS_Y 290
@@ -379,6 +386,13 @@ void tour_destroy(app_t *app);
 void tour_list_view(app_t *app);
 void tour_create_view(app_t *app);
 void tour_bracket_view(app_t *app);
+void tour_bedit_open(app_t *app, format_t *fmt);
+void tour_bedit_close(app_t *app);
+void tour_bedit_wheel_x(app_t *app, float delta);
+void tour_source_text(source_kind_t kind, int value, char *buf);
+void tour_bedit_place(int const *place, int nb, int value, char *buf);
+void tour_bedit_view(app_t *app);
+void tour_bedit_panel(app_t *app, int const *place);
 void tour_match_view(app_t *app);
 void tour_bracket_rounds(app_t *app);
 void tour_players_view(app_t *app);
@@ -1240,6 +1254,13 @@ int custom_seeds(format_t const *fmt);
 int custom_from_single(format_t *fmt, int size, int third);
 int custom_from_double(format_t *fmt, int size);
 int double_upper_feed(int size, int j, int k);
+int custom_add(format_t *fmt, int col);
+void custom_remove(format_t *fmt, int i);
+int custom_move(format_t *fmt, int i, int step, int col);
+void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
+    int value);
+void custom_drop_column(format_t *fmt);
+int custom_problem(format_t const *fmt, char *buf);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int stage_grow(void **array, int *cap, int need, size_t size);
