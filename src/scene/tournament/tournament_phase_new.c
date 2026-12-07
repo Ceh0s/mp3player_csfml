@@ -140,7 +140,7 @@ static int custom_icons(app_t *app, format_t const *fmt, float y)
 
     if (widget_icon_tip(app, (float [4]){760, y + 4, 44, 44}, ICON_EDIT,
             "Modifier")) {
-        tour_format_edit(app, fmt->id);
+        tour_formats_open(app, fmt->id, TOUR_PHASE);
         return 1;
     }
     if (scene->fmt_ask == fmt->id) {
@@ -286,7 +286,7 @@ void tour_phase_view(app_t *app)
     formats(app);
     if (scene->mode != TOUR_PHASE)
         return;
-    tour_format_settings(app, &scene->fmt, 404);
+    tour_format_settings(app, &scene->fmt, 130, 404);
     tour_players_view(app);
     bottom(app, scene);
     if (scene->mode == TOUR_PHASE && widget_back(app))

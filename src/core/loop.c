@@ -34,7 +34,8 @@ static int typing(app_t *app)
         return app->stats && app->stats->focus;
     if (scene == TOURNAMENT)
         return app->tourscene && (app->tourscene->mode == TOUR_CREATE
-            || app->tourscene->mode == TOUR_FORMAT
+            || (app->tourscene->mode == TOUR_FORMAT
+                && app->tourscene->fmt_open)
             || (app->tourscene->mode == TOUR_PHASE
                 && app->tourscene->fmt_saving)
             || app->tourscene->renaming);

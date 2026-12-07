@@ -52,8 +52,10 @@ static void escape(app_t *app)
 
     if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->mode == TOUR_FORMAT && scene->fmt_open)
+        tour_format_close(app, 0);
     else if (scene->mode == TOUR_FORMAT)
-        tour_format_leave(app, 0);
+        tour_formats_leave(app);
     else if (scene->mode == TOUR_PHASE && scene->fmt_saving)
         scene->fmt_saving = 0;
     else if (scene->mode == TOUR_PHASE)
@@ -133,7 +135,8 @@ static void wheel(app_t *app, sfMouseWheelScrollEvent const *event)
         tour_x_by(app, -event->delta * tour_column_w(&scene->stage) / 2);
         return;
     }
-    if (scene->mode == TOUR_PHASE && app->mouse.x < 920) {
+    if ((scene->mode == TOUR_PHASE || scene->mode == TOUR_FORMAT)
+        && app->mouse.x < 920) {
         scroll_wheel(app, &scene->flist, event->delta, 60);
         return;
     }
@@ -152,7 +155,8 @@ void tour_event(app_t *app, sfEvent *event)
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_PHASE
         && scene->fmt_saving)
         text_input_n(app, scene->fmt.name, TOURNEY_NAME, event->text.unicode);
-    if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT)
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT
+        && scene->fmt_open)
         text_input_n(app, scene->fmt_edit.name, TOURNEY_NAME,
             event->text.unicode);
     if (event->type == sfEvtKeyPressed)
@@ -176,7 +180,7 @@ void tour_update(app_t *app)
 
     scroll_grab(app, &scene->list);
     scroll_update(app, &scene->list);
-    if (scene->mode == TOUR_PHASE) {
+    if (scene->mode == TOUR_PHASE || scene->mode == TOUR_FORMAT) {
         scroll_grab(app, &scene->flist);
         scroll_update(app, &scene->flist);
     }

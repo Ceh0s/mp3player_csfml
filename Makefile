@@ -24,7 +24,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/stats/stats_view.c\
 		src/scene/tournament/tournament_bracket.c\
 		src/scene/tournament/tournament_create.c\
-		src/scene/tournament/tournament_format_edit.c\
+		src/scene/tournament/tournament_format_page.c\
 		src/scene/tournament/tournament_format_panel.c\
 		src/scene/tournament/tournament_groups.c\
 		src/scene/tournament/tournament_swiss.c\

@@ -102,8 +102,9 @@ src/scene/             table des scènes
                        participants à droite (_players : cases, Maj + clic = plage,
                        deux clics sur des numéros = échange de têtes de série) ou
                        pool des catégories des manches (_pool), nouvelle phase
-                       (_phase_new : liste des formats, réglages _format_panel,
-                       format de l'auteur modifié : _format_edit ; joueurs : qualifiés
+                       (_phase_new : liste des formats, réglages _format_panel ;
+                       page « Formats » : _format_page, ouverte depuis la liste
+                       des tournois ou le crayon d'un format ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
                        derniers), onglets des phases (_tabs, « + » quand la dernière
                        est finie), tableaux des groupes (_groups, aussi
@@ -616,6 +617,12 @@ sous-étapes commitées à part :
    (`tournament_phases_of`, première phase de chaque joueur), bandeau = moyen d'invitation
    (`tournament_t.entry`, `entry_t` : « Invité » seulement pour l'instant, « VRS » viendra
    avec le classement compétitif) ; plus de tête de série ni d'état sur la carte.
+6. **Page « Formats »** (`tournament_format_page.c`, mode `TOUR_FORMAT`) : bouton de la liste
+   des tournois, ou crayon d'un format à l'ajout d'une phase (retour là où elle a été
+   ouverte, `fmt_from`). À gauche les formats d'une phase (copier : « nom (copie) »,
+   ouverte ; corbeille en deux clics pour ceux de l'auteur), « Nouveau format » ; à droite
+   celui ouvert (`fmt_open`) : nom et réglages (`tour_format_settings` prend son x). Un
+   format d'origine ou nouveau est enregistré comme un nouveau format de l'auteur.
 
 ### Phase 4.33 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.33_tournois_retouches.md` (`Features_and_bugs.md` du

@@ -675,8 +675,9 @@ typedef struct tour_cand_s {
 ** when its last phase is played (or it has none): a phase may be added
 ** pool : categories checked for the games of the tournament created,
 ** pool_open : 1 while they are shown instead of its players
-** fmt : format of the phase being added, fmt_edit : format of the author
-** being changed, flist : scroll of the list of the formats,
+** fmt : format of the phase being added, fmt_edit : format opened in
+** the page of the formats (fmt_open : 1 while it is shown, fmt_from :
+** screen the page goes back to), flist : scroll of the list of the formats,
 ** fmt_pick : id of the format of the list it comes from, fmt_saving :
 ** 1 while its name is typed to keep it in the list, fmt_ask : format
 ** whose removal was asked (two clicks), quick : N of "Les N premiers",
@@ -722,6 +723,8 @@ typedef struct tourscene_s {
     int pool_open;
     format_t fmt;
     format_t fmt_edit;
+    int fmt_open;
+    tour_mode_t fmt_from;
     scroll_t flist;
     int fmt_pick;
     int fmt_saving;
