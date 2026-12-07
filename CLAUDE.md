@@ -130,6 +130,10 @@ src/scene/             table des scènes
                        carte dépliée = onglets Stats (barres dans le classement
                        source, lues au premier dessin) et Artistes / Titres ;
                        « Tout déplier ») et Classement (_standings : places finales,
+                       en blocs par place à la Liquipedia : place et
+                       récompense une fois, centrées sur la partie visible,
+                       fonds alternés, 1er / 2e / 3e en pastille, barre et
+                       fond or / argent / bronze ;
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
                        VRS : points actuels) ; « Classement VRS » (_vrs : musiques
                        ou artistes, par région) ; création depuis le VRS
