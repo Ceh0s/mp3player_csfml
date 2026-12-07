@@ -49,6 +49,8 @@ void tour_page(app_t *app, int page)
     scene->page = page;
     scene->navigate = 0;
     scroll_jump(&scene->list, 0);
+    if (page == TOUR_PAGE_STANDINGS)
+        tour_vrs_load(app, scene->tour->kind);
 }
 
 /*

@@ -390,6 +390,11 @@ void tour_candidates(app_t *app);
 int tour_checked(tourscene_t const *scene);
 int tour_open(app_t *app, tournament_t *tour);
 void tour_create_text(app_t *app, sfUint32 code);
+int tour_vrs_load(app_t *app, elo_kind_t kind);
+void tour_vrs_open(app_t *app);
+void tour_vrs_view(app_t *app);
+void vrs_points_text(vrs_t const *vrs, int nb, int id, char *buf,
+    size_t size);
 void tour_show_phase(app_t *app, int phase);
 void tour_refresh(app_t *app);
 int tour_tabs(app_t *app);
@@ -1179,6 +1184,13 @@ int tournament_final(tournament_t const *tour, tfinal_t *out);
 long tournament_prize_pool(tournament_t const *tour);
 long tournament_prize(tournament_t const *tour, int place, int last);
 void money_text(long amount, char *buf, size_t size);
+int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out);
+vrs_t const *vrs_find(vrs_t const *vrs, int nb, int id);
+int vrs_entry_add(vrs_entry_t **list, int *nb, int *cap,
+    vrs_entry_t const *entry);
+int vrs_index(vrs_work_t const *work, int id);
+void vrs_factors(vrs_work_t *work);
+void vrs_head_to_head(vrs_work_t *work);
 int tournament_phases_of(tournament_t const *tour, int *where, int first);
 int stage_room(stage_t *st, int nb, int rounds);
 void stage_free(stage_t *st);

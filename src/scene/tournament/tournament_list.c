@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** list of the tournaments (the last created first): name, players and
-** where it stands; a click opens its page
+** where it stands; a click opens its page; buttons: new tournament,
+** formats, VRS
 */
 
 #include "mp3player.h"
@@ -108,6 +109,11 @@ void tour_list_view(app_t *app)
     if (widget_icon_button(app, (float [4]){1300, TOUR_ROWS_Y + 72, 480, 56},
             ICON_SLIDERS, "Formats")) {
         tour_formats_open(app, 0, TOUR_LIST);
+        return;
+    }
+    if (widget_icon_button(app, (float [4]){1300, TOUR_ROWS_Y + 144, 480, 56},
+            ICON_TROPHY, "Classement VRS")) {
+        tour_vrs_open(app);
         return;
     }
     if (widget_back(app))

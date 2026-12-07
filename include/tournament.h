@@ -21,6 +21,16 @@
     #define GROUP_MAX 32
     #define SWISS_MAX 16
     #define VRS_PRIZE_PER_PLAYER 1000
+    /* VRS (vrs.c): the VRS_FULL last tournaments count in full, then less
+    and less until the VRS_WINDOW-th; the VRS_TOP best results of each
+    factor are summed, then divided by those of the VRS_NORM-th player */
+    #define VRS_FULL 3
+    #define VRS_WINDOW 12
+    #define VRS_TOP 10
+    #define VRS_NORM 5
+    #define VRS_K 32.0
+    #define VRS_LOW 400.0
+    #define VRS_SPAN 1600.0
 
 /*
 ** kinds of phases (FMT_SINGLE : single elimination)
@@ -283,5 +293,51 @@ typedef struct stage_s {
     int cap_met;
     int done;
 } stage_t;
+
+/*
+** a player of the VRS (Valve Regional Standings, adapted): id resolved;
+** offered : its prize money (bounty offered), collected : the bounty
+** offered by the players it beat, network : the players it beat, each
+** from 0 to 1; seed = VRS_LOW + VRS_SPAN * their mean, points : after
+** the matches replayed from it (head to head); place shared by the same
+** rounded points
+*/
+typedef struct vrs_s {
+    int id;
+    double offered;
+    double collected;
+    double network;
+    double seed;
+    double points;
+    int place;
+} vrs_t;
+
+/*
+** a result kept while the VRS is built: a prize (a = player, value) or a
+** match (a = winner, b = loser, value = weight of its tournament, date;
+** order : its place in the reading, to keep the order of equal dates)
+*/
+typedef struct vrs_entry_s {
+    int a;
+    int b;
+    double value;
+    long date;
+    int order;
+} vrs_entry_t;
+
+/*
+** the VRS being built: its players (by id), the prizes and the matches
+** of the tournaments of the window
+*/
+typedef struct vrs_work_s {
+    vrs_t *players;
+    int nb;
+    vrs_entry_t *prizes;
+    int nb_prizes;
+    int cap_prizes;
+    vrs_entry_t *matches;
+    int nb_matches;
+    int cap_matches;
+} vrs_work_t;
 
 #endif

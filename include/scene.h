@@ -629,7 +629,8 @@ typedef enum tour_mode_e {
     TOUR_BRACKET,
     TOUR_MATCH,
     TOUR_PHASE,
-    TOUR_FORMAT
+    TOUR_FORMAT,
+    TOUR_VRS
 } tour_mode_t;
 
 /*
@@ -749,6 +750,12 @@ typedef struct tourscene_s {
     char prize[16];
     int prize_focus;
     int prize_typed;
+    vrs_t *vrs;
+    int nb_vrs;
+    int vrs_kind;
+    int vrs_board;
+    int *vrs_rows;
+    int nb_vrs_rows;
 } tourscene_t;
 
 #endif

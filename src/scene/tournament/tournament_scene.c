@@ -39,9 +39,9 @@ int tour_init(app_t *app)
 
 static void build(app_t *app)
 {
-    void (*const screens[6])(app_t *) = {&tour_list_view, &tour_create_view,
+    void (*const screens[7])(app_t *) = {&tour_list_view, &tour_create_view,
         &tour_bracket_view, &tour_match_view, &tour_phase_view,
-        &tour_format_view};
+        &tour_format_view, &tour_vrs_view};
 
     screens[app->tourscene->mode](app);
 }
@@ -76,6 +76,8 @@ static float wheel_step(tourscene_t const *scene)
 {
     if (scene->mode == TOUR_BRACKET)
         return scene->page == TOUR_PAGE_PHASE ? TOUR_UNIT : 64;
+    if (scene->mode == TOUR_VRS)
+        return 64;
     return scene->mode == TOUR_LIST ? 62 : 56;
 }
 
@@ -234,6 +236,8 @@ void tour_destroy(app_t *app)
     free(scene->stat_vals);
     free(scene->card_tab);
     free(scene->list_count);
+    free(scene->vrs);
+    free(scene->vrs_rows);
     free(scene->plan_edit.phases);
     stage_free(&scene->stage);
     free(scene);

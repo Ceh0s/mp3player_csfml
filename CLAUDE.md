@@ -128,7 +128,8 @@ src/scene/             table des scènes
                        source, lues au premier dessin) et Artistes / Titres ;
                        « Tout déplier ») et Classement (_standings : places finales,
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
-                       VRS vides)
+                       VRS : points actuels) ; « Classement VRS » (_vrs : musiques
+                       ou artistes, par région)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
                        playlist, entre deux dates, Elo à côté si voulu (_bar, _dates,
                        _build, _view)
@@ -246,6 +247,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        catégorie d'une manche (dans la pool) et vote (_game),
                        dotation et récompense de chaque place
                        (tournament_prize.c : première moitié payée, part en 1 / p)
+    vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
+                       offerte, collectée, réseau (vrs_factors.c), tête-à-tête
+                       et places (vrs_h2h.c)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
@@ -581,8 +585,14 @@ Plan : `docs/plans/phase_4.35_vrs_simulation.md` (`Features_and_bugs.md` du 2026
 points 2 et 4 ; étape 3 de la phase 4.32), quatre sous-étapes commitées à part :
 1. **Faite** : dotation de chaque tournoi (« Dotation ($) » à la création, 1 000 $ par
    joueur tant qu'elle n'est pas tapée), colonne « Récompense » du classement final.
-2. VRS (prime offerte, prime collectée, réseau, tête-à-tête ; déclin par tournoi joué) et
-   écran « Classement VRS » (régions = classements sources).
+2. **Faite** : VRS (`src/library/vrs/`, calculé, jamais enregistré) : tournois finis du
+   type, les 3 derniers comptent en plein puis de moins en moins jusqu'au 12ᵉ ; prime
+   offerte (10 meilleures récompenses), prime collectée (prime offerte des battus), réseau
+   (battus distincts), chacun divisé par celui du 5ᵉ (plafond 1) ; départ = 400 + 1600 ×
+   leur moyenne ; puis les matchs rejoués par date (Elo, K = 32 × poids). Écran
+   « Classement VRS » (bouton de la liste des tournois, `tournament_vrs.c`) : musiques /
+   artistes, région = un classement ou une playlist (places comptées entre ses membres) ;
+   colonne « VRS » du classement final = points actuels.
 3. Invitations par VRS, quotas des régions.
 4. Simulation des résultats (catégories, VRS ou les deux), manches marquées « simulé ».
 
