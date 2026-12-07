@@ -4,13 +4,16 @@
 ** File description:
 ** a free bracket made from a built-in format, to be changed afterwards:
 ** single elimination (match for the third place in option) or double
-** elimination of size players (a power of 2), with the same places as
-** the built-in ones; the grand final is never played again (a match
+** elimination of size players (a power of 2, BRACKET_GEN_MAX at most),
+** with the same places as the built-in ones; the grand final is never played again (a match
 ** played only on a result cannot be written in a free bracket)
 */
 
 #include "mp3player.h"
 
+/*
+** the room for the matches is made beforehand (start)
+*/
 static int add_match(format_t *fmt, int col)
 {
     bmatch_t *m = &fmt->matches[fmt->nb_matches];
@@ -30,20 +33,31 @@ static void set_side(format_t *fmt, int i, int side, int kind, int value)
     fmt->matches[i].value[side] = value;
 }
 
-static void clear(format_t *fmt)
+/*
+** an empty bracket with room for nb matches and the places of the seeds
+** of the first round (to free); NULL if the memory is missing (the
+** bracket is not changed then)
+*/
+static int *start(format_t *fmt, int size, int nb)
 {
+    int *places = malloc(size * sizeof(int));
+
+    if (!places || bracket_resize(fmt, nb) == 84) {
+        free(places);
+        return NULL;
+    }
+    seed_places(size, places);
     fmt->nb_matches = 0;
     fmt->nb_cols = 0;
+    return places;
 }
 
 /*
 ** the first round, seeds placed as in the built-in formats (1-8, 4-5...)
 */
-static void first_round(format_t *fmt, int size, int *index)
+static void first_round(format_t *fmt, int size, int *index,
+    int const *places)
 {
-    int places[2 * BRACKET_MAX];
-
-    seed_places(size, places);
     for (int k = 0; k < size / 2; k++) {
         index[k] = add_match(fmt, 0);
         set_side(fmt, index[k], 0, SRC_SEED, places[2 * k] + 1);
@@ -79,16 +93,20 @@ static int rounds_of(int size)
 
 int custom_from_single(format_t *fmt, int size, int third)
 {
-    int *up = malloc(sizeof(int) * size * (rounds_of(size) + 1));
     int rounds = rounds_of(size);
+    int *up = NULL;
+    int *places = NULL;
     int i = 0;
 
-    if (!up || size < 2 || size - 1 + third > BRACKET_MAX) {
+    if (size < 2 || size > BRACKET_GEN_MAX)
+        return 84;
+    up = malloc(sizeof(int) * size * (rounds + 1));
+    places = up ? start(fmt, size, size - 1 + third) : NULL;
+    if (!places) {
         free(up);
         return 84;
     }
-    clear(fmt);
-    first_round(fmt, size, up);
+    first_round(fmt, size, up, places);
     for (int r = 1; r < rounds; r++)
         upper_round(fmt, up, size, r);
     if (third && rounds >= 2) {
@@ -97,6 +115,7 @@ int custom_from_single(format_t *fmt, int size, int third)
         set_side(fmt, i, 1, SRC_LOSE, up[(rounds - 2) * size + 1]);
     }
     free(up);
+    free(places);
     return 0;
 }
 
@@ -135,14 +154,17 @@ static void lower_round(format_t *fmt, int const *up, int *low, int size,
 ** (an upper loser comes before the lower match that takes it), then the
 ** grand final
 */
-static void double_columns(format_t *fmt, int *up, int *low, int size)
+static void double_columns(format_t *fmt, int **rows, int size,
+    int const *places)
 {
     int rounds = rounds_of(size);
     int lower = 2 * (rounds - 1);
     int last = rounds > lower ? rounds : lower;
+    int *up = rows[0];
+    int *low = rows[1];
     int i = 0;
 
-    first_round(fmt, size, up);
+    first_round(fmt, size, up, places);
     if (lower > 0)
         lower_round(fmt, up, low, size, 0);
     for (int c = 1; c < last; c++) {
@@ -159,17 +181,22 @@ static void double_columns(format_t *fmt, int *up, int *low, int size)
 int custom_from_double(format_t *fmt, int size)
 {
     int rounds = rounds_of(size);
-    int *up = malloc(sizeof(int) * size * (rounds + 1));
-    int *low = malloc(sizeof(int) * size * (2 * rounds + 1));
+    int *rows[2] = {NULL, NULL};
+    int *places = NULL;
+    int done = 84;
 
-    if (!up || !low || size < 4 || 2 * size - 1 > BRACKET_MAX) {
-        free(up);
-        free(low);
+    if (size < 4 || size > BRACKET_GEN_MAX)
         return 84;
+    rows[0] = malloc(sizeof(int) * size * (rounds + 1));
+    rows[1] = malloc(sizeof(int) * size * (2 * rounds + 1));
+    if (rows[0] && rows[1])
+        places = start(fmt, size, 2 * size - 1);
+    if (places) {
+        double_columns(fmt, rows, size, places);
+        done = 0;
     }
-    clear(fmt);
-    double_columns(fmt, up, low, size);
-    free(up);
-    free(low);
-    return 0;
+    free(rows[0]);
+    free(rows[1]);
+    free(places);
+    return done;
 }

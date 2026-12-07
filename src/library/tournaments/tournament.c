@@ -45,8 +45,10 @@ tournament_t *tournament_by_id(library_t *lib, int id)
 
 static void tournament_free(tournament_t *tour)
 {
-    for (int i = 0; i < tour->nb_phases; i++)
+    for (int i = 0; i < tour->nb_phases; i++) {
         free(tour->phases[i].players);
+        format_clear(&tour->phases[i].fmt);
+    }
     free(tour->phases);
     free(tour->players);
     free(tour->entry);

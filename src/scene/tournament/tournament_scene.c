@@ -270,7 +270,9 @@ void tour_destroy(app_t *app)
     free(scene->vrs_rows);
     free(scene->invited);
     free(scene->region_of);
-    free(scene->plan_edit.phases);
+    plan_phases_free(&scene->plan_edit);
+    format_clear(&scene->fmt);
+    format_clear(&scene->fmt_edit);
     stage_free(&scene->stage);
     stage_free(&scene->bedit.stage);
     free(scene);

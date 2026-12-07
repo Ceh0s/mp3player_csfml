@@ -44,7 +44,8 @@ static int entrants(tournament_t const *tour, int wanted, int *players)
 
 /*
 ** players : room for all the players of the tournament; returns the
-** number of players of the next phase, 0 if none is planned
+** number of players of the next phase, 0 if none is planned; fmt gets
+** its own copy of the format (format_clear) when it is not 0
 */
 int tournament_plan_next(library_t *lib, tournament_t const *tour,
     format_t *fmt, int *players)
@@ -54,10 +55,9 @@ int tournament_plan_next(library_t *lib, tournament_t const *tour,
     stage_t st = {0};
     int nb = 0;
 
-    if (!plan || phase >= plan->nb_phases)
+    if (!plan || phase >= plan->nb_phases
+        || format_copy(fmt, &plan->phases[phase].fmt) == 84)
         return 0;
-    *fmt = plan->phases[phase].fmt;
-    fmt->next = NULL;
     nb = entrants(tour, plan->phases[phase].entrants, players);
     if (phase > 0 && stage_build(tour, phase - 1, &st) == 0)
         for (int i = 0; i < st.nb_players; i++)

@@ -20,7 +20,7 @@ static void outputs_used(format_t const *fmt, char *used)
 {
     bmatch_t const *m = NULL;
 
-    memset(used, 0, 2 * BRACKET_MAX);
+    memset(used, 0, 2 * fmt->nb_matches + 1);
     for (int i = 0; i < fmt->nb_matches; i++) {
         m = &fmt->matches[i];
         for (int s = 0; s < 2; s++)
@@ -57,18 +57,21 @@ static int column_places(format_t const *fmt, char const *used, int col,
 }
 
 /*
-** place[2 * i + out] : place of the winner (out 0) or the loser (out 1)
-** of the match i if it goes nowhere after it, else 0; the same place for
-** several of them = places shared
+** place[2 * i + out] (room for 2 * nb_matches + 1) : place of the winner
+** (out 0) or the loser (out 1) of the match i if it goes nowhere after
+** it, else 0; the same place for several of them = places shared;
+** returns 84 if the memory is missing
 */
-void custom_places(format_t const *fmt, int *place)
+int custom_places(format_t const *fmt, int *place)
 {
-    char used[2 * BRACKET_MAX];
+    char *used = malloc(2 * fmt->nb_matches + 1);
     int next = 1;
     int manual = 0;
 
+    memset(place, 0, (2 * fmt->nb_matches + 1) * sizeof(int));
+    if (!used)
+        return 84;
     outputs_used(fmt, used);
-    memset(place, 0, 2 * BRACKET_MAX * sizeof(int));
     for (int col = fmt->nb_cols - 1; col >= 0; col--)
         next = column_places(fmt, used, col, place, next);
     for (int i = 0; i < 2 * fmt->nb_matches; i++) {
@@ -76,6 +79,23 @@ void custom_places(format_t const *fmt, int *place)
         if (place[i] > 0 && manual > 0)
             place[i] = manual;
     }
+    free(used);
+    return 0;
+}
+
+/*
+** custom_places in an array of its own (to free), NULL if the memory is
+** missing
+*/
+int *custom_places_new(format_t const *fmt)
+{
+    int *place = malloc((2 * fmt->nb_matches + 1) * sizeof(int));
+
+    if (place && custom_places(fmt, place) == 84) {
+        free(place);
+        return NULL;
+    }
+    return place;
 }
 
 /*
@@ -188,18 +208,23 @@ static void fill_side(stage_t *st, phase_t const *ph, int i, int s)
 ** there are such winners (a final: only the first; four brackets whose
 ** winners are 1-4: the four of them)
 */
-static void standings(stage_t *st)
+static int standings(stage_t *st)
 {
-    int place[2 * BRACKET_MAX];
-    int count[2 * BRACKET_MAX + 2] = {0};
+    int top = 2 * st->nb + 1;
+    int *place = custom_places_new(&st->fmt);
+    int *count = calloc(top + 1, sizeof(int));
     tmatch_t const *m = NULL;
     tplace_t *p = NULL;
     int seed = 0;
     int winners = 0;
 
-    custom_places(&st->fmt, place);
+    if (!place || !count) {
+        free(place);
+        free(count);
+        return 84;
+    }
     for (int i = 0; i < 2 * st->nb; i++) {
-        if (place[i] > 0 && place[i] <= 2 * BRACKET_MAX)
+        if (place[i] > 0 && place[i] <= top)
             count[place[i]]++;
         winners += i % 2 == 0 && place[i] > 0;
     }
@@ -207,7 +232,7 @@ static void standings(stage_t *st)
     for (int i = 0; i < 2 * st->nb; i++) {
         m = &st->m[i / 2];
         st->done &= m->winner >= 0;
-        if (m->winner < 0 || place[i] <= 0 || place[i] > 2 * BRACKET_MAX)
+        if (m->winner < 0 || place[i] <= 0 || place[i] > top)
             continue;
         seed = i % 2 == 0 ? m->seeds[m->winner] : m->seeds[1 - m->winner];
         if (seed < 0)
@@ -219,6 +244,9 @@ static void standings(stage_t *st)
             p->last = st->nb_players;
         p->out = i % 2 == 0 && place[i] <= winners ? 2 : 1;
     }
+    free(place);
+    free(count);
+    return 0;
 }
 
 int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
@@ -233,7 +261,8 @@ int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
         stage_settle(tour, st, i);
     }
     stage_players(st, ph);
-    standings(st);
+    if (standings(st) == 84)
+        return 84;
     stage_sort_rank(st);
     return 0;
 }

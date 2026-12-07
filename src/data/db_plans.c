@@ -38,6 +38,7 @@ void db_parse_plan_phase(library_t *lib, char **fields, int nb)
         return;
     db_format_parse(&fmt, fields + 3, nb - 3);
     plan_phase_add(plan, &fmt, atoi(fields[2]));
+    format_clear(&fmt);
 }
 
 int db_save_plans(library_t *lib)

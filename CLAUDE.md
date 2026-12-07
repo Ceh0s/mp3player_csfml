@@ -241,7 +241,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        prévue : tournament_plan.c), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, élimination directe : stage_single.c, double
                        élimination : stage_double.c, groupes : stage_groups.c,
-                       bracket libre : stage_custom.c, fait d'une élimination
+                       bracket libre : stage_custom.c, ses matchs alloués
+                       (format_copy.c : copie propre à chaque format qui
+                       les garde), fait d'une élimination
                        d'origine : custom_from.c, modifié : custom_edit.c,
                        ronde suisse : stage_swiss.c, appariements :
                        swiss_pairs.c, classement : swiss_standings.c,
@@ -590,12 +592,26 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.38 — Bracket libre, suite (en cours)
+Plan : `docs/plans/phase_4.38_bracket_libre_suite.md` (l'auteur a demandé si les limites
+de la 4.37 étaient nécessaires ; trois levées, les blocs haut / bas non demandés) :
+1. **Faite** : plus de limite de taille : `format_t.matches` est alloué (`NULL` hors
+   bracket libre). Chaque format qui le garde (liste des formats, phase, phase de modèle,
+   formats de l'écran) a sa copie : `format_copy` / `format_set`, libérée par
+   `format_clear` ; une phase rejouée (`stage_t.fmt`) et l'aperçu de l'éditeur
+   l'empruntent. « Partir de… » jusqu'à `BRACKET_GEN_MAX` = 4 096 joueurs (banc d'essai
+   jusqu'à 1 024 : 0 différence ; tournoi de 998 joueurs en double élimination libre
+   simulé jusqu'au bout). Bug corrigé au passage : « Ajouter une phase » d'un modèle
+   lisait le format de la dernière phase après le `realloc` de la liste.
+2. Matchs conditionnels (reset de grande finale).
+3. Noms de colonnes.
+
 ### Phase 4.37 — Bracket libre (faite)
 Plan : `docs/plans/phase_4.37_bracket_libre.md` (`Features_and_bugs.md` du 2026-12-07,
 point 3 : la page « Formats » existait, l'auteur voulait « l'organiser comme on veut »),
 trois sous-étapes commitées à part :
 1. **Faite** : type de phase « Bracket libre » (`FMT_CUSTOM`) : matchs (`bmatch_t`, au
-   plus `BRACKET_MAX` = 128) rangés par colonne, chaque côté = une tête de série, le
+   plus 128 jusqu'à la 4.38) rangés par colonne, chaque côté = une tête de série, le
    vainqueur ou le perdant d'un match d'avant ; BO par match ; colonne `bracket` en fin
    des colonnes d'un format (`tournament_formats.tsv`, `tournament_phases.tsv`,
    `tournament_plan_phases.tsv` : `colonnes/col,bo,s3,w5,place,place;…`, `-` pour les

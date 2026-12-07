@@ -192,6 +192,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/boards/board_rules.c\
 		src/library/boards/boards.c\
 		src/library/tournaments/formats.c\
+		src/library/tournaments/format_copy.c\
 		src/library/tournaments/plans.c\
 		src/library/tournaments/tournament_plan.c\
 		src/library/tournaments/stage.c\

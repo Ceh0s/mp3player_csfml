@@ -12,15 +12,15 @@
 
 static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, {{0}}},
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL},
     {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
-        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, {{0}}}
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -153,8 +153,6 @@ static void resolve_bracket(format_t *fmt)
 {
     if (fmt->type != FMT_CUSTOM)
         return;
-    if (fmt->nb_matches > BRACKET_MAX)
-        fmt->nb_matches = BRACKET_MAX;
     for (int i = 0; i < fmt->nb_matches; i++) {
         if (fmt->matches[i].bo != 3 && fmt->matches[i].bo != 5)
             fmt->matches[i].bo = 1;
@@ -242,8 +240,10 @@ format_t *format_add(library_t *lib, format_t const *fmt)
 
     if (!copy)
         return NULL;
-    *copy = *fmt;
-    copy->next = NULL;
+    if (format_copy(copy, fmt) == 84) {
+        free(copy);
+        return NULL;
+    }
     if (copy->id <= 0)
         copy->id = lib->next_format > 0 ? lib->next_format : 1;
     if (copy->id >= lib->next_format)
@@ -265,6 +265,7 @@ void format_remove(library_t *lib, format_t const *fmt)
     while (*link) {
         next = (*link)->next;
         if (!fmt || *link == fmt) {
+            format_clear(*link);
             free(*link);
             *link = next;
         } else

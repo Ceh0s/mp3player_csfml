@@ -186,10 +186,13 @@ static int next_phase(app_t *app)
     nb = tournament_plan_next(app->lib, tour, &fmt, players);
     if (nb >= 2 && format_playable(&fmt, nb, why)
         && tournament_phase_add(tour, &fmt, players, nb)) {
+        format_clear(&fmt);
         free(players);
         tour_show_phase(app, tour->nb_phases - 1);
         return 1;
     }
+    if (nb > 0)
+        format_clear(&fmt);
     free(players);
     return 0;
 }

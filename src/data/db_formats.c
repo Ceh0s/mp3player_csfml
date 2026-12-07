@@ -76,14 +76,21 @@ static void parse_bracket(format_t *fmt, char const *field)
     char *slash = copy ? strchr(copy, '/') : NULL;
     char *text = NULL;
     char *rest = NULL;
+    int most = 0;
 
     if (!slash) {
         free(copy);
         return;
     }
     fmt->nb_cols = atoi(copy);
+    for (char const *c = slash; *c; c++)
+        most += *c == ';';
+    if (bracket_resize(fmt, most + 1) == 84) {
+        free(copy);
+        return;
+    }
     text = strtok_r(slash + 1, ";", &rest);
-    while (text && fmt->nb_matches < BRACKET_MAX) {
+    while (text && fmt->nb_matches <= most) {
         fmt->nb_matches += parse_match(&fmt->matches[fmt->nb_matches], text);
         text = strtok_r(NULL, ";", &rest);
     }
@@ -176,6 +183,7 @@ void db_parse_format(library_t *lib, char **fields, int nb)
     db_format_parse(&fmt, fields + 1, nb - 1);
     fmt.id = atoi(fields[0]);
     format_add(lib, &fmt);
+    format_clear(&fmt);
 }
 
 int db_save_formats(library_t *lib)

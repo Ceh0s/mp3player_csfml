@@ -32,10 +32,8 @@ void tour_formats_open(app_t *app, int id, tour_mode_t from)
     scene->plan_open = 0;
     scene->mode = TOUR_FORMAT;
     scroll_jump(&scene->flist, 0);
-    if (fmt && id > 0) {
-        scene->fmt_edit = *fmt;
+    if (fmt && id > 0 && format_set(&scene->fmt_edit, fmt) == 0)
         scene->fmt_open = 1;
-    }
 }
 
 /*
@@ -47,8 +45,8 @@ static void edit(app_t *app, format_t const *fmt)
     tourscene_t *scene = app->tourscene;
 
     tour_plan_close(app, 0);
-    scene->fmt_edit = *fmt;
-    scene->fmt_edit.next = NULL;
+    if (format_set(&scene->fmt_edit, fmt) == 84)
+        return;
     scene->fmt_ask = 0;
     scene->fmt_open = 1;
     if (fmt->id <= 0)
@@ -79,13 +77,11 @@ void tour_format_close(app_t *app, int save)
         return;
     }
     next = fmt->next;
-    *fmt = scene->fmt_edit;
+    format_set(fmt, &scene->fmt_edit);
     fmt->next = next;
     db_save_formats(app->lib);
-    if (scene->fmt_pick == fmt->id) {
-        scene->fmt = *fmt;
-        scene->fmt.next = NULL;
-    }
+    if (scene->fmt_pick == fmt->id)
+        format_set(&scene->fmt, fmt);
 }
 
 /*
@@ -119,6 +115,7 @@ static int copy(app_t *app, format_t const *fmt)
     snprintf(added.name, TOURNEY_NAME, "%.*s (copie)", TOURNEY_NAME - 10,
         fmt->name);
     kept = format_add(app->lib, &added);
+    /* added borrowed the matches of fmt: format_add made its own copy */
     if (!kept)
         return 1;
     db_save_formats(app->lib);
@@ -252,7 +249,7 @@ static void news(app_t *app, tourscene_t *scene)
         return;
     if (plan_phase_add(&plan, format_builtin(0), 16) == 0)
         tour_plan_open(app, &plan);
-    free(plan.phases);
+    plan_phases_free(&plan);
 }
 
 void tour_format_view(app_t *app)

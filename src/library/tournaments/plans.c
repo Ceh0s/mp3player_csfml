@@ -30,21 +30,39 @@ int plan_total(tplan_t const *plan)
 }
 
 /*
-** a phase added at the end of plan (fmt copied); returns 84 on failure
+** a phase added at the end of plan (fmt copied first: it may be one of
+** its phases, moved by realloc); returns 84 on failure
 */
 int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants)
 {
-    plan_phase_t *phases = realloc(plan->phases, (plan->nb_phases + 1)
-        * sizeof(plan_phase_t));
+    plan_phase_t *phases = NULL;
+    format_t copy;
 
-    if (!phases)
+    if (format_copy(&copy, fmt) == 84)
         return 84;
+    phases = realloc(plan->phases, (plan->nb_phases + 1)
+        * sizeof(plan_phase_t));
+    if (!phases) {
+        format_clear(&copy);
+        return 84;
+    }
     plan->phases = phases;
-    plan->phases[plan->nb_phases].fmt = *fmt;
-    plan->phases[plan->nb_phases].fmt.next = NULL;
+    plan->phases[plan->nb_phases].fmt = copy;
     plan->phases[plan->nb_phases].entrants = entrants;
     plan->nb_phases++;
     return 0;
+}
+
+/*
+** its phases and their formats freed (no phase left)
+*/
+void plan_phases_free(tplan_t *plan)
+{
+    for (int i = 0; i < plan->nb_phases; i++)
+        format_clear(&plan->phases[i].fmt);
+    free(plan->phases);
+    plan->phases = NULL;
+    plan->nb_phases = 0;
 }
 
 /*
@@ -76,7 +94,7 @@ tplan_t *plan_add(library_t *lib, tplan_t const *plan)
     if (!copy)
         return NULL;
     if (plan_copy(copy, plan) == 84) {
-        free(copy->phases);
+        plan_phases_free(copy);
         free(copy);
         return NULL;
     }
@@ -101,7 +119,7 @@ void plan_remove(library_t *lib, tplan_t const *plan)
     while (*link) {
         next = (*link)->next;
         if (!plan || *link == plan) {
-            free((*link)->phases);
+            plan_phases_free(*link);
             free(*link);
             *link = next;
         } else

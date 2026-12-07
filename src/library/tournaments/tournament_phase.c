@@ -30,8 +30,10 @@ phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
     if (nb > 0)
         memcpy(ph->players, players, nb * sizeof(int));
     ph->nb_players = nb;
-    ph->fmt = *fmt;
-    ph->fmt.next = NULL;
+    if (format_copy(&ph->fmt, fmt) == 84) {
+        free(ph->players);
+        return NULL;
+    }
     tour->nb_phases++;
     return ph;
 }
@@ -53,6 +55,7 @@ void tournament_phase_drop(tournament_t *tour)
         }
     tour->nb_games = kept;
     free(tour->phases[last].players);
+    format_clear(&tour->phases[last].fmt);
     tour->nb_phases--;
 }
 

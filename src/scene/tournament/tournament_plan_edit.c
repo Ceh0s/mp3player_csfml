@@ -30,8 +30,7 @@ void tour_plan_open(app_t *app, tplan_t const *plan)
     scene->plan_ask = 0;
     scene->fmt_ask = 0;
     if (plan_copy(&scene->plan_edit, plan) == 84) {
-        free(scene->plan_edit.phases);
-        scene->plan_edit.phases = NULL;
+        plan_phases_free(&scene->plan_edit);
         return;
     }
     scene->plan_open = 1;
@@ -54,17 +53,18 @@ void tour_plan_close(app_t *app, int save)
             : NULL;
         if (plan) {
             next = plan->next;
-            free(plan->phases);
+            plan_phases_free(plan);
             *plan = *edit;
             plan->next = next;
             edit->phases = NULL;
+            edit->nb_phases = 0;
         } else {
             edit->id = 0;
             plan_add(app->lib, edit);
         }
         db_save_plans(app->lib);
     }
-    free(edit->phases);
+    plan_phases_free(edit);
     memset(edit, 0, sizeof(tplan_t));
     scene->plan_open = 0;
     scene->plan_phase = -1;
@@ -144,8 +144,7 @@ static void step_format(library_t const *lib, plan_phase_t *ph, int step)
         if (strcmp(format_at(lib, i)->name, ph->fmt.name) == 0)
             at = i;
     at = (at + step + nb) % nb;
-    ph->fmt = *format_at(lib, at);
-    ph->fmt.next = NULL;
+    format_set(&ph->fmt, format_at(lib, at));
 }
 
 /*
@@ -187,6 +186,7 @@ static int phase_row(app_t *app, int k, float y)
     if (k == plan->nb_phases - 1 && k > 0 && widget_icon_tip(app,
             (float [4]){1710, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
         plan->nb_phases--;
+        format_clear(&plan->phases[plan->nb_phases].fmt);
         return 1;
     }
     return 0;

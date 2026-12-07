@@ -63,8 +63,8 @@ static void step_source(format_t *fmt, int i, int s, int step)
     source_kind_t kind = SRC_NONE;
     int value = 0;
 
-    if (seeds > 2 * BRACKET_MAX)
-        seeds = 2 * BRACKET_MAX;
+    if (seeds > 2 * fmt->nb_matches)
+        seeds = 2 * fmt->nb_matches;
     nb = 1 + seeds + 2 * i;
     for (int j = 0; j < nb; j++) {
         option_at(seeds, j, &kind, &value);
@@ -120,7 +120,7 @@ static void place_row(app_t *app, int const *place, int out, float x)
     snprintf(text, sizeof(text), "Place %s", range);
     widget_text(app, text, (float [3]){x + 206, y + 12, 22}, &sfWhite);
     if (widget_button(app, (float [4]){x + 360, y, 52, 52}, "+")
-        && shown < 2 * BRACKET_MAX)
+        && shown < 2 * be->fmt->nb_matches)
         *manual = shown + 1;
     if (*manual > 0 && widget_button(app, (float [4]){x + 430, y, 120, 52},
             "Auto"))
@@ -167,7 +167,7 @@ static int match_row(app_t *app, bedit_t *be)
 */
 static void gen_choices(app_t *app, bedit_t *be)
 {
-    int most = be->gen_double ? BRACKET_MAX / 2 : BRACKET_MAX;
+    int most = BRACKET_GEN_MAX;
     char text[48];
 
     if (tour_choice(app, (float [4]){130, (BEDIT_PANEL + app->extra_h), 380, 52},

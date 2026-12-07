@@ -20,8 +20,8 @@
     #define FORMAT_TIES 4
     #define GROUP_MAX 32
     #define SWISS_MAX 16
-    /* matches of a free bracket: a double elimination of 64 players */
-    #define BRACKET_MAX 128
+    /* players of a bracket made by "Partir de..." */
+    #define BRACKET_GEN_MAX 4096
     #define VRS_PRIZE_PER_PLAYER 1000
     /* source of a tournament whose players come from the VRS (never the
     id of a ranking), region of a player who came in by no region */
@@ -120,7 +120,9 @@ typedef enum tiebreak_e {
 ** players when it is modulable)
 ** ties : tie-breakers in their order (TIE_NONE after the last)
 ** nb_cols / matches : free bracket (FMT_CUSTOM), its matches sorted by
-** column then from the top: a source is always an earlier match
+** column then from the top: a source is always an earlier match;
+** matches is allocated, each format keeping it has its own copy
+** (format_copy.c), NULL for the other types
 */
 typedef struct format_s {
     int id;
@@ -140,7 +142,7 @@ typedef struct format_s {
     struct format_s *next;
     int nb_cols;
     int nb_matches;
-    bmatch_t matches[BRACKET_MAX];
+    bmatch_t *matches;
 } format_t;
 
 /*

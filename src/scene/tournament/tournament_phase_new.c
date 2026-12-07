@@ -114,10 +114,13 @@ int tour_plan_launch(app_t *app)
     if (nb >= 2 && format_playable(&fmt, nb, why)
         && tournament_phase_add(tour, &fmt, players, nb)) {
         db_save_tournaments(app->lib);
+        format_clear(&fmt);
         free(players);
         tour_open(app, tour);
         return 1;
     }
+    if (nb > 0)
+        format_clear(&fmt);
     free(players);
     return 0;
 }
@@ -136,6 +139,7 @@ static void planned(app_t *app, tourscene_t *scene)
     if (players)
         nb = tournament_plan_next(app->lib, scene->tour, &fmt, players);
     if (nb > 0) {
+        format_clear(&scene->fmt);
         scene->fmt = fmt;
         for (int i = 0; i < scene->nb_cands; i++) {
             rank = &scene->cands[i].rank;
@@ -155,9 +159,9 @@ void tour_phase_start(app_t *app)
 
     preview_stop(app);
     scene->mode = TOUR_PHASE;
-    scene->fmt = *format_builtin(0);
+    format_set(&scene->fmt, format_builtin(0));
     if (tour->nb_phases > 0)
-        scene->fmt = tour->phases[tour->nb_phases - 1].fmt;
+        format_set(&scene->fmt, &tour->phases[tour->nb_phases - 1].fmt);
     scene->fmt_saving = 0;
     scene->fmt_ask = 0;
     scene->swap = -1;
@@ -224,7 +228,7 @@ static int format_row(app_t *app, format_t const *fmt, int nb)
         return 0;
     if (tour_choice(app, (float [4]){130, y, 610, 52}, fmt->name,
             scene->fmt_pick == fmt->id)) {
-        scene->fmt = *fmt;
+        format_set(&scene->fmt, fmt);
         scene->fmt_pick = fmt->id;
         scene->fmt_ask = 0;
         scene->fmt_saving = 0;
@@ -280,7 +284,7 @@ static void save_format(app_t *app, float y)
     scene->fmt.id = 0;
     added = format_add(app->lib, &scene->fmt);
     if (added) {
-        scene->fmt = *added;
+        format_set(&scene->fmt, added);
         scene->fmt_pick = added->id;
         db_save_formats(app->lib);
     }
@@ -306,7 +310,6 @@ static void launch(app_t *app)
         players[nb] = rank->song ? rank->song->id : rank->artist->id;
         nb++;
     }
-    scene->fmt.next = NULL;
     if (tournament_phase_add(scene->tour, &scene->fmt, players, nb))
         db_save_tournaments(app->lib);
     free(players);

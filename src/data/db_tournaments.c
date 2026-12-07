@@ -48,6 +48,7 @@ static void parse_legacy(tournament_t *tour, char **fields)
     format_resolve(&fmt, 0);
     if (tournament_phase_add(tour, &fmt, NULL, 0))
         tour->legacy = 1;
+    format_clear(&fmt);
     tour->drawn = strcmp(fields[5], "all") != 0;
     tour->seeding = seeding_find(fields[6]);
     snprintf(tour->seed_cat, CAT_NAME_LEN, "%s", fields[7]);
@@ -119,6 +120,7 @@ void db_parse_tournament_phase(library_t *lib, char **fields, int nb)
         return;
     db_format_parse(&fmt, fields + 2, nb - 2);
     tournament_phase_add(tour, &fmt, NULL, 0);
+    format_clear(&fmt);
 }
 
 /*

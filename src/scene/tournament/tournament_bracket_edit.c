@@ -252,14 +252,14 @@ static void columns(app_t *app, bedit_t *be)
 }
 
 /*
-** the preview: the engine without players, laid out again
+** the preview: the engine without players, laid out again (its format
+** borrows the matches of the one edited)
 */
 static void preview(bedit_t *be)
 {
     stage_t *st = &be->stage;
 
     st->fmt = *be->fmt;
-    st->fmt.next = NULL;
     if (stage_room(st, st->fmt.nb_matches, st->fmt.nb_cols) == 84) {
         st->nb = 0;
         return;
@@ -300,8 +300,8 @@ static void top(app_t *app, bedit_t *be)
         be->gen = !be->gen;
         be->gen_ask = 0;
     }
-    if (be->fmt->nb_cols < BRACKET_MAX && widget_icon_button(app,
-            (float [4]){1440, 108, 340, 56}, ICON_PLUS, "Colonne"))
+    if (widget_icon_button(app, (float [4]){1440, 108, 340, 56}, ICON_PLUS,
+            "Colonne"))
         be->fmt->nb_cols++;
     widget_text(app, "Clic sur un côté puis sur un match d'avant : son "
         "vainqueur ; clic droit : son perdant", (float [3]){130, 176, 20},
@@ -314,14 +314,17 @@ static void top(app_t *app, bedit_t *be)
 void tour_bedit_view(app_t *app)
 {
     bedit_t *be = &app->tourscene->bedit;
-    int place[2 * BRACKET_MAX];
+    int *place = NULL;
 
     if (!be->fmt)
         return;
     preview(be);
-    custom_places(be->fmt, place);
+    place = custom_places_new(be->fmt);
+    if (!place)
+        return;
     if (be->right) {
         canvas(app, be, place);
+        free(place);
         return;
     }
     if (be->sel >= be->fmt->nb_matches)
@@ -331,6 +334,7 @@ void tour_bedit_view(app_t *app)
     tour_bedit_panel(app, place);
     if (app->wg->mode != WG_IDLE)
         canvas(app, be, place);
+    free(place);
     if (app->tourscene->mode == TOUR_BEDIT && widget_back(app))
         tour_bedit_close(app);
 }
