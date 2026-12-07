@@ -20,6 +20,8 @@
     #define FORMAT_TIES 4
     #define GROUP_MAX 32
     #define SWISS_MAX 16
+    /* matches of a free bracket: a double elimination of 64 players */
+    #define BRACKET_MAX 128
     #define VRS_PRIZE_PER_PLAYER 1000
     /* source of a tournament whose players come from the VRS (never the
     id of a ranking), region of a player who came in by no region */
@@ -53,8 +55,34 @@ typedef enum format_type_e {
     FMT_DOUBLE,
     FMT_GROUPS,
     FMT_SWISS,
+    FMT_CUSTOM,
     NB_FORMAT_TYPES
 } format_type_t;
+
+/*
+** where a side of a match of a free bracket comes from: a seed (value =
+** its number, from 1), the winner or the loser of an earlier match
+** (value = its index), or nothing yet
+*/
+typedef enum source_kind_e {
+    SRC_NONE,
+    SRC_SEED,
+    SRC_WIN,
+    SRC_LOSE
+} source_kind_t;
+
+/*
+** a match of a free bracket: its column, its games (bo), the source of
+** each side; place[0] / place[1] : place given by hand to its winner /
+** loser when they go nowhere after it (0 = the automatic one)
+*/
+typedef struct bmatch_s {
+    int col;
+    int bo;
+    source_kind_t kind[2];
+    int value[2];
+    int place[2];
+} bmatch_t;
 
 /*
 ** how a player got into a tournament (ENTRY_INVITED : chosen by hand,
@@ -91,6 +119,8 @@ typedef enum tiebreak_e {
 ** wins / losses : swiss, to be qualified or out (from the number of
 ** players when it is modulable)
 ** ties : tie-breakers in their order (TIE_NONE after the last)
+** nb_cols / matches : free bracket (FMT_CUSTOM), its matches sorted by
+** column then from the top: a source is always an earlier match
 */
 typedef struct format_s {
     int id;
@@ -108,6 +138,9 @@ typedef struct format_s {
     int modulable;
     int ties[FORMAT_TIES];
     struct format_s *next;
+    int nb_cols;
+    int nb_matches;
+    bmatch_t matches[BRACKET_MAX];
 } format_t;
 
 /*

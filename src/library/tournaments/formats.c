@@ -12,26 +12,27 @@
 
 static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, {{0}}},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL},
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, {{0}}},
     {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
-        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL}
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, {{0}}}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
     "Élimination directe",
     "Double élimination",
     "Groupes",
-    "Ronde suisse"
+    "Ronde suisse",
+    "Bracket libre"
 };
 
 static char const *const type_keys[NB_FORMAT_TYPES] = {
-    "single", "double", "groups", "swiss"
+    "single", "double", "groups", "swiss", "custom"
 };
 
 static char const *const tie_names[NB_TIEBREAKS] = {
@@ -145,6 +146,25 @@ static void resolve_groups(format_t *fmt, int nb)
         fmt->advance = fmt->group_size;
 }
 
+/*
+** free bracket: games of each match, columns that hold all its matches
+*/
+static void resolve_bracket(format_t *fmt)
+{
+    if (fmt->type != FMT_CUSTOM)
+        return;
+    if (fmt->nb_matches > BRACKET_MAX)
+        fmt->nb_matches = BRACKET_MAX;
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        if (fmt->matches[i].bo != 3 && fmt->matches[i].bo != 5)
+            fmt->matches[i].bo = 1;
+        if (fmt->matches[i].col < 0)
+            fmt->matches[i].col = 0;
+        if (fmt->matches[i].col + 1 > fmt->nb_cols)
+            fmt->nb_cols = fmt->matches[i].col + 1;
+    }
+}
+
 void format_resolve(format_t *fmt, int nb)
 {
     int fit = log2_up(nb) - 1;
@@ -175,6 +195,7 @@ void format_resolve(format_t *fmt, int nb)
         fmt->losses = SWISS_MAX;
     if (fmt->advance < 1)
         fmt->advance = 1;
+    resolve_bracket(fmt);
 }
 
 /*

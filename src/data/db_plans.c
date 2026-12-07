@@ -36,7 +36,7 @@ void db_parse_plan_phase(library_t *lib, char **fields, int nb)
     plan = (tplan_t *)plan_by_id(lib, atoi(fields[0]));
     if (!plan || atoi(fields[1]) != plan->nb_phases)
         return;
-    db_format_parse(&fmt, fields + 3);
+    db_format_parse(&fmt, fields + 3, nb - 3);
     plan_phase_add(plan, &fmt, atoi(fields[2]));
 }
 

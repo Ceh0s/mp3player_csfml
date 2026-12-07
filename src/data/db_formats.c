@@ -5,7 +5,11 @@
 ** a format of phase in a line (tournament_formats.tsv for those of the
 ** author, tournament_phases.tsv for the copy kept by a phase): name,
 ** type, bo, bo_final, third, reset, group_size, nb_groups, advance,
-** wins, losses, modulable, tie-breakers (by name, separated by ',')
+** wins, losses, modulable, tie-breakers (by name, separated by ','),
+** free bracket ("-" for the other types, absent from the old lines):
+** "columns/match;match..." , a match = "col,bo,side,side,place,place"
+** with a side "s3" (seed 3), "w5" / "l5" (winner / loser of the match
+** 5, from 0) or "-"
 */
 
 #include "mp3player.h"
@@ -28,10 +32,68 @@ static void parse_ties(format_t *fmt, char const *field)
     }
 }
 
+static void parse_side(bmatch_t *m, int side, char const *text)
+{
+    char const keys[4] = {'-', 's', 'w', 'l'};
+
+    m->kind[side] = SRC_NONE;
+    m->value[side] = 0;
+    for (int k = 1; k < 4; k++)
+        if (text[0] == keys[k]) {
+            m->kind[side] = k;
+            m->value[side] = atoi(text + 1);
+        }
+}
+
 /*
-** fields : the FORMAT_FIELDS fields of the format
+** one match "col,bo,side,side,place,place"; returns 1 if it is read
 */
-void db_format_parse(format_t *fmt, char **fields)
+static int parse_match(bmatch_t *m, char *text)
+{
+    char *parts[6];
+    char *rest = NULL;
+    int nb = 0;
+
+    parts[0] = strtok_r(text, ",", &rest);
+    while (parts[nb] && nb < 5) {
+        nb++;
+        parts[nb] = strtok_r(NULL, ",", &rest);
+    }
+    if (nb < 5 || !parts[5])
+        return 0;
+    m->col = atoi(parts[0]);
+    m->bo = atoi(parts[1]);
+    parse_side(m, 0, parts[2]);
+    parse_side(m, 1, parts[3]);
+    m->place[0] = atoi(parts[4]);
+    m->place[1] = atoi(parts[5]);
+    return 1;
+}
+
+static void parse_bracket(format_t *fmt, char const *field)
+{
+    char *copy = strdup(field);
+    char *slash = copy ? strchr(copy, '/') : NULL;
+    char *text = NULL;
+    char *rest = NULL;
+
+    if (!slash) {
+        free(copy);
+        return;
+    }
+    fmt->nb_cols = atoi(copy);
+    text = strtok_r(slash + 1, ";", &rest);
+    while (text && fmt->nb_matches < BRACKET_MAX) {
+        fmt->nb_matches += parse_match(&fmt->matches[fmt->nb_matches], text);
+        text = strtok_r(NULL, ";", &rest);
+    }
+    free(copy);
+}
+
+/*
+** fields : the nb fields of the format (FORMAT_FIELDS at least)
+*/
+void db_format_parse(format_t *fmt, char **fields, int nb)
 {
     memset(fmt, 0, sizeof(format_t));
     snprintf(fmt->name, TOURNEY_NAME, "%s", fields[0]);
@@ -47,7 +109,38 @@ void db_format_parse(format_t *fmt, char **fields)
     fmt->losses = atoi(fields[10]);
     fmt->modulable = atoi(fields[11]) == 1;
     parse_ties(fmt, fields[12]);
+    if (nb > FORMAT_FIELDS && fmt->type == FMT_CUSTOM)
+        parse_bracket(fmt, fields[13]);
     format_resolve(fmt, 0);
+}
+
+static void write_side(FILE *file, bmatch_t const *m, int side)
+{
+    char const keys[4] = {'-', 's', 'w', 'l'};
+
+    if (m->kind[side] == SRC_NONE)
+        fprintf(file, "-");
+    else
+        fprintf(file, "%c%d", keys[m->kind[side]], m->value[side]);
+}
+
+static void write_bracket(FILE *file, format_t const *fmt)
+{
+    bmatch_t const *m = NULL;
+
+    if (fmt->type != FMT_CUSTOM) {
+        fprintf(file, "-");
+        return;
+    }
+    fprintf(file, "%d/", fmt->nb_cols);
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        m = &fmt->matches[i];
+        fprintf(file, "%s%d,%d,", i > 0 ? ";" : "", m->col, m->bo);
+        write_side(file, m, 0);
+        fprintf(file, ",");
+        write_side(file, m, 1);
+        fprintf(file, ",%d,%d", m->place[0], m->place[1]);
+    }
 }
 
 /*
@@ -66,7 +159,9 @@ void db_format_write(FILE *file, format_t const *fmt)
             fprintf(file, "%s%s", nb > 0 ? "," : "", tiebreak_key(fmt->ties[i]));
             nb++;
         }
-    fprintf(file, "%s\n", nb == 0 ? "none" : "");
+    fprintf(file, "%s\t", nb == 0 ? "none" : "");
+    write_bracket(file, fmt);
+    fprintf(file, "\n");
 }
 
 /*
@@ -78,7 +173,7 @@ void db_parse_format(library_t *lib, char **fields, int nb)
 
     if (nb < 1 + FORMAT_FIELDS || atoi(fields[0]) <= 0)
         return;
-    db_format_parse(&fmt, fields + 1);
+    db_format_parse(&fmt, fields + 1, nb - 1);
     fmt.id = atoi(fields[0]);
     format_add(lib, &fmt);
 }

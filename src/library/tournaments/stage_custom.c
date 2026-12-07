@@ -1,0 +1,230 @@
+/*
+** EPITECH PROJECT, 2025
+** mp3player
+** File description:
+** free bracket phase (drawn by the author, format_t.matches), played
+** again from its seeds and its games: each side takes its seed (a bye
+** past the players of the phase) or the winner / loser of an earlier
+** match; a winner or loser who goes nowhere after its match gets its
+** place (given by hand, else the automatic one); the drawing follows the
+** columns, a match at the height of the matches whose winners it takes
+*/
+
+#include "mp3player.h"
+
+/*
+** used[2 * i + out] = 1 if the winner (out 0) or the loser (out 1) of
+** the match i goes to another match
+*/
+static void outputs_used(format_t const *fmt, char *used)
+{
+    bmatch_t const *m = NULL;
+
+    memset(used, 0, 2 * BRACKET_MAX);
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        m = &fmt->matches[i];
+        for (int s = 0; s < 2; s++)
+            if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
+                && m->value[s] >= 0 && m->value[s] < fmt->nb_matches)
+                used[2 * m->value[s] + (m->kind[s] == SRC_LOSE)] = 1;
+    }
+}
+
+/*
+** in a column: the winner then the loser of a match whose winner goes
+** nowhere each get the next place (final 1, 2, match for the third place
+** 3, 4); then the losers put out by the other matches share the next ones
+*/
+static int column_places(format_t const *fmt, char const *used, int col,
+    int *place, int next)
+{
+    int out = 0;
+
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        if (fmt->matches[i].col != col || used[2 * i])
+            continue;
+        place[2 * i] = next++;
+        if (!used[2 * i + 1])
+            place[2 * i + 1] = next++;
+    }
+    for (int i = 0; i < fmt->nb_matches; i++)
+        if (fmt->matches[i].col == col && used[2 * i]
+            && !used[2 * i + 1]) {
+            place[2 * i + 1] = next;
+            out++;
+        }
+    return next + out;
+}
+
+/*
+** place[2 * i + out] : place of the winner (out 0) or the loser (out 1)
+** of the match i if it goes nowhere after it, else 0; the same place for
+** several of them = places shared
+*/
+void custom_places(format_t const *fmt, int *place)
+{
+    char used[2 * BRACKET_MAX];
+    int next = 1;
+    int manual = 0;
+
+    outputs_used(fmt, used);
+    memset(place, 0, 2 * BRACKET_MAX * sizeof(int));
+    for (int col = fmt->nb_cols - 1; col >= 0; col--)
+        next = column_places(fmt, used, col, place, next);
+    for (int i = 0; i < 2 * fmt->nb_matches; i++) {
+        manual = fmt->matches[i / 2].place[i % 2];
+        if (place[i] > 0 && manual > 0)
+            place[i] = manual;
+    }
+}
+
+/*
+** the number of places of the bracket: its highest seed
+*/
+int custom_seeds(format_t const *fmt)
+{
+    int most = 0;
+    bmatch_t const *m = NULL;
+
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        m = &fmt->matches[i];
+        for (int s = 0; s < 2; s++)
+            if (m->kind[s] == SRC_SEED && m->value[s] > most)
+                most = m->value[s];
+    }
+    return most;
+}
+
+/*
+** height of m[i]: the mean of the matches whose winners it takes, never
+** over the match above it in its column
+*/
+static float match_y(stage_t const *st, int i)
+{
+    tmatch_t const *m = &st->m[i];
+    int first = i == 0 || st->m[i - 1].col != m->col;
+    float lowest = first ? TOUR_UNIT / 2 : st->m[i - 1].y + TOUR_UNIT;
+    float sum = 0;
+    int nb = 0;
+
+    for (int s = 0; s < 2; s++)
+        if (m->from[s] >= 0) {
+            sum += st->m[m->from[s]].y;
+            nb++;
+        }
+    if (nb > 0 && sum / nb > lowest)
+        return sum / nb;
+    return lowest;
+}
+
+/*
+** rounds = columns, places of the matches on the screen, lines from the
+** matches whose winners they take; the matches are already empty
+** (stage_room)
+*/
+void custom_layout(stage_t *st)
+{
+    format_t const *fmt = &st->fmt;
+    bmatch_t const *b = NULL;
+    tmatch_t *m = NULL;
+
+    st->height = 0;
+    for (int c = 0, i = 0; c <= fmt->nb_cols; c++) {
+        while (i < fmt->nb_matches && fmt->matches[i].col < c)
+            i++;
+        st->base[c] = i;
+    }
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        b = &fmt->matches[i];
+        m = &st->m[i];
+        m->round = b->col;
+        m->match = i - st->base[b->col];
+        m->col = b->col;
+        m->need = b->bo / 2 + 1;
+        for (int s = 0; s < 2; s++)
+            m->from[s] = b->kind[s] == SRC_WIN ? b->value[s] : -1;
+        m->y = match_y(st, i);
+        if (m->y + TOUR_UNIT / 2 + 8 > st->height)
+            st->height = m->y + TOUR_UNIT / 2 + 8;
+    }
+    st->cols = fmt->nb_cols > 0 ? fmt->nb_cols : 1;
+}
+
+/*
+** a side from its seed, or from the match it comes from once played
+*/
+static void fill_side(stage_t *st, phase_t const *ph, int i, int s)
+{
+    bmatch_t const *b = &st->fmt.matches[i];
+    tmatch_t *m = &st->m[i];
+    tmatch_t const *src = NULL;
+    int from = 0;
+
+    if (b->kind[s] == SRC_SEED) {
+        m->ids[s] = b->value[s] <= ph->nb_players
+            ? ph->players[b->value[s] - 1] : TOURNEY_BYE;
+        m->seeds[s] = b->value[s] <= ph->nb_players ? b->value[s] - 1 : -1;
+        return;
+    }
+    if (b->kind[s] == SRC_NONE || b->value[s] < 0 || b->value[s] >= i) {
+        m->ids[s] = TOURNEY_BYE;
+        return;
+    }
+    src = &st->m[b->value[s]];
+    if (src->winner < 0)
+        return;
+    from = b->kind[s] == SRC_WIN ? src->winner : 1 - src->winner;
+    m->ids[s] = src->ids[from];
+    m->seeds[s] = src->seeds[from];
+}
+
+/*
+** a player going nowhere after its match gets its place, shared with
+** the others at the same one
+*/
+static void standings(stage_t *st)
+{
+    int place[2 * BRACKET_MAX];
+    int count[2 * BRACKET_MAX + 2] = {0};
+    tmatch_t const *m = NULL;
+    tplace_t *p = NULL;
+    int seed = 0;
+
+    custom_places(&st->fmt, place);
+    for (int i = 0; i < 2 * st->nb; i++)
+        if (place[i] > 0 && place[i] <= 2 * BRACKET_MAX)
+            count[place[i]]++;
+    st->done = 1;
+    for (int i = 0; i < 2 * st->nb; i++) {
+        m = &st->m[i / 2];
+        st->done &= m->winner >= 0;
+        if (m->winner < 0 || place[i] <= 0 || place[i] > 2 * BRACKET_MAX)
+            continue;
+        seed = i % 2 == 0 ? m->seeds[m->winner] : m->seeds[1 - m->winner];
+        if (seed < 0)
+            continue;
+        p = &st->rank[seed];
+        p->place = place[i];
+        p->last = place[i] + count[place[i]] - 1;
+        if (p->last > st->nb_players)
+            p->last = st->nb_players;
+        p->out = i % 2 == 0 && place[i] == 1 ? 2 : 1;
+    }
+}
+
+int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
+{
+    if (stage_room(st, st->fmt.nb_matches, st->fmt.nb_cols) == 84)
+        return 84;
+    custom_layout(st);
+    stage_sort_games(tour, st);
+    for (int i = 0; i < st->nb; i++) {
+        fill_side(st, ph, i, 0);
+        fill_side(st, ph, i, 1);
+        stage_settle(tour, st, i);
+    }
+    stage_players(st, ph);
+    standings(st);
+    stage_sort_rank(st);
+    return 0;
+}

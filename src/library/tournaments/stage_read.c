@@ -109,6 +109,8 @@ void stage_round_name(stage_t const *st, int index, char *buf)
         groups_round_name(st, index, buf);
     if (st->fmt.type == FMT_SWISS)
         swiss_round_name(st, index, buf);
+    if (st->fmt.type == FMT_CUSTOM)
+        snprintf(buf, 64, "Tour %d", m->round + 1);
 }
 
 /*

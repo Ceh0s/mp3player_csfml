@@ -39,15 +39,20 @@ static tmatch_t *upper_match(stage_t *st, int r, int k)
 ** the match k of the round j of the lower bracket gets the loser of
 ** this match of the upper one: reversed, then its two halves swapped,
 ** one round out of two, so that two players meet again as late as
-** possible
+** possible (also for a free bracket made from it: custom_from.c)
 */
-static int upper_feed(stage_t const *st, int j, int k)
+int double_upper_feed(int size, int j, int k)
 {
-    int nb = lower_count(st, j);
+    int nb = size >> (2 + j / 2);
 
     if ((j - 1) / 2 % 2 == 0)
         return nb - 1 - k;
     return (k + nb / 2) % nb;
+}
+
+static int upper_feed(stage_t const *st, int j, int k)
+{
+    return double_upper_feed(st->size, j, k);
 }
 
 static void place_match(stage_t *st, tmatch_t *m, int index)

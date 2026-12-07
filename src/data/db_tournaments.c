@@ -117,7 +117,7 @@ void db_parse_tournament_phase(library_t *lib, char **fields, int nb)
     tour = tournament_by_id(lib, atoi(fields[0]));
     if (!tour || tour->legacy || atoi(fields[1]) != tour->nb_phases)
         return;
-    db_format_parse(&fmt, fields + 2);
+    db_format_parse(&fmt, fields + 2, nb - 2);
     tournament_phase_add(tour, &fmt, NULL, 0);
 }
 

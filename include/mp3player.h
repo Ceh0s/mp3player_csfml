@@ -145,7 +145,7 @@
     #define FORMAT_FIELDS 13
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
-        "\tmodulable\ttiebreaks"
+        "\tmodulable\ttiebreaks\tbracket"
     #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
@@ -1159,7 +1159,7 @@ void db_parse_tournament_phase(library_t *lib, char **fields, int nb);
 void db_parse_tournament_phase_player(library_t *lib, char **fields,
     int nb);
 void db_tournaments_loaded(library_t *lib);
-void db_format_parse(format_t *fmt, char **fields);
+void db_format_parse(format_t *fmt, char **fields, int nb);
 void db_format_write(FILE *file, format_t const *fmt);
 void db_parse_format(library_t *lib, char **fields, int nb);
 int db_save_formats(library_t *lib);
@@ -1233,6 +1233,13 @@ void place_text(tplace_t const *p, char *buf);
 void seed_places(int size, int *places);
 float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+void custom_layout(stage_t *st);
+void custom_places(format_t const *fmt, int *place);
+int custom_seeds(format_t const *fmt);
+int custom_from_single(format_t *fmt, int size, int third);
+int custom_from_double(format_t *fmt, int size);
+int double_upper_feed(int size, int j, int k);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int stage_grow(void **array, int *cap, int need, size_t size);
