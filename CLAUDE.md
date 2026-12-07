@@ -113,6 +113,9 @@ src/scene/             table des scènes
                        celui de la suisse : _swiss), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
+                       éditeur d'un bracket libre (_bracket_edit : aperçu,
+                       clic puis clic ; _bracket_panel : match choisi,
+                       « Partir de… »),
                        (_bracket : curseur en cadre blanc, défilement en largeur
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
                        choix d'un match au clavier (_navigate : touche d'action,
@@ -238,6 +241,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        prévue : tournament_plan.c), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, élimination directe : stage_single.c, double
                        élimination : stage_double.c, groupes : stage_groups.c,
+                       bracket libre : stage_custom.c, fait d'une élimination
+                       d'origine : custom_from.c, modifié : custom_edit.c,
                        ronde suisse : stage_swiss.c, appariements :
                        swiss_pairs.c, classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
@@ -584,6 +589,42 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.37 — Bracket libre (faite)
+Plan : `docs/plans/phase_4.37_bracket_libre.md` (`Features_and_bugs.md` du 2026-12-07,
+point 3 : la page « Formats » existait, l'auteur voulait « l'organiser comme on veut »),
+trois sous-étapes commitées à part :
+1. **Faite** : type de phase « Bracket libre » (`FMT_CUSTOM`) : matchs (`bmatch_t`, au
+   plus `BRACKET_MAX` = 128) rangés par colonne, chaque côté = une tête de série, le
+   vainqueur ou le perdant d'un match d'avant ; BO par match ; colonne `bracket` en fin
+   des colonnes d'un format (`tournament_formats.tsv`, `tournament_phases.tsv`,
+   `tournament_plan_phases.tsv` : `colonnes/col,bo,s3,w5,place,place;…`, `-` pour les
+   autres types). Moteur `stage_custom.c` : un match à la hauteur des matchs dont il prend
+   le vainqueur (trait seulement depuis une colonne d'avant), tête de série au-delà des
+   joueurs = exempt. Places des sorties sans suite (`custom_places`) : automatiques
+   (colonnes de la dernière à la première ; un match dont le vainqueur ne va nulle part
+   place son vainqueur puis son perdant, finale 1-2, petite finale 3-4 ; puis les perdants
+   éliminés de la colonne se partagent les suivantes) ou données à la main, même place =
+   partagée. Qualifiés pour la phase suivante : vainqueurs sans suite placés dans les N
+   premiers (N = leur nombre). « Partir de… » (`custom_from.c`) : élimination directe
+   (3e place en option) ou double élimination de 2 à 128 / 4 à 64 joueurs, mêmes
+   rencontres et places que les formats d'origine (vérifié par un banc d'essai, toutes
+   tailles, exempts compris), grande finale sans reset (un match joué selon un
+   résultat ne s'écrit pas).
+2. **Faite** : éditeur plein écran (`TOUR_BEDIT`, `bedit_t` dans `tourscene_t`), ouvert
+   par « Éditer le bracket » du panneau d'un format (page des formats, modèle, phase en
+   cours d'ajout ; retour = ce panneau, enregistrement comme avant). Aperçu en direct
+   (moteur sans joueurs), sources écrites dans chaque côté, places « V 1 » / « P 5-8 ».
+   Clic sur un côté, puis clic sur un match d'avant = son vainqueur, clic droit = son
+   perdant (une sortie déjà prise est déplacée) ; « + » d'une colonne = match en bas ;
+   panneau du match : BO, monter / descendre, changer de colonne (refusé si une source
+   passerait après), supprimer, sources par « < > » (seulement les libres), places à la
+   main (« Auto »). Premier problème en rouge (côté vide, tête de série absente ou en
+   double). Maj + molette = largeur.
+3. **Faite** : « Lancer la phase » refusé (raison en rouge) si le bracket a un problème ou
+   moins de places que de joueurs cochés (`format_playable`) ; idem phase suivante d'un
+   modèle (création, simulation) ; l'éditeur de modèle nomme la première phase à
+   problème.
 
 ### Phase 4.36 — Classement mixte (faite)
 Plan : `docs/plans/phase_4.36_classement_mixte.md` (étape 3 de la phase 4.32, fin).

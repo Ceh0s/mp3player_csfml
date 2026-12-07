@@ -183,7 +183,10 @@ static void fill_side(stage_t *st, phase_t const *ph, int i, int s)
 
 /*
 ** a player going nowhere after its match gets its place, shared with
-** the others at the same one
+** the others at the same one; a winner going nowhere is qualified (for
+** the next phase) if its place is among the first ones, as many as
+** there are such winners (a final: only the first; four brackets whose
+** winners are 1-4: the four of them)
 */
 static void standings(stage_t *st)
 {
@@ -192,11 +195,14 @@ static void standings(stage_t *st)
     tmatch_t const *m = NULL;
     tplace_t *p = NULL;
     int seed = 0;
+    int winners = 0;
 
     custom_places(&st->fmt, place);
-    for (int i = 0; i < 2 * st->nb; i++)
+    for (int i = 0; i < 2 * st->nb; i++) {
         if (place[i] > 0 && place[i] <= 2 * BRACKET_MAX)
             count[place[i]]++;
+        winners += i % 2 == 0 && place[i] > 0;
+    }
     st->done = 1;
     for (int i = 0; i < 2 * st->nb; i++) {
         m = &st->m[i / 2];
@@ -211,7 +217,7 @@ static void standings(stage_t *st)
         p->last = place[i] + count[place[i]] - 1;
         if (p->last > st->nb_players)
             p->last = st->nb_players;
-        p->out = i % 2 == 0 && place[i] == 1 ? 2 : 1;
+        p->out = i % 2 == 0 && place[i] <= winners ? 2 : 1;
     }
 }
 

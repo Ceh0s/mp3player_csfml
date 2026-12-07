@@ -199,6 +199,25 @@ void format_resolve(format_t *fmt, int nb)
 }
 
 /*
+** 1 if a phase of nb players can be played with this format; else why
+** (96 bytes): a free bracket with a problem or less places
+*/
+int format_playable(format_t const *fmt, int nb, char *why)
+{
+    int seeds = 0;
+
+    if (fmt->type != FMT_CUSTOM)
+        return 1;
+    if (custom_problem(fmt, why))
+        return 0;
+    seeds = custom_seeds(fmt);
+    if (nb <= seeds)
+        return 1;
+    snprintf(why, 96, "Ce bracket a %d places.", seeds);
+    return 0;
+}
+
+/*
 ** a format of the list by its id (a built-in one or one of the author)
 */
 format_t const *format_by_id(library_t const *lib, int id)

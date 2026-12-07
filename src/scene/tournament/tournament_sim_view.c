@@ -178,12 +178,14 @@ static int next_phase(app_t *app)
     tournament_t *tour = scene->tour;
     int *players = malloc((tour->nb_players + 1) * sizeof(int));
     format_t fmt;
+    char why[96];
     int nb = 0;
 
     if (!players)
         return 0;
     nb = tournament_plan_next(app->lib, tour, &fmt, players);
-    if (nb >= 2 && tournament_phase_add(tour, &fmt, players, nb)) {
+    if (nb >= 2 && format_playable(&fmt, nb, why)
+        && tournament_phase_add(tour, &fmt, players, nb)) {
         free(players);
         tour_show_phase(app, tour->nb_phases - 1);
         return 1;

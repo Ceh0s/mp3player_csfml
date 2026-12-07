@@ -1199,6 +1199,7 @@ char const *tiebreak_key(int tie);
 int tiebreak_find(char const *key);
 int format_can_modulate(format_type_t type);
 void format_resolve(format_t *fmt, int nb);
+int format_playable(format_t const *fmt, int nb, char *why);
 format_t const *format_by_id(library_t const *lib, int id);
 format_t *format_add(library_t *lib, format_t const *fmt);
 void format_remove(library_t *lib, format_t const *fmt);

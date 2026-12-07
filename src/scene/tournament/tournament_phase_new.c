@@ -105,12 +105,14 @@ int tour_plan_launch(app_t *app)
     tournament_t *tour = scene->tour;
     int *players = malloc((tour->nb_players + 1) * sizeof(int));
     format_t fmt;
+    char why[96];
     int nb = 0;
 
     if (!players)
         return 0;
     nb = tournament_plan_next(app->lib, tour, &fmt, players);
-    if (nb >= 2 && tournament_phase_add(tour, &fmt, players, nb)) {
+    if (nb >= 2 && format_playable(&fmt, nb, why)
+        && tournament_phase_add(tour, &fmt, players, nb)) {
         db_save_tournaments(app->lib);
         free(players);
         tour_open(app, tour);
@@ -315,9 +317,14 @@ static void bottom(app_t *app, tourscene_t *scene)
 {
     float y = 840 + app->extra_h;
     float go[4] = {1430, y, 350, 56};
+    char why[96];
+    int ok = format_playable(&scene->fmt, tour_checked(scene), why);
 
     save_format(app, y);
-    if (tour_checked(scene) < 2) {
+    if (!ok)
+        widget_fit(app, why, (float [4]){go[0], y - 36, 20, go[2]},
+            &(sfColor){255, 110, 110, 255});
+    if (tour_checked(scene) < 2 || !ok) {
         if (app->wg->mode == WG_DRAW)
             widget_icon(app, (float [4]){go[0] + 8, y + 4, 48, 48},
                 ICON_CHECK, ICON_DIM);

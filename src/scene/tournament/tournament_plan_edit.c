@@ -192,6 +192,24 @@ static int phase_row(app_t *app, int k, float y)
     return 0;
 }
 
+/*
+** the first phase whose free bracket has a problem
+*/
+static void problems(app_t *app, tplan_t const *plan, float y)
+{
+    char why[96];
+    char text[128];
+
+    for (int k = 0; k < plan->nb_phases; k++)
+        if (plan->phases[k].fmt.type == FMT_CUSTOM
+            && custom_problem(&plan->phases[k].fmt, why)) {
+            snprintf(text, sizeof(text), "Phase %d : %s", k + 1, why);
+            widget_fit(app, text, (float [4]){EDIT_X, y + 12, 22, 760},
+                &(sfColor){255, 110, 110, 255});
+            return;
+        }
+}
+
 static void phases(app_t *app, tplan_t *plan)
 {
     char text[32];
@@ -205,6 +223,7 @@ static void phases(app_t *app, tplan_t *plan)
             return;
         y += PLAN_ROW;
     }
+    problems(app, plan, y + 60);
     if (plan->nb_phases < PLAN_MAX && widget_icon_tip(app, (float [4]){EDIT_X,
             y + 4, 44, 44}, ICON_PLUS, "Ajouter une phase"))
         plan_phase_add(plan, &plan->phases[plan->nb_phases - 1].fmt, 0);
