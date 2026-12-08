@@ -545,6 +545,37 @@ typedef struct takeout_s {
     int few;
 } takeout_t;
 
+/*
+** keyboard shortcuts (src/core/shortcuts.c), their keys in settings_t
+*/
+typedef enum shortcut_id_e {
+    SC_PLAY,
+    SC_NEXT,
+    SC_PREVIOUS,
+    SC_BACK,
+    SC_FORWARD,
+    SC_START,
+    SC_VOLUME_UP,
+    SC_VOLUME_DOWN,
+    SC_MUTE,
+    SC_SHUFFLE,
+    SC_REPEAT,
+    SC_ACTION,
+    SC_DELETE,
+    NB_SHORTCUTS
+} shortcut_id_t;
+
+/*
+** key : its name in settings.tsv, label : on the settings screen, code :
+** its key by default, global : 1 for those of the player (every screen)
+*/
+typedef struct shortcut_s {
+    char const *key;
+    char const *label;
+    int code;
+    int global;
+} shortcut_t;
+
 typedef struct settings_s {
     int help;
     int dup_remove;
@@ -558,8 +589,9 @@ typedef struct settings_s {
     int battle_random;
     int links_ordered;
     int periods_started;
-    /* sfKeyCode of the key that moves in a bracket with the arrows */
-    int action_key;
+    /* sfKeyCode of each shortcut (keys[SC_ACTION] : moves in a bracket
+    with the arrows) */
+    int keys[NB_SHORTCUTS];
     /* what the simulation of the tournaments draws by (SIM_...) */
     int sim_base;
     /* "Classement VRS" shows the mixed ranking (it then invites and

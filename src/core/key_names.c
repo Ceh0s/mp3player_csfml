@@ -2,7 +2,7 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** name of a key on the screen (the action key of the settings): letters,
+** name of a key on the screen (the shortcuts of the settings): letters,
 ** digits, F1 to F12 and the usual keys, else "Touche n"
 */
 
@@ -29,7 +29,18 @@ static const key_label_t labels[] = {
     {sfKeyPageUp, "Page précédente"},
     {sfKeyPageDown, "Page suivante"},
     {sfKeyPause, "Pause"},
-    {sfKeyMenu, "Menu"}
+    {sfKeyMenu, "Menu"},
+    {sfKeySpace, "Espace"},
+    {sfKeyEqual, "="},
+    {sfKeyHyphen, "-"},
+    {sfKeySemicolon, ";"},
+    {sfKeyComma, ","},
+    {sfKeyPeriod, "."},
+    {sfKeySlash, "/"},
+    {sfKeyAdd, "Pavé +"},
+    {sfKeySubtract, "Pavé -"},
+    {sfKeyMultiply, "Pavé *"},
+    {sfKeyDivide, "Pavé /"}
 };
 
 /*

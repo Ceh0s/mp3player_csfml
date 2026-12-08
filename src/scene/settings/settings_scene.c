@@ -8,6 +8,9 @@
 
 #include "mp3player.h"
 
+#define SHORTCUT_TOP 185
+#define SHORTCUT_H 46
+
 static const sfColor gray = {180, 180, 180, 255};
 
 /*
@@ -40,6 +43,7 @@ int settings_init(app_t *app)
     app->settings->bg = background_create(BG_BLUR_PATH,
         &app->settings->bg_texture);
     app->settings->panel = rect_create(panel, &dark);
+    app->settings->taken = -1;
     if (!app->settings->bg || !app->settings->panel)
         return 84;
     return 0;
@@ -64,41 +68,69 @@ static void switch_row(app_t *app, float y, int *value,
 /*
 ** a click waits for a key (a second click or Escape gives up)
 */
-static void action_key_row(app_t *app, float y)
+static void shortcut_row(app_t *app, int i, float y)
 {
     setscene_t *scene = app->settings;
-    char line[64];
     char key[32];
 
-    if (scene->wait_key)
-        snprintf(line, sizeof(line), "Appuie sur une touche…");
+    widget_text(app, shortcut_get(i)->label, (float [3]){1000, y + 8, 22},
+        &sfWhite);
+    if (scene->wait_key == i + 1)
+        snprintf(key, sizeof(key), "Appuie sur une touche…");
     else
-        snprintf(line, sizeof(line), "Touche d'action : %s",
-            key_name(app->lib->settings.action_key, key));
-    widget_text(app, scene->wait_key ? "Échap : annuler"
-        : "Tournois : choisir un match au clavier",
-        (float [3]){680, y + 14, 24}, &gray);
-    if (widget_button(app, (float [4]){130, y, 520, 56}, line))
-        scene->wait_key = !scene->wait_key;
+        key_name(app->lib->settings.keys[i], key);
+    if (widget_button(app, (float [4]){1420, y, 340, 40}, key)) {
+        scene->wait_key = scene->wait_key == i + 1 ? 0 : i + 1;
+        scene->taken = -1;
+    }
+}
+
+static void shortcuts(app_t *app)
+{
+    setscene_t *scene = app->settings;
+    char text[96];
+    float y = SHORTCUT_TOP + NB_SHORTCUTS * SHORTCUT_H;
+
+    widget_text(app, "Raccourcis", (float [3]){1000, 130, 28}, &sfWhite);
+    for (int i = 0; i < NB_SHORTCUTS; i++)
+        shortcut_row(app, i, SHORTCUT_TOP + i * SHORTCUT_H);
+    if (scene->wait_key)
+        widget_text(app, "Échap : annuler", (float [3]){1000, y + 10, 22},
+            &gray);
+    if (scene->taken >= 0) {
+        snprintf(text, sizeof(text), "Touche déjà prise : %s",
+            shortcut_get(scene->taken)->label);
+        widget_text(app, text, (float [3]){1000, y + 40, 22},
+            &(sfColor){255, 110, 110, 255});
+    }
 }
 
 /*
-** the keys that already do something are not taken
+** the keys that already do something are not taken, nor one of another
+** shortcut (named)
 */
 static void take_key(app_t *app, sfKeyCode code)
 {
-    sfKeyCode const used[] = {sfKeyEnter, sfKeySpace, sfKeyUp, sfKeyDown,
-        sfKeyLeft, sfKeyRight, sfKeyF11, sfKeyUnknown};
+    sfKeyCode const used[] = {sfKeyEnter, sfKeyEscape, sfKeyUp, sfKeyDown,
+        sfKeyLeft, sfKeyRight, sfKeyF11, sfKeyBackspace, sfKeyUnknown};
+    setscene_t *scene = app->settings;
+    int i = scene->wait_key - 1;
+    int other = shortcut_of(app, code);
 
     if (code == sfKeyEscape) {
-        app->settings->wait_key = 0;
+        scene->wait_key = 0;
         return;
     }
-    for (size_t i = 0; i < sizeof(used) / sizeof(used[0]); i++)
-        if (code == used[i])
+    for (size_t k = 0; k < sizeof(used) / sizeof(used[0]); k++)
+        if (code == used[k])
             return;
-    app->lib->settings.action_key = code;
-    app->settings->wait_key = 0;
+    if (other >= 0 && other != i) {
+        scene->taken = other;
+        return;
+    }
+    app->lib->settings.keys[i] = code;
+    scene->wait_key = 0;
+    scene->taken = -1;
     db_save_settings(app->lib);
 }
 
@@ -110,7 +142,7 @@ static void view(app_t *app)
     switch_row(app, 250, &set->help, help);
     switch_row(app, 330, &set->ellipsis, ellipsis);
     switch_row(app, 410, &set->dark, dark_mode);
-    action_key_row(app, 490);
+    shortcuts(app);
     if (widget_back(app))
         scene_back(app);
 }

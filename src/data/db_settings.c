@@ -63,9 +63,10 @@ void db_parse_setting(library_t *lib, char **fields, int nb)
         lib->settings.bracket_lines = value != 0;
     if (strcmp(fields[0], "bracket_grid") == 0)
         lib->settings.bracket_grid = value != 0;
-    if (strcmp(fields[0], "action_key") == 0 && value >= 0
-        && value < sfKeyCount)
-        lib->settings.action_key = value;
+    for (int i = 0; i < NB_SHORTCUTS; i++)
+        if (strcmp(fields[0], shortcut_get(i)->key) == 0 && value >= 0
+            && value < sfKeyCount)
+            lib->settings.keys[i] = value;
     if (strcmp(fields[0], "next_song") == 0 && value > lib->next_song)
         lib->next_song = value;
     if (strcmp(fields[0], "next_artist") == 0 && value > lib->next_artist)
@@ -81,7 +82,8 @@ void db_load_settings(library_t *lib)
     lib->settings.help = 1;
     lib->settings.volume = 100;
     lib->settings.ellipsis = 1;
-    lib->settings.action_key = sfKeyTab;
+    for (int i = 0; i < NB_SHORTCUTS; i++)
+        lib->settings.keys[i] = shortcut_get(i)->code;
     lib->settings.mix_weight = 50;
     lib->settings.bracket_grid = 1;
     lib->settings.bracket_lines = 1;
@@ -111,7 +113,9 @@ int db_save_settings(library_t *lib)
     fprintf(file, "mix_weight\t%d\n", lib->settings.mix_weight);
     fprintf(file, "links_ordered\t%d\n", lib->settings.links_ordered);
     fprintf(file, "periods_started\t%d\n", lib->settings.periods_started);
-    fprintf(file, "action_key\t%d\n", lib->settings.action_key);
+    for (int i = 0; i < NB_SHORTCUTS; i++)
+        fprintf(file, "%s\t%d\n", shortcut_get(i)->key,
+            lib->settings.keys[i]);
     fprintf(file, "bracket_grid\t%d\n", lib->settings.bracket_grid);
     fprintf(file, "bracket_lines\t%d\n", lib->settings.bracket_lines);
     return tsv_commit(file, SETTINGS_DB);

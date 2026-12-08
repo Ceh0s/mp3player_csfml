@@ -63,13 +63,15 @@ typedef struct search_s {
 } search_t;
 
 /*
-** wait_key : 1 after a click on the action key, until a key is pressed
+** wait_key : 1 + the shortcut clicked, until a key is pressed (0 =
+** none); taken : the shortcut that has the key refused (-1 = none)
 */
 typedef struct setscene_s {
     sfTexture *bg_texture;
     sfSprite *bg;
     sfRectangleShape *panel;
     int wait_key;
+    int taken;
 } setscene_t;
 
 typedef struct home_s {

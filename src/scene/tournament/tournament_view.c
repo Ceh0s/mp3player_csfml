@@ -132,7 +132,7 @@ static void keys_help(app_t *app, tourscene_t const *scene, float y)
         snprintf(line, sizeof(line), "Entrée : jouer ce match");
     else
         snprintf(line, sizeof(line), "%s : choisir un match au clavier",
-            key_name(app->lib->settings.action_key, key));
+            key_name(app->lib->settings.keys[SC_ACTION], key));
     if (stage_next(&scene->stage) >= 0)
         widget_text(app, line, (float [3]){620, y + 30, 20}, &gray);
 }

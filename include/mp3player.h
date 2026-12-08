@@ -486,6 +486,9 @@ void tour_standings_view(app_t *app);
 void tour_page(app_t *app, int page);
 void tour_list_area(app_t *app, float height);
 char const *key_name(int code, char *buf);
+shortcut_t const *shortcut_get(int index);
+int shortcut_of(app_t *app, int code);
+void shortcut_run(app_t *app, int code);
 void battle_reload(app_t *app);
 void battle_restore(app_t *app);
 

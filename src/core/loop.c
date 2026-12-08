@@ -77,8 +77,8 @@ static void global_event(app_t *app, sfEvent *event)
         app->toggle_fullscreen = 1;
     if (event->key.code == sfKeyEscape && !own_escape(app))
         scene_back(app);
-    if (event->key.code == sfKeySpace && !typing(app))
-        player_toggle(app);
+    if (!typing(app))
+        shortcut_run(app, event->key.code);
 }
 
 static void autosave(app_t *app)

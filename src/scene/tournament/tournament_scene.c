@@ -109,7 +109,7 @@ static void bracket_key(app_t *app, sfKeyCode code)
     }
     if (scene->page != TOUR_PAGE_PHASE)
         return;
-    if ((int)code == app->lib->settings.action_key) {
+    if ((int)code == app->lib->settings.keys[SC_ACTION]) {
         tour_navigate_toggle(app);
         return;
     }
@@ -135,7 +135,8 @@ static void key(app_t *app, sfKeyCode code)
     if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0
         && code == sfKeyEnter)
         tour_bedit_name_end(app, 1);
-    if (scene->mode == TOUR_BEDIT && code == sfKeyDelete)
+    if (scene->mode == TOUR_BEDIT
+        && (int)code == app->lib->settings.keys[SC_DELETE])
         tour_bedit_delete(app);
     if (scene->mode == TOUR_BEDIT)
         tour_bedit_arrow(app, code);

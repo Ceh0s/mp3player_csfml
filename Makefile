@@ -6,6 +6,7 @@
 ##
 
 SRC_CORE	=	src/core/app_destroy.c\
+		src/core/shortcuts.c\
 		src/core/app_init.c\
 		src/core/instance_lock.c\
 		src/core/key_names.c\
