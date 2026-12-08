@@ -81,6 +81,7 @@ struct app_s {
     dlscene_t *dlscene;
     dupscene_t *dupscene;
     setscene_t *settings;
+    nowscene_t *now;
     statscene_t *stats;
     tourscene_t *tourscene;
     int tourney_open;

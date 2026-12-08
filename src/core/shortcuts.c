@@ -22,6 +22,7 @@ static const shortcut_t table[NB_SHORTCUTS] = {
     {"key_mute", "Muet", sfKeyM, 1},
     {"key_shuffle", "Lecture aléatoire", sfKeyS, 1},
     {"key_repeat", "Boucle", sfKeyR, 1},
+    {"key_now", "En écoute", sfKeyQ, 1},
     {"action_key", "Tournois : choisir un match", sfKeyTab, 0},
     {"key_delete", "Bracket libre : retirer", sfKeyDelete, 0}
 };
@@ -44,6 +45,28 @@ int shortcut_of(app_t *app, int code)
     return -1;
 }
 
+/*
+** "En écoute" is not opened over a screen whose work would be lost when
+** it is left (a bracket or a format being edited, the duplicates being
+** read); the pair of a battle is kept
+*/
+static void open_now(app_t *app)
+{
+    tour_mode_t mode = app->tourscene ? app->tourscene->mode : TOUR_LIST;
+
+    if (app->scene == NOW_PLAYING) {
+        scene_back(app);
+        return;
+    }
+    if (app->scene == DUPLICATES || (app->scene == TOURNAMENT
+        && mode != TOUR_LIST && mode != TOUR_BRACKET && mode != TOUR_MATCH
+        && mode != TOUR_VRS))
+        return;
+    if (app->scene == BATTLE)
+        battle_keep_pair(app);
+    scene_open(app, NOW_PLAYING);
+}
+
 static void player_shortcut(app_t *app, int shortcut)
 {
     if (shortcut == SC_PLAY)
@@ -63,6 +86,8 @@ static void player_shortcut(app_t *app, int shortcut)
         player_shuffle_toggle(app);
     if (shortcut == SC_REPEAT)
         player_repeat_next(app);
+    if (shortcut == SC_NOW)
+        open_now(app);
 }
 
 /*

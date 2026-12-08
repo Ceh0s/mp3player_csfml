@@ -35,6 +35,7 @@ typedef enum scene_id_e {
     SETTINGS,
     STATS,
     TOURNAMENT,
+    NOW_PLAYING,
     NB_SCENES
 } scene_id_t;
 
@@ -73,6 +74,18 @@ typedef struct setscene_s {
     int wait_key;
     int taken;
 } setscene_t;
+
+/*
+** "En écoute": its background, the bar at the bottom, the scroll of the
+** queue; jumped : 1 once the song playing was shown in it
+*/
+typedef struct nowscene_s {
+    sfTexture *bg_texture;
+    sfSprite *bg;
+    sfRectangleShape *bar;
+    scroll_t list;
+    int jumped;
+} nowscene_t;
 
 typedef struct home_s {
     sfTexture *bg_texture;

@@ -267,6 +267,13 @@ void scene_open(app_t *app, scene_id_t id);
 void scene_back(app_t *app);
 
 // src/scene/home
+void battle_keep_pair(app_t *app);
+int now_init(app_t *app);
+void now_event(app_t *app, sfEvent *event);
+void now_update(app_t *app);
+void now_draw(app_t *app);
+void now_layout(app_t *app);
+void now_destroy(app_t *app);
 int settings_init(app_t *app);
 void settings_event(app_t *app, sfEvent *event);
 void settings_draw(app_t *app);

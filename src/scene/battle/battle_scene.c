@@ -57,20 +57,30 @@ static void battle_key(app_t *app, sfKeyCode code)
 ** the same pair if both songs are still in it
 */
 /*
-** the rankings screen on its "Historique" tab; the same pair is shown
-** again when coming back (battle_restore), with the battles of the
-** artists, not their mean
+** the same pair is shown again when coming back from another screen
+** (battle_restore)
 */
-void battle_open_history(app_t *app)
+void battle_keep_pair(app_t *app)
 {
     battle_t *battle = app->battle;
-    ranking_keep_t keep = {1, TAB_HISTORY, 0, -1};
 
     preview_stop(app);
     if (battle->has_pair && battle->pair[0].song && battle->pair[1].song) {
         app->battle_keep[0] = battle->pair[0].song->id;
         app->battle_keep[1] = battle->pair[1].song->id;
     }
+}
+
+/*
+** the rankings screen on its "Historique" tab; the same pair is shown
+** again when coming back (battle_restore), with the battles of the
+** artists, not their mean
+*/
+void battle_open_history(app_t *app)
+{
+    ranking_keep_t keep = {1, TAB_HISTORY, 0, -1};
+
+    battle_keep_pair(app);
     app->ranking_keep = keep;
     app->ranking_mean = 0;
     scene_open(app, RANKING);

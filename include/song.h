@@ -560,6 +560,7 @@ typedef enum shortcut_id_e {
     SC_MUTE,
     SC_SHUFFLE,
     SC_REPEAT,
+    SC_NOW,
     SC_ACTION,
     SC_DELETE,
     NB_SHORTCUTS

@@ -71,6 +71,8 @@ src/core/              création/destruction de l'app, instance unique,
                        mais d'une ligne d'un coup : app->arrow_key, scroll_wheel ;
                        pas en mode clavier d'un bracket)
 src/scene/             table des scènes
+    now/               « En écoute » (Q) : titre en cours en grand, file de
+                       lecture, barre de lecture
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
                        Tournois / Classements / Statistiques / Doublons / Paramètres)
     library/           liste des musiques + barre de lecture (pochette du titre en
@@ -642,6 +644,12 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   Paramètres : liste « Raccourcis », clic puis la touche (Échap annule) ; une touche
   d'un autre raccourci est refusée en le nommant, comme Entrée, Échap, les flèches,
   F11 et Retour arrière.
+- **Fait** : page « En écoute » (scène `NOW_PLAYING`, `src/scene/now/`, raccourci Q,
+  comme YouTube Music ; Q ou Échap la referment) : pochette en grand, titre et
+  artistes à gauche, file de lecture à droite (titre en cours encadré, clic = le jouer,
+  ouverte sur lui), barre de lecture en bas. Pas ouverte par-dessus un travail qui
+  serait perdu (éditeur de bracket, formats, doublons) ; la paire d'une battle est
+  gardée (`battle_keep_pair`).
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer

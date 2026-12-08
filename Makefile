@@ -17,6 +17,7 @@ SRC_CORE	=	src/core/app_destroy.c\
 		src/core/window.c
 
 SRC_SCENE	=	src/scene/scene_nav.c\
+		src/scene/now/now_playing.c\
 		src/scene/scene_table.c\
 		src/scene/settings/settings_scene.c\
 		src/scene/stats/stats_bar.c\
