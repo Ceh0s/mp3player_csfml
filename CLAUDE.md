@@ -253,7 +253,7 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        les garde), fait d'une élimination
                        d'origine : custom_from.c, modifié : custom_edit.c,
                        ronde suisse : stage_swiss.c, appariements :
-                       swiss_pairs.c, classement : swiss_standings.c,
+                       swiss_pairs.c (par bilan : swiss_bilan.c), classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
                        (prochain match, noms des tours, places : stage_read.c),
                        classement final (tournament_final.c : dernière phase,
@@ -263,7 +263,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        catégorie d'une manche (dans la pool) et vote (_game),
                        dotation et récompense de chaque place
                        (tournament_prize.c : première moitié payée, part en 1 / p),
-                       manche simulée (tournament_sim.c), tier d'un tournoi et
+                       manche simulée (tournament_sim.c), parties simulées
+                       seules (stage_part.c : haut / bas, groupe, bilan),
+                       tier d'un tournoi et
                        joueurs qui viennent (tournament_tier.c)
     vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
@@ -537,7 +539,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
-| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
+| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
@@ -600,6 +602,24 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.42 — Double élimination, simulation par partie, suisse par bilan (faite)
+Plan : `docs/plans/phase_4.42_double_suisse_simulation.md`, trois commits :
+- **Double élimination** : le tour r du haut est en colonne `r == 0 ? 0 : 2r − 1`,
+  au-dessus du tour du bas qui prend ses perdants (finale du haut au-dessus de la finale
+  du bas) ; idem pour les brackets libres générés ensuite (« Partir de… »). Banc d'essai
+  4 à 64 joueurs : mêmes places qu'avant, bracket libre = format d'origine.
+- **Simulation par partie** (`stage_part.c`) : ligne « Partie » de la fenêtre : haut ou
+  bas d'une double élimination (finales dans aucun), un groupe, un bilan jouable d'une
+  ronde suisse ; « Fin du tournoi » toujours en entier.
+- **Suisse par bilan** (`format_t.pairing`, interrupteur « Par bilan » à côté de
+  « Modulable », `swiss_bilan.c`) : un bilan d'une ronde est apparié dès que plus personne
+  ne peut y arriver (2-1 de la ronde 4 après les 2-0 et 1-1 de la ronde 3, comme aux
+  Worlds RLCS 2024) ; meilleure tête de série contre la moins bonne jamais rencontrée,
+  impair : la moins bonne descend, exempt au dernier bilan ; places des matchs dans la
+  ronde dans l'ordre des bilans, donc stables (banc d'essai : 5 à 310 joueurs joués
+  dans le désordre, aucun appariement déjà joué ne change). Pas de Buchholz dans
+  l'appariement. Les suisses par ronde sont rejouées à l'identique.
 
 ### Phase 4.41 — Défauts en tournoi (faite)
 - Une manche d'une catégorie qui mesure un défaut dans le classement du tournoi
