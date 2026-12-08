@@ -146,14 +146,14 @@
     #define FORMAT_FIELDS 13
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
-        "\tmodulable\ttiebreaks\tbracket\tcolumns\tpairing"
+        "\tmodulable\ttiebreaks\tbracket\tcolumns\tpairing\tqualify"
     #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define PLANS_COLUMNS "id\tname"
     #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS
     #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS
-    #define TSV_MAX_FIELDS 20
+    #define TSV_MAX_FIELDS 24
     #define V1_FIELDS 14
     #define V2_FIELDS 16
     #define FPRINT_BYTES 262144
@@ -1273,6 +1273,7 @@ void stage_round_name(stage_t const *st, int index, char *buf);
 void stage_column_name(stage_t const *st, int col, int lower, char *buf);
 void place_text(tplace_t const *p, char *buf);
 void seed_places(int size, int *places);
+int elim_last_round(stage_t const *st);
 float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st);

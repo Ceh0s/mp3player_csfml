@@ -94,6 +94,28 @@ static void stepper(app_t *app, char const *text, int *value,
 }
 
 /*
+** an elimination: played until its winner, or the players it sends to
+** the next phase (doubled or halved)
+*/
+static void qualify_row(app_t *app, format_t *fmt, float x, float y)
+{
+    char line[48];
+
+    label(app, "Qualifiés", x, y);
+    if (widget_button(app, (float [4]){x + 200, y, 52, 52}, "-"))
+        fmt->qualify = fmt->qualify > 2 ? fmt->qualify / 2 : 0;
+    if (fmt->qualify > 1)
+        snprintf(line, sizeof(line), "%d", fmt->qualify);
+    else
+        snprintf(line, sizeof(line), "le vainqueur");
+    widget_text(app, line, (float [3]){x + 266, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){x + 500, y, 52, 52}, "+"))
+        fmt->qualify = fmt->qualify > 1 ? fmt->qualify * 2 : 2;
+    if (fmt->qualify > BRACKET_GEN_MAX / 2)
+        fmt->qualify = BRACKET_GEN_MAX / 2;
+}
+
+/*
 ** each box goes to the next tie-breaker on a click
 */
 static void ties_rows(app_t *app, format_t *fmt, float left, float y)
@@ -175,6 +197,18 @@ static void custom_rows(app_t *app, format_t *fmt, float x, float y)
         tour_bedit_open(app, fmt);
 }
 
+/*
+** the matches played in bo_final
+*/
+static char const *final_name(format_t const *fmt)
+{
+    if (fmt->type == FMT_SWISS)
+        return "Matchs décisifs";
+    if (fmt->qualify > 1 && fmt->type != FMT_GROUPS)
+        return "Qualificatifs";
+    return fmt->type == FMT_DOUBLE ? "Grande finale" : "Finale";
+}
+
 void tour_format_settings(app_t *app, format_t *fmt, float x, float y)
 {
     type_row(app, fmt, x, y);
@@ -185,12 +219,17 @@ void tour_format_settings(app_t *app, format_t *fmt, float x, float y)
     }
     bo_row(app, "Matchs", &fmt->bo, (float [2]){x, y});
     y += PANEL_ROW;
-    if (fmt->type != FMT_GROUPS) {
-        bo_row(app, fmt->type == FMT_SWISS ? "Matchs décisifs"
-            : fmt->type == FMT_DOUBLE ? "Grande finale" : "Finale",
-            &fmt->bo_final, (float [2]){x, y});
+    if (fmt->type == FMT_SINGLE || fmt->type == FMT_DOUBLE) {
+        qualify_row(app, fmt, x, y);
         y += PANEL_ROW;
     }
+    if (fmt->type != FMT_GROUPS) {
+        bo_row(app, final_name(fmt), &fmt->bo_final, (float [2]){x, y});
+        y += PANEL_ROW;
+    }
+    if (fmt->qualify > 1 && (fmt->type == FMT_SINGLE
+            || fmt->type == FMT_DOUBLE))
+        return;
     if (fmt->type == FMT_DOUBLE) {
         switch_row(app, "Reset de la grande finale", &fmt->reset,
             (float [2]){x, y});

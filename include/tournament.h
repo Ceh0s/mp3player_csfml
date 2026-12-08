@@ -138,6 +138,9 @@ typedef enum tiebreak_e {
 ** own copy (format_copy.c), NULL for the other types
 ** pairing : swiss, 0 a round paired once the one before is played, 1 each
 ** record paired as soon as its players are known (swiss_bilan.c)
+** qualify : single or double elimination, the players it sends to the
+** next phase (a power of 2, half by the upper bracket and half by the
+** lower one); 0 or 1 : played until its winner
 */
 typedef struct format_s {
     int id;
@@ -161,6 +164,7 @@ typedef struct format_s {
     colname_t *names;
     int nb_names;
     int pairing;
+    int qualify;
 } format_t;
 
 /*

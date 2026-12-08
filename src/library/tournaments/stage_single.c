@@ -5,7 +5,9 @@
 ** single elimination phase, played again from its seeds and its games:
 ** the winner of a match goes up to the next round, a player alone (bye)
 ** goes up at once; the round r starts at m[size - (size >> r)], the
-** match for the third place is the second match of the last round
+** match for the third place is the second match of the last round; with
+** fmt.qualify, it stops at the round that leaves as many players (the
+** rounds after it are hidden), its winners are qualified
 */
 
 #include "mp3player.h"
@@ -56,8 +58,8 @@ static void layout(stage_t *st, int third)
             m->match = k;
             m->col = r;
             m->y = single_center(st->rounds, r, k);
-            m->need = (r == st->rounds - 1 ? st->fmt.bo_final : st->fmt.bo)
-                / 2 + 1;
+            m->need = (r == elim_last_round(st) ? st->fmt.bo_final
+                : st->fmt.bo) / 2 + 1;
             m->from[0] = r > 0 ? st->base[r - 1] + 2 * k : -1;
             m->from[1] = r > 0 ? st->base[r - 1] + 2 * k + 1 : -1;
         }
@@ -110,6 +112,28 @@ static void set_place(tplace_t *p, int place, int last, int out)
 }
 
 /*
+** with fmt.qualify: the winners of its last round share the first places
+** and go to the next phase; the rounds after it are hidden
+*/
+static void qualified(stage_t *st)
+{
+    int last = elim_last_round(st);
+    tmatch_t *m = NULL;
+
+    st->done = 1;
+    for (int i = st->base[last + 1]; i < st->base[st->rounds]; i++)
+        st->m[i].skip = 1;
+    for (int k = 0; k < st->size >> (last + 1); k++) {
+        m = &st->m[st->base[last] + k];
+        if (m->winner < 0)
+            st->done = 0;
+        if (m->winner >= 0 && m->seeds[m->winner] >= 0)
+            set_place(&st->rank[m->seeds[m->winner]], 1, st->fmt.qualify, 2);
+    }
+    st->cols = last + 1;
+}
+
+/*
 ** the losers of a round share the places after those still in (5-8);
 ** places 3 and 4 when the third is played
 */
@@ -136,6 +160,10 @@ static void standings(stage_t *st, int third)
         if (third && i == st->size - 1)
             set_place(p, 4, 4, 1);
     }
+    if (st->fmt.qualify > 0) {
+        qualified(st);
+        return;
+    }
     m = &st->m[final];
     if (m->winner >= 0 && m->seeds[m->winner] >= 0)
         set_place(&st->rank[m->seeds[m->winner]], 1, 1, 2);
@@ -152,7 +180,7 @@ int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
         st->size *= 2;
         st->rounds++;
     }
-    third = st->fmt.third && st->rounds >= 2;
+    third = st->fmt.third && st->rounds >= 2 && st->fmt.qualify == 0;
     if (stage_room(st, st->size, st->rounds) == 84)
         return 84;
     layout(st, third);
@@ -177,6 +205,27 @@ int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
     standings(st, third);
     stage_sort_rank(st);
     return 0;
+}
+
+/*
+** the last round played: the one that leaves fmt.qualify players (the
+** last one of the upper bracket in a double elimination), else the final
+*/
+int elim_last_round(stage_t const *st)
+{
+    int left = st->size / 2;
+    int target = st->fmt.qualify;
+    int r = 0;
+
+    if (st->fmt.qualify < 2)
+        return st->rounds - 1;
+    if (st->fmt.type == FMT_DOUBLE)
+        target /= 2;
+    while (left > target) {
+        left /= 2;
+        r++;
+    }
+    return r;
 }
 
 /*

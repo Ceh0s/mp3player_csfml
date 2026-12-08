@@ -7,7 +7,10 @@
 ** losers drop into the lower bracket (rounds R to 3R - 3: an even round
 ** takes the losers of the upper one, an odd round its own winners), a
 ** second loss puts out; the grand final (round 3R - 2) is played again
-** (reset, round 3R - 1) if the player from the lower bracket wins it
+** (reset, round 3R - 1) if the player from the lower bracket wins it;
+** with fmt.qualify, the upper bracket stops when half of them are left
+** (round u), the lower one at the round that takes its last losers
+** (2u - 1, the same column), no final: their winners are qualified
 */
 
 #include "mp3player.h"
@@ -256,17 +259,68 @@ static void set_place(tplace_t *p, int place, int last, int out)
 }
 
 /*
+** with fmt.qualify: the last lower round played (2u - 1)
+*/
+static int lower_last(stage_t const *st)
+{
+    if (st->fmt.qualify < 2)
+        return lower_rounds(st) - 1;
+    return 2 * elim_last_round(st) - 1;
+}
+
+/*
+** with fmt.qualify: the rounds after the last ones and the finals are
+** hidden; their matches decide in bo_final
+*/
+static void qualify_cut(stage_t *st)
+{
+    int up = elim_last_round(st);
+    int low = st->rounds + lower_last(st);
+
+    for (int i = 0; i < st->nb; i++) {
+        if (st->m[i].round == up || st->m[i].round == low)
+            st->m[i].need = st->fmt.bo_final / 2 + 1;
+        if ((st->m[i].round > up && st->m[i].round < st->rounds)
+            || st->m[i].round > low)
+            st->m[i].skip = 1;
+    }
+    st->cols = lower_last(st) + 1;
+}
+
+/*
+** with fmt.qualify: the winners of the last rounds share the first places
+*/
+static void qualified(stage_t *st)
+{
+    int up = elim_last_round(st);
+    int low = lower_last(st);
+    tmatch_t *m = NULL;
+
+    st->done = 1;
+    for (int i = 0; i < st->nb; i++) {
+        m = &st->m[i];
+        if (m->round != up && m->round != st->rounds + low)
+            continue;
+        if (m->winner < 0)
+            st->done = 0;
+        if (m->winner >= 0 && m->seeds[m->winner] >= 0)
+            set_place(&st->rank[m->seeds[m->winner]], 1, st->fmt.qualify, 2);
+    }
+}
+
+/*
 ** the losers of a round of the lower bracket share the places after the
-** players still in once it is played (3, 4, 5-6, 7-8, 9-12...)
+** players still in once it is played (3, 4, 5-6, 7-8, 9-12...; after
+** the qualified ones with fmt.qualify)
 */
 static void standings(stage_t *st, int reset)
 {
-    int alive = 2;
+    int alive = st->fmt.qualify > 1 ? st->fmt.qualify : 2;
     int out = 0;
     tmatch_t *m = NULL;
     tmatch_t *last = &st->m[st->base[st->rounds + lower_rounds(st)]];
 
-    for (int j = lower_rounds(st) - 1; j >= 0; j--) {
+    for (int j = lower_last(st); j >= 0; j--) {
         out = 0;
         for (int k = 0; k < lower_count(st, j); k++)
             out += real_lose(lower_match(st, j, k));
@@ -277,6 +331,10 @@ static void standings(stage_t *st, int reset)
                     alive + out, 1);
         }
         alive += out;
+    }
+    if (st->fmt.qualify > 1) {
+        qualified(st);
+        return;
     }
     if (reset && !last[1].skip)
         last++;
@@ -289,7 +347,7 @@ static void standings(stage_t *st, int reset)
 
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
 {
-    int reset = st->fmt.reset != 0;
+    int reset = st->fmt.reset != 0 && st->fmt.qualify < 2;
 
     st->size = 2;
     st->rounds = 1;
@@ -303,6 +361,8 @@ int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
     layout_upper(st);
     layout_lower(st);
     layout_finals(st, reset);
+    if (st->fmt.qualify > 1)
+        qualify_cut(st);
     seed_places(st->size, st->places);
     for (int slot = 0; slot < st->size; slot++) {
         st->m[slot / 2].ids[slot % 2] = st->places[slot] < ph->nb_players
@@ -317,7 +377,8 @@ int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
             fill_lower(st, j, k);
             stage_settle(tour, st, st->base[st->rounds + j] + k);
         }
-    play_finals(tour, st, reset);
+    if (st->fmt.qualify < 2)
+        play_finals(tour, st, reset);
     stage_players(st, ph);
     standings(st, reset);
     stage_sort_rank(st);

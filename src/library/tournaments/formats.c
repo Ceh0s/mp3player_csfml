@@ -12,15 +12,15 @@
 
 static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0},
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0},
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
     {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
-        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0}
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -165,6 +165,27 @@ static void resolve_bracket(format_t *fmt)
     }
 }
 
+/*
+** single or double elimination: players qualified, a power of 2, at
+** most half of the bracket of nb players (nb = 0 : not known yet); 0 if
+** it is played until its winner
+*/
+static void resolve_qualify(format_t *fmt, int nb)
+{
+    int most = 1;
+    int q = 1;
+
+    if (fmt->type != FMT_SINGLE && fmt->type != FMT_DOUBLE)
+        return;
+    while (2 * q <= fmt->qualify && q < BRACKET_GEN_MAX)
+        q *= 2;
+    while (nb > 0 && most < nb)
+        most *= 2;
+    if (nb > 0 && q > most / 2)
+        q = most / 2;
+    fmt->qualify = q >= 2 ? q : 0;
+}
+
 void format_resolve(format_t *fmt, int nb)
 {
     int fit = log2_up(nb) - 1;
@@ -195,6 +216,7 @@ void format_resolve(format_t *fmt, int nb)
         fmt->losses = SWISS_MAX;
     if (fmt->advance < 1)
         fmt->advance = 1;
+    resolve_qualify(fmt, nb);
     resolve_bracket(fmt);
 }
 
