@@ -37,6 +37,8 @@ void tour_create_start(app_t *app)
             && category_rated(app->lib, i);
     scene->mode = TOUR_CREATE;
     tour_candidates(app);
+    scene->quick = scene->nb_cands < TIER_QUICK ? scene->nb_cands
+        : TIER_QUICK;
 }
 
 /*
@@ -331,6 +333,22 @@ static void bottom(app_t *app, tourscene_t *scene)
 }
 
 /*
+** "< S >", "aucun" between C and S
+*/
+static void tier_row(app_t *app, tournament_t *draft)
+{
+    char const *name = draft->tier > 0 ? tier_name(draft->tier) : "aucun";
+    float width = widget_text_width(app, name, 26);
+
+    widget_text(app, "Tier", (float [3]){690, 280, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){690, 312, 52, 52}, "<"))
+        draft->tier = (draft->tier + NB_TOUR_TIERS) % (NB_TOUR_TIERS + 1);
+    widget_text(app, name, (float [3]){790 - width / 2, 322, 26}, &sfWhite);
+    if (widget_button(app, (float [4]){838, 312, 52, 52}, ">"))
+        draft->tier = (draft->tier + 1) % (NB_TOUR_TIERS + 1);
+}
+
+/*
 ** name and prize pool: a click gives the keys to one of them
 */
 static void fields(app_t *app, tourscene_t *scene)
@@ -376,6 +394,7 @@ void tour_create_view(app_t *app)
         &sfWhite);
     fields(app, scene);
     players(app, &scene->draft);
+    tier_row(app, &scene->draft);
     seeding(app, scene);
     games(app, scene);
     plan_row(app, scene);

@@ -209,20 +209,65 @@ static void check_part(tourscene_t *scene, int first)
 }
 
 /*
+** the N players who come to a tournament of this tier, out of the list
+** sorted by their rating; the seeds then follow the seeding chosen
+*/
+static void check_tier(tourscene_t *scene)
+{
+    char *come = malloc(scene->nb_cands + 1);
+
+    if (!come)
+        return;
+    tour_cands_order(scene, 1);
+    tier_pick(scene->draft.tier, scene->nb_cands, scene->quick, come);
+    for (int i = 0; i < scene->nb_cands; i++)
+        scene->cands[i].checked = come[i];
+    free(come);
+    if (scene->draft.seeding == 0)
+        tour_cands_order(scene, 0);
+}
+
+static void quick_count(app_t *app, tourscene_t *scene, float y)
+{
+    char text[16];
+
+    if (scene->quick > scene->nb_cands)
+        scene->quick = scene->nb_cands;
+    if (widget_button(app, (float [4]){960, y, 48, 48}, "-")
+        && scene->quick > 2)
+        scene->quick--;
+    snprintf(text, sizeof(text), "%d", scene->quick);
+    widget_text(app, text, (float [3]){1022, y + 10, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){1080, y, 48, 48}, "+")
+        && scene->quick < scene->nb_cands)
+        scene->quick++;
+}
+
+/*
+** a tournament being created: N players by its tier
+*/
+static void tier_rows(app_t *app, tourscene_t *scene)
+{
+    float rect[4] = {1145, 236, 300, 48};
+
+    quick_count(app, scene, 236);
+    if (scene->draft.tier == 0) {
+        if (app->wg->mode == WG_DRAW)
+            widget_box(app, rect, 0);
+        widget_text(app, "Selon le tier", (float [3]){rect[0] + 70,
+            rect[1] + 10, 24}, &gray);
+        return;
+    }
+    if (widget_button(app, rect, "Selon le tier"))
+        check_tier(scene);
+}
+
+/*
 ** a phase being added: N first or last rows, order by Elo or at random
 */
 static void quick_rows(app_t *app, tourscene_t *scene)
 {
-    char text[16];
-
-    if (widget_button(app, (float [4]){960, 244, 48, 48}, "-")
-        && scene->quick > 2)
-        scene->quick--;
-    snprintf(text, sizeof(text), "%d", scene->quick);
-    widget_text(app, text, (float [3]){1022, 254, 24}, &sfWhite);
-    if (widget_button(app, (float [4]){1080, 244, 48, 48}, "+")
-        && scene->quick < scene->nb_cands)
-        scene->quick++;
+    quick_count(app, scene, 244);
     if (widget_button(app, (float [4]){1145, 244, 300, 48}, "Les N premiers"))
         check_part(scene, 1);
     if (widget_button(app, (float [4]){1460, 244, 300, 48}, "Les N derniers"))
@@ -248,10 +293,12 @@ void tour_players_view(app_t *app)
         check_all(scene, 0);
     if (phase)
         quick_rows(app, scene);
+    else
+        tier_rows(app, scene);
     snprintf(line, sizeof(line), "%d / %d", tour_checked(scene),
         scene->nb_cands);
-    widget_text(app, line, (float [3]){phase ? 1420 : 960, phase ? 316 : y,
-        22}, &gray);
+    widget_text(app, line, (float [3]){phase ? 1420 : 1470, phase ? 316
+        : y, 22}, &gray);
     widget_text(app, "Deux numéros : échange   Maj + clic : plusieurs",
         (float [3]){960, phase ? y : 286, 20}, &gray);
     rows(app, scene, phase ? y + 40 : 320);
@@ -290,6 +337,7 @@ void tour_create_done(app_t *app)
     tour->created = time(NULL);
     tour->plan = plan_by_id(lib, scene->draft.plan) ? scene->draft.plan : 0;
     tour->prize = atol(scene->prize);
+    tour->tier = scene->draft.tier;
     for (int i = 0; i < scene->nb_cands; i++) {
         cand = &scene->cands[i];
         by_vrs = cand->vrs >= 0 && scene->invited

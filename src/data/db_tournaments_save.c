@@ -14,7 +14,7 @@ static void write_pool(FILE *file, tournament_t const *tour)
         fprintf(file, "-");
     for (int i = 0; i < tour->nb_pool; i++)
         fprintf(file, "%s%s", i > 0 ? "|" : "", tour->pool[i]);
-    fprintf(file, "\t%d\t%ld\n", tour->plan, tour->prize);
+    fprintf(file, "\t%d\t%ld\t%d\n", tour->plan, tour->prize, tour->tier);
 }
 
 static int save_players(library_t *lib)

@@ -50,8 +50,9 @@ static void status(app_t *app, tournament_t const *tour, char *line)
     char state[NAME_LEN + 16];
 
     state_of(app, tour, state);
-    snprintf(line, NAME_LEN + 64, "%d %s   -   %s", tour->nb_players,
-        tour->kind == KIND_SONG ? "musiques" : "artistes", state);
+    snprintf(line, NAME_LEN + 64, "%s%d %s   -   %s", tier_prefix(tour->tier),
+        tour->nb_players, tour->kind == KIND_SONG ? "musiques" : "artistes",
+        state);
 }
 
 static int row(app_t *app, tournament_t *tour, float y)

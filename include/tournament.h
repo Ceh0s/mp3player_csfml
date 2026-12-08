@@ -221,6 +221,7 @@ typedef struct tgame_s {
 ** prefilled
 ** prize : prize pool in $ shared by the places (tournament_prize.c), -1 =
 ** the default one (VRS_PRIZE_PER_PLAYER by player)
+** tier : 0 = none, 1 to NB_TOUR_TIERS = S, A, B, C (tournament_tier.c)
 */
 typedef struct tournament_s {
     int id;
@@ -245,8 +246,21 @@ typedef struct tournament_s {
     int legacy;
     int plan;
     long prize;
+    int tier;
     struct tournament_s *next;
 } tournament_t;
+
+/*
+** a tier of tournament: its letter, the rank it aims at (part of the
+** ranking, 0 = its top)
+*/
+    #define NB_TOUR_TIERS 4
+    #define TIER_QUICK 16
+
+typedef struct tour_tier_s {
+    char const *name;
+    double aim;
+} tour_tier_t;
 
 /*
 ** ids : TOURNEY_TBD, TOURNEY_BYE or a raw id; seeds : their index in the

@@ -137,7 +137,7 @@
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
     #define TOURNEYS_COLUMNS TOURNEYS_COLS_1 "\tseed_category\tcreated\tpool" \
-        "\tplan\tprize"
+        "\tplan\tprize\ttier"
     #define TOURNEY_PLAYERS_COLUMNS "tournament\tseed\tid\tentry\tregion"
     #define TOURNEY_GAMES_COLS_1 "tournament\ttimestamp\tround\tmatch"
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
@@ -1295,6 +1295,9 @@ void swiss_round_name(stage_t const *st, int index, char *buf);
 void swiss_info(format_t const *fmt, int part, char *buf);
 void stage_tag_name(stage_t const *st, int index, char *buf);
 void double_round_name(stage_t const *st, int round, char *buf);
+char const *tier_name(int tier);
+char const *tier_prefix(int tier);
+int tier_pick(int tier, int nb, int wanted, char *out);
 int tournament_match_games(tournament_t const *tour, stage_t const *st,
     int index, int *out);
 int tournament_left_categories(library_t const *lib,

@@ -77,12 +77,14 @@ static int header(app_t *app, tourscene_t *scene)
         }
     }
     if (tour->drawn && tour->nb_pool > 0)
-        snprintf(line, sizeof(line), "%d %s   -   %d catégorie%s tirée%s au "
-            "hasard", tour->nb_players, tour->kind == KIND_SONG
+        snprintf(line, sizeof(line), "%s%d %s   -   %d catégorie%s tirée%s "
+            "au hasard", tier_prefix(tour->tier), tour->nb_players,
+            tour->kind == KIND_SONG
             ? "musiques" : "artistes", tour->nb_pool, tour->nb_pool > 1
             ? "s" : "", tour->nb_pool > 1 ? "s" : "");
     else
-        snprintf(line, sizeof(line), "%d %s   -   %s", tour->nb_players,
+        snprintf(line, sizeof(line), "%s%d %s   -   %s",
+            tier_prefix(tour->tier), tour->nb_players,
             tour->kind == KIND_SONG ? "musiques" : "artistes", tour->drawn
             ? "catégories tirées au hasard" : "Tout confondu");
     widget_text(app, line, (float [3]){130, 170, 22}, &gray);
