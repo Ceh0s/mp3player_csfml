@@ -819,6 +819,7 @@ typedef struct tourscene_s {
     int sim_tour;
     int sim_before[2];
     int sim_after[2];
+    int info;
 } tourscene_t;
 
 #endif

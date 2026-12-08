@@ -32,6 +32,7 @@ void tour_show_phase(app_t *app, int phase)
     scene->tab = phase;
     scene->page = TOUR_PAGE_PHASE;
     scene->navigate = 0;
+    scene->info = -1;
     stage_build(scene->tour, phase, &scene->stage);
     scroll_jump(&scene->list, 0);
     scene->x_pos = 0;

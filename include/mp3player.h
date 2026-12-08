@@ -450,6 +450,9 @@ void tour_back_to_list(app_t *app);
 void tour_rank_of(library_t *lib, elo_kind_t kind, int id, rank_t *rank);
 int tour_seed(tournament_t const *tour, int id);
 rank_t const *tour_rank(tourscene_t const *scene, int id);
+void tour_match_games(app_t *app);
+int tour_info_can(stage_t const *st, int index);
+void tour_info_panel(app_t *app);
 void tour_play(app_t *app, int index);
 void tour_match_leave(app_t *app);
 void tour_match_key(app_t *app, sfKeyCode code);
@@ -1291,6 +1294,10 @@ int swiss_standings(stage_t *st);
 void swiss_round_name(stage_t const *st, int index, char *buf);
 void stage_tag_name(stage_t const *st, int index, char *buf);
 void double_round_name(stage_t const *st, int round, char *buf);
+int tournament_match_games(tournament_t const *tour, stage_t const *st,
+    int index, int *out);
+int tournament_left_categories(library_t const *lib,
+    tournament_t const *tour, stage_t const *st, int index, int *out);
 int tournament_in_pool(library_t const *lib, tournament_t const *tour,
     int category);
 int tournament_category(library_t const *lib, tournament_t const *tour,

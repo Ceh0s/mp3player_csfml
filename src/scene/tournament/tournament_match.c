@@ -124,6 +124,7 @@ void tour_match_view(app_t *app)
     float middle = BATTLE_CARD_Y + BATTLE_CARD_H / 2 - 30;
 
     header(app, scene, m);
+    tour_match_games(app);
     battle_category(app, scene->category);
     widget_text(app, "VS", (float [3]){930, middle, 48}, &sfWhite);
     for (int side = 0; side < 2; side++)

@@ -93,7 +93,8 @@ static void cursor_frame(app_t *app, float const *box)
 }
 
 /*
-** returns 1 if it is now played (the phase must not be read further)
+** returns 1 if it is now played or its games shown (the phase must not
+** be read further)
 */
 static int match_box(app_t *app, int index, float const *box)
 {
@@ -112,6 +113,11 @@ static int match_box(app_t *app, int index, float const *box)
         }
         if (app->wg->mode == WG_DRAW)
             widget_box(app, box, 1);
+    } else if (tour_info_can(st, index) && app->wg->mode == WG_CLICK
+        && mouse_in_rect(app, box)) {
+        app->tourscene->info = index;
+        app->wg->mode = WG_IDLE;
+        return 1;
     } else if (app->wg->mode == WG_DRAW)
         widget_box(app, box, 0);
     if (app->wg->mode != WG_DRAW)

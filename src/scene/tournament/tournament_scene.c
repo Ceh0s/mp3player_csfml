@@ -54,6 +54,8 @@ static void escape(app_t *app)
         tour_sim_stop(app);
     else if (scene->sim_open)
         scene->sim_open = 0;
+    else if (scene->info >= 0)
+        scene->info = -1;
     else if (scene->renaming)
         tour_rename_end(app, 0);
     else if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0)
@@ -126,7 +128,7 @@ static void key(app_t *app, sfKeyCode code)
         escape(app);
         return;
     }
-    if (scene->sim_open || scene->sim_running)
+    if (scene->sim_open || scene->sim_running || scene->info >= 0)
         return;
     if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0
         && code == sfKeyEnter)

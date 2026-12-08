@@ -220,12 +220,17 @@ void tour_bracket_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    if (app->wg->mode == WG_CLICK && (scene->sim_open || scene->sim_running)) {
+    if (app->wg->mode == WG_CLICK && (scene->sim_open || scene->sim_running
+            || scene->info >= 0)) {
         if (scene->sim_open)
             tour_sim_panel(app);
+        else if (scene->info >= 0 && !scene->sim_running)
+            tour_info_panel(app);
         return;
     }
     page_view(app, scene);
     if (scene->sim_open && scene->mode == TOUR_BRACKET)
         tour_sim_panel(app);
+    else if (scene->info >= 0 && scene->mode == TOUR_BRACKET)
+        tour_info_panel(app);
 }

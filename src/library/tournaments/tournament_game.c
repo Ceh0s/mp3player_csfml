@@ -113,3 +113,44 @@ int tournament_undo(library_t *lib, tournament_t *tour, stage_t *st)
     db_save_tournaments(lib);
     return stage_build(tour, st->phase, st);
 }
+
+/*
+** games of the match m[index] in the order they were played (indices in
+** tour->games, out : room for all of them); returns their number
+*/
+int tournament_match_games(tournament_t const *tour, stage_t const *st,
+    int index, int *out)
+{
+    tmatch_t const *m = &st->m[index];
+    tgame_t const *game = NULL;
+    int nb = 0;
+
+    for (int j = st->first[index]; j < st->first[index + 1]; j++) {
+        game = &tour->games[st->order[j]];
+        if (game->winner == m->ids[0] || game->winner == m->ids[1]) {
+            out[nb] = st->order[j];
+            nb++;
+        }
+    }
+    return nb;
+}
+
+/*
+** categories of the pool still to be drawn in the match m[index] (out :
+** MAX_CATEGORIES); none when the categories are not drawn
+*/
+int tournament_left_categories(library_t const *lib,
+    tournament_t const *tour, stage_t const *st, int index, int *out)
+{
+    int nb = 0;
+
+    if (!tour->drawn)
+        return 0;
+    for (int i = 0; i < lib->nb_cats; i++)
+        if (i != CAT_ALL && tournament_in_pool(lib, tour, i)
+            && !played(lib, tour, st, (int [2]){index, i})) {
+            out[nb] = i;
+            nb++;
+        }
+    return nb;
+}
