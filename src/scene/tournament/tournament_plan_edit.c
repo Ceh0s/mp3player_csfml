@@ -153,13 +153,15 @@ static void step_format(library_t const *lib, plan_phase_t *ph, int step)
 */
 static void entrants(app_t *app, plan_phase_t *ph, int least, float y)
 {
-    char text[16];
+    int typed = 0;
 
     if (widget_button(app, (float [4]){1430, y, 44, 52}, "-")
         && ph->entrants > least)
         ph->entrants--;
-    snprintf(text, sizeof(text), "%d", ph->entrants);
-    widget_text(app, text, (float [3]){1484, y + 12, 24}, &sfWhite);
+    typed = widget_pick_number(app, (float [4]){1476, y, 52, 52},
+        ph->entrants, least, 4096);
+    if (typed >= 0)
+        ph->entrants = typed;
     if (widget_button(app, (float [4]){1530, y, 44, 52}, "+")
         && ph->entrants < 4096)
         ph->entrants++;

@@ -35,13 +35,40 @@ static format_type_t next_type(format_type_t type, int step)
     return type;
 }
 
+/*
+** the types that can be chosen, in their order
+*/
+static int type_at(int index)
+{
+    int type = -1;
+
+    for (int i = 0; i <= index; i++)
+        type = next_type(type < 0 ? NB_FORMAT_TYPES - 1 : type, 1);
+    return type;
+}
+
+static void type_name(app_t *app, int index, char *buf)
+{
+    (void)app;
+    snprintf(buf, PICK_NAME, "%s", format_type_name(type_at(index)));
+}
+
 static void type_row(app_t *app, format_t *fmt, float x, float y)
 {
+    pick_t pick = {0, 0, &type_name};
+    int chosen = 0;
+
+    for (int t = 0; t < NB_FORMAT_TYPES; t++)
+        pick.nb += format_type_ready(t);
+    while (pick.current < pick.nb && type_at(pick.current) != (int)fmt->type)
+        pick.current++;
     label(app, "Type", x, y);
     if (widget_button(app, (float [4]){x + 200, y, 52, 52}, "<"))
         fmt->type = next_type(fmt->type, -1);
-    widget_fit(app, format_type_name(fmt->type), (float [4]){x + 270, y + 10,
-        26, 420}, &sfWhite);
+    chosen = widget_pick_list(app, (float [4]){x + 260, y, 440, 52},
+        format_type_name(fmt->type), &pick);
+    if (chosen >= 0)
+        fmt->type = type_at(chosen);
     if (widget_button(app, (float [4]){x + 708, y, 52, 52}, ">"))
         fmt->type = next_type(fmt->type, 1);
 }
@@ -75,18 +102,28 @@ static void switch_row(app_t *app, char const *text, int *value,
 }
 
 /*
-** a number changed by - and +, from low to high
+** a number changed by - and +, from low to high, or typed; text : its
+** words, "%d" where the number goes
 */
 static void stepper(app_t *app, char const *text, int *value,
     float const *at)
 {
-    char line[64];
+    char const *mark = strstr(text, "%d");
+    char before[48];
+    float x = at[0] + 60;
+    int typed = 0;
 
+    snprintf(before, sizeof(before), "%.*s", (int)(mark - text), text);
     if (widget_button(app, (float [4]){at[0], at[1], 52, 52}, "-")
         && *value > at[2])
         (*value)--;
-    snprintf(line, sizeof(line), text, *value);
-    widget_text(app, line, (float [3]){at[0] + 66, at[1] + 12, 24},
+    widget_text(app, before, (float [3]){x, at[1] + 12, 24}, &sfWhite);
+    x += widget_text_width(app, before, 24);
+    typed = widget_pick_number(app, (float [4]){x, at[1], 56, 52}, *value,
+        at[2], at[3]);
+    if (typed >= 0)
+        *value = typed;
+    widget_text(app, mark + 2, (float [3]){x + 58, at[1] + 12, 24},
         &sfWhite);
     if (widget_button(app, (float [4]){at[0] + 300, at[1], 52, 52}, "+")
         && *value < at[3])

@@ -148,6 +148,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/ranking/ranking_view.c
 
 SRC_UI	=	src/ui/image_cache.c\
+		src/ui/widget_pick.c\
 		src/ui/dark_mode.c\
 		src/ui/scroll.c\
 		src/ui/scroll_bar.c\

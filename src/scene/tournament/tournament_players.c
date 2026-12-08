@@ -236,15 +236,17 @@ static void check_tier(tourscene_t *scene)
 
 static void quick_count(app_t *app, tourscene_t *scene, float y)
 {
-    char text[16];
+    int typed = 0;
 
     if (scene->quick > scene->nb_cands)
         scene->quick = scene->nb_cands;
     if (widget_button(app, (float [4]){960, y, 48, 48}, "-")
         && scene->quick > 2)
         scene->quick--;
-    snprintf(text, sizeof(text), "%d", scene->quick);
-    widget_text(app, text, (float [3]){1022, y + 10, 24}, &sfWhite);
+    typed = widget_pick_number(app, (float [4]){1010, y, 66, 48},
+        scene->quick, 2, scene->nb_cands);
+    if (typed >= 0)
+        scene->quick = typed;
     if (widget_button(app, (float [4]){1080, y, 48, 48}, "+")
         && scene->quick < scene->nb_cands)
         scene->quick++;

@@ -49,6 +49,7 @@ int app_destroy(app_t *app, int rtn_value)
     if (!app)
         return rtn_value;
     scenes[app->scene].destroy(app);
+    free(app->picker.names);
     destroy_download(app);
     if (app->player && app->lib)
         player_stop(app, END_QUIT);

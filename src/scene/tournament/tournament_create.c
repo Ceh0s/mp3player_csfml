@@ -100,15 +100,20 @@ static void vrs_row(app_t *app, tourscene_t *scene)
 {
     char text[32];
 
+    int typed = 0;
+
     scene->invites = tour_checked(scene);
-    widget_text(app, "VRS", (float [3]){200, 432, 26}, &sfWhite);
     if (widget_button(app, (float [4]){290, 422, 48, 52}, "-")
         && scene->invites > 2) {
         scene->invites--;
         tour_vrs_invite(app);
     }
-    snprintf(text, sizeof(text), "%d", scene->invites);
-    widget_text(app, text, (float [3]){352, 432, 24}, &sfWhite);
+    typed = widget_pick_number(app, (float [4]){340, 422, 66, 52},
+        scene->invites, 2, scene->nb_cands);
+    if (typed >= 0) {
+        scene->invites = typed;
+        tour_vrs_invite(app);
+    }
     if (widget_button(app, (float [4]){410, 422, 48, 52}, "+")
         && scene->invites < scene->nb_cands) {
         scene->invites++;
@@ -144,11 +149,33 @@ static void source_seeding(app_t *app, tourscene_t *scene)
 }
 
 /*
+** the rankings and playlists, then the VRS
+*/
+static void source_name(app_t *app, int index, char *buf)
+{
+    board_t const *board = board_at(app->lib, index);
+
+    snprintf(buf, PICK_NAME, "%s", board ? board->name : "VRS");
+}
+
+static void source_pick(app_t *app, tournament_t *draft, float const *rect)
+{
+    int nb = board_count(app->lib);
+    int at = draft->board == BOARD_VRS ? nb
+        : board_index(app->lib, draft->board);
+    board_t const *board = board_at(app->lib, at);
+    pick_t pick = {nb + 1, at, &source_name};
+
+    at = widget_pick_list(app, rect, board ? board->name : "VRS", &pick);
+    if (at >= 0)
+        draft->board = at < nb ? board_at(app->lib, at)->id : BOARD_VRS;
+}
+
+/*
 ** kind and source change the players: the list is made again
 */
 static void players(app_t *app, tournament_t *draft)
 {
-    board_t *board = board_by_id(app->lib, draft->board);
     int old[2] = {draft->kind, draft->board};
 
     label(app, "Participants", 280);
@@ -161,11 +188,11 @@ static void players(app_t *app, tournament_t *draft)
     label(app, "Tirés de", 390);
     if (widget_button(app, (float [4]){130, 422, 52, 52}, "<"))
         draft->board = next_source(app->lib, draft->board, -1);
-    if (old[1] == BOARD_VRS)
+    if (old[1] == BOARD_VRS) {
+        source_pick(app, draft, (float [4]){190, 422, 94, 52});
         vrs_row(app, app->tourscene);
-    else
-        widget_fit(app, board ? board->name : "?", (float [4]){200, 430, 26,
-            620}, &sfWhite);
+    } else
+        source_pick(app, draft, (float [4]){190, 422, 640, 52});
     if (widget_button(app, (float [4]){838, 422, 52, 52}, ">"))
         draft->board = next_source(app->lib, draft->board, 1);
     if (old[0] != (int)draft->kind || old[1] != draft->board) {
@@ -231,6 +258,38 @@ int tour_next_category(library_t const *lib, int category, int step)
 }
 
 /*
+** the categories in the order of tour_next_category, TOTAL first
+*/
+static int category_of(library_t const *lib, int index)
+{
+    int cat = CAT_TOTAL;
+
+    for (int i = 0; i < index; i++)
+        cat = tour_next_category(lib, cat, 1);
+    return cat;
+}
+
+static void category_pick_name(app_t *app, int index, char *buf)
+{
+    snprintf(buf, PICK_NAME, "%s", category_name(app->lib,
+        category_of(app->lib, index)));
+}
+
+static void seed_category(app_t *app, tourscene_t *scene)
+{
+    pick_t pick = {app->lib->nb_cats + 1, 0, &category_pick_name};
+    int chosen = 0;
+
+    while (pick.current < pick.nb
+        && category_of(app->lib, pick.current) != scene->seed_cat)
+        pick.current++;
+    chosen = widget_pick_list(app, (float [4]){576, 532, 256, 52},
+        category_name(app->lib, scene->seed_cat), &pick);
+    if (chosen >= 0)
+        scene->seed_cat = category_of(app->lib, chosen);
+}
+
+/*
 ** by the Elo of a category (players from a ranking) or the points (from
 ** the VRS, or the mixed scores), or at random
 */
@@ -251,8 +310,7 @@ static void seeding(app_t *app, tourscene_t *scene)
         if (widget_button(app, (float [4]){520, 532, 52, 52}, "<"))
             scene->seed_cat = tour_next_category(app->lib,
                 scene->seed_cat, -1);
-        widget_fit(app, category_name(app->lib, scene->seed_cat),
-            (float [4]){585, 542, 22, 240}, &sfWhite);
+        seed_category(app, scene);
         if (widget_button(app, (float [4]){838, 532, 52, 52}, ">"))
             scene->seed_cat = tour_next_category(app->lib,
                 scene->seed_cat, 1);
@@ -281,6 +339,33 @@ static int next_plan(library_t const *lib, int id, int step)
         nb++;
     }
     return ids[(at + step + nb) % nb];
+}
+
+static void plan_name(app_t *app, int index, char *buf)
+{
+    tplan_t const *plan = app->lib->plans;
+
+    for (int i = 1; plan && i < index; i++)
+        plan = plan->next;
+    snprintf(buf, PICK_NAME, "%s", index == 0 || !plan ? "aucun"
+        : plan->name);
+}
+
+static int plan_pick(app_t *app, int id, char const *shown)
+{
+    pick_t pick = {1, 0, &plan_name};
+    int chosen = 0;
+
+    for (tplan_t const *plan = app->lib->plans; plan; plan = plan->next) {
+        if (plan->id == id)
+            pick.current = pick.nb;
+        pick.nb++;
+    }
+    chosen = widget_pick_list(app, (float [4]){190, 786, 330, 52}, shown,
+        &pick);
+    if (chosen <= 0)
+        return chosen == 0 ? 0 : id;
+    return next_plan(app->lib, 0, chosen);
 }
 
 /*
@@ -315,7 +400,7 @@ static void plan_row(app_t *app, tourscene_t *scene)
     snprintf(line, sizeof(line), "Modèle : %s", plan ? plan->name : "aucun");
     if (widget_button(app, (float [4]){130, 786, 52, 52}, "<"))
         scene->draft.plan = next_plan(app->lib, scene->draft.plan, -1);
-    widget_fit(app, line, (float [4]){200, 796, 24, 310}, &sfWhite);
+    scene->draft.plan = plan_pick(app, scene->draft.plan, line);
     if (widget_button(app, (float [4]){526, 786, 52, 52}, ">"))
         scene->draft.plan = next_plan(app->lib, scene->draft.plan, 1);
     if (old == scene->draft.plan)
@@ -372,18 +457,28 @@ static void bottom(app_t *app, tourscene_t *scene)
         tour_create_done(app);
 }
 
+static void tier_pick_name(app_t *app, int index, char *buf)
+{
+    (void)app;
+    snprintf(buf, PICK_NAME, "%s", index > 0 ? tier_name(index) : "aucun");
+}
+
 /*
 ** "< S >", "aucun" between C and S
 */
 static void tier_row(app_t *app, tournament_t *draft)
 {
     char const *name = draft->tier > 0 ? tier_name(draft->tier) : "aucun";
-    float width = widget_text_width(app, name, 26);
+    pick_t pick = {NB_TOUR_TIERS + 1, draft->tier, &tier_pick_name};
+    int chosen = 0;
 
     widget_text(app, "Tier", (float [3]){690, 280, 24}, &sfWhite);
     if (widget_button(app, (float [4]){690, 312, 52, 52}, "<"))
         draft->tier = (draft->tier + NB_TOUR_TIERS) % (NB_TOUR_TIERS + 1);
-    widget_text(app, name, (float [3]){790 - width / 2, 322, 26}, &sfWhite);
+    chosen = widget_pick_list(app, (float [4]){746, 312, 88, 52}, name,
+        &pick);
+    if (chosen >= 0)
+        draft->tier = chosen;
     if (widget_button(app, (float [4]){838, 312, 52, 52}, ">"))
         draft->tier = (draft->tier + 1) % (NB_TOUR_TIERS + 1);
 }

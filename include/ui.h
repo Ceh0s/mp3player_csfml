@@ -122,6 +122,41 @@ typedef enum wg_mode_e {
 ** while the mouse selects, click_ms / click_pos : last click (a second
 ** one soon after at the same place selects the word)
 */
+/*
+** a value of a "< >" picker clicked (widget_pick.c): a list of names
+** (PICK_LIST) or a number typed (PICK_NUMBER); at : place of the widget
+** that opened it; names / nb / current / first : the list, its value
+** chosen and its first row shown; text : the number typed; done : 1
+** when chosen waits for the widget
+*/
+    #define PICK_LIST 1
+    #define PICK_NUMBER 2
+    #define PICK_NAME 64
+
+typedef struct picker_s {
+    int open;
+    float at[4];
+    char (*names)[PICK_NAME];
+    int nb;
+    int current;
+    int first;
+    char text[16];
+    int done;
+    int chosen;
+} picker_t;
+
+/*
+** values of a picker: nb, the one chosen, the name of the index-th one
+** (buf : PICK_NAME bytes)
+*/
+struct app_s;
+
+typedef struct pick_s {
+    int nb;
+    int current;
+    void (*name)(struct app_s *app, int index, char *buf);
+} pick_t;
+
 typedef struct caret_s {
     char *buf;
     size_t pos;

@@ -47,6 +47,7 @@ int scene_switch(app_t *app)
         return 0;
     scenes[app->scene].destroy(app);
     image_cache_clear(app);
+    picker_close(app);
     memset(&app->search, 0, sizeof(search_t));
     memset(&app->wg->caret, 0, sizeof(caret_t));
     memset(&app->catlist, 0, sizeof(catlist_t));

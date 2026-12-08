@@ -24,7 +24,8 @@ static int typing(app_t *app)
 {
     scene_id_t scene = app->scene;
 
-    if (app->search.focus || app->catlist.edit)
+    if (app->search.focus || app->catlist.edit
+        || app->picker.open == PICK_NUMBER)
         return 1;
     if (scene == RANKING)
         return app->ranking && app->ranking->reset;
@@ -96,6 +97,7 @@ static void draw(app_t *app)
     app->search.shown = 0;
     app->wg->caret.shown = 0;
     scenes[app->scene].draw(app);
+    picker_draw(app);
     sfRenderWindow_display(app->window);
 }
 
@@ -135,6 +137,8 @@ static void poll_events(app_t *app)
             && event.mouseButton.button == sfMouseLeft)
             app->wg->press = app->mouse;
         arrow_scroll(app, &event);
+        if (picker_event(app, &event))
+            continue;
         if ((typing(app) && caret_key(app, &event))
             || search_event(app, &event))
             continue;

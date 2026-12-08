@@ -23,6 +23,39 @@ int previous_board(library_t *lib, board_t const *cur)
     return board->id;
 }
 
+/*
+** the rankings in the order of the list (for a list of them to pick)
+*/
+int board_count(library_t const *lib)
+{
+    int nb = 0;
+
+    for (board_t const *b = lib->boards; b; b = b->next)
+        nb++;
+    return nb;
+}
+
+board_t *board_at(library_t const *lib, int index)
+{
+    board_t *b = lib->boards;
+
+    for (int i = 0; b && i < index; i++)
+        b = b->next;
+    return b;
+}
+
+int board_index(library_t const *lib, int id)
+{
+    int i = 0;
+
+    for (board_t const *b = lib->boards; b; b = b->next) {
+        if (b->id == id)
+            return i;
+        i++;
+    }
+    return -1;
+}
+
 int next_board(library_t *lib, board_t const *cur)
 {
     if (cur && cur->next)

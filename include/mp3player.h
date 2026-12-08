@@ -697,6 +697,9 @@ int catfuse_view(app_t *app);
 int board_bar(app_t *app, arena_t *arena, int *mean);
 int previous_board(library_t *lib, board_t const *cur);
 int next_board(library_t *lib, board_t const *cur);
+int board_count(library_t const *lib);
+board_t *board_at(library_t const *lib, int index);
+int board_index(library_t const *lib, int id);
 int board_picker(app_t *app, float x, float y, float const *size);
 int image_box(app_t *app, rank_t const *rank, image_input_t *input,
     float const *pos);
@@ -751,6 +754,13 @@ void widget_text(app_t *app, char const *str, float const *pos,
     sfColor const *color);
 int widget_button(app_t *app, float const *rect, char const *label);
 int widget_switch(app_t *app, float const *rect, int on, char const *label);
+int widget_pick_list(app_t *app, float const *rect, char const *shown,
+    pick_t const *pick);
+int widget_pick_number(app_t *app, float const *rect, int value, int min,
+    int max);
+int picker_event(app_t *app, sfEvent const *event);
+void picker_draw(app_t *app);
+void picker_close(app_t *app);
 int widget_field(app_t *app, float const *rect, char *value,
     int focused);
 void widget_box(app_t *app, float const *rect, int focused);

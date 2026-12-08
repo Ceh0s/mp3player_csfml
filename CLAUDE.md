@@ -182,6 +182,8 @@ src/ui/                tables d'éléments (atlas), collisions, formes, widgets,
                        font.ttf prend Noto Sans JP puis FreeSerif, caractère par
                        caractère ; tout texte passe par text_draw / text_width /
                        text_char_x),
+                       valeur d'un sélecteur cliquée : liste ou nombre
+                       tapé (widget_pick.c),
                        widgets image / infobulle (widget_help : seulement si l'aide au
                        survol est activée), cache des textures d'images
 src/elo/               catégories (valeurs par défaut), calcul Elo, score (TOTAL),
@@ -650,6 +652,15 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   ouverte sur lui), barre de lecture en bas. Pas ouverte par-dessus un travail qui
   serait perdu (éditeur de bracket, formats, doublons) ; la paire d'une battle est
   gardée (`battle_keep_pair`).
+- **Fait** (1/2) : sélecteur commun (`src/ui/widget_pick.c`) : la valeur entre « < > »
+  ou « - + » se clique (fond au survol) : liste de toutes les valeurs par-dessus
+  (`widget_pick_list`, 14 lignes, molette) ou nombre tapé (`widget_pick_number`, Entrée
+  ou un clic ailleurs le gardent, borné ; Échap annule). État `app->picker` (le widget
+  est reconnu par sa place et reçoit la valeur à son appel suivant), événements pris
+  avant l'écran (`picker_event`, loop.c) et dessin par-dessus (`picker_draw`), fermé à
+  chaque changement d'écran. Branché sur la création d'un tournoi (source, invités du
+  VRS, catégorie du seeding, modèle, tier, « N premiers »), les entrants des phases et le
+  panneau des formats (type, tailles, qualifiés, victoires / défaites).
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer
