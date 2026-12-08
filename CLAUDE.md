@@ -613,6 +613,8 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   comme sur Liquipedia ; titre d'une colonne sans match visible caché, lignes depuis un
   match caché non tracées. Moteur inchangé (banc d'essai 3 à 300 joueurs : chaque joueur
   affiché, chaque match visible a deux vrais joueurs).
+- **Fait** : bug du VRS à la création : « - N + » suit les joueurs cochés (aussi à la
+  main), « - / + » repartent de ce nombre.
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer

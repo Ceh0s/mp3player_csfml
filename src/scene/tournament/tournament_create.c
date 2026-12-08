@@ -93,12 +93,14 @@ static int next_source(library_t *lib, int id, int step)
 }
 
 /*
-** from the VRS: how many invited, the regions shown on the right
+** from the VRS: how many invited (the players checked, also by hand),
+** the regions shown on the right
 */
 static void vrs_row(app_t *app, tourscene_t *scene)
 {
     char text[32];
 
+    scene->invites = tour_checked(scene);
     widget_text(app, "VRS", (float [3]){200, 432, 26}, &sfWhite);
     if (widget_button(app, (float [4]){290, 422, 48, 52}, "-")
         && scene->invites > 2) {
