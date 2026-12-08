@@ -106,7 +106,8 @@ src/scene/             table des scènes
                        (_phase_new : liste des formats, réglages _format_panel ;
                        page « Formats » : _format_page, ouverte depuis la liste
                        des tournois ou le crayon d'un format, modèles de tournoi :
-                       _plan_edit ; joueurs : qualifiés
+                       _plan_edit, aussi phases prévues à la création :
+                       _create_phases ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
                        derniers), onglets des phases (_tabs, « + » quand la dernière
                        est finie), tableaux des groupes (_groups, aussi
@@ -540,6 +541,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
+| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100) |
@@ -598,6 +600,19 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.40 — Déroulé prévu à la création (faite)
+Plan : `docs/plans/phase_4.40_deroule_creation.md`. L'auteur ne pouvait enchaîner des
+phases qu'avec un modèle fait avant (le « + » n'apparaît qu'une phase finie) :
+- un tournoi garde **ses propres phases prévues** (`tournament_t.planned`,
+  `tournament_planned.tsv`), lues par `tournament_plan` (sinon le modèle `plan`, pour les
+  tournois d'avant) : phase suivante préremplie, simulation « Fin du tournoi » ;
+- création : « Phases : N » ouvre à droite l'éditeur des modèles
+  (`tour_plan_phases`, `plan_edit_t`, commun avec la page « Formats »), sur
+  `tourscene_t.draft_plan` (`tournament_create_phases.c`) ; un modèle choisi en donne une
+  copie modifiable, « Enregistrer comme modèle » la garde ; avec des phases, la première
+  est lancée tout de suite (cochés = somme des entrants). Changer un modèle ne touche plus
+  les tournois déjà créés.
 
 ### Phase 4.39 — Retouches des tournois (faite)
 Plan : `docs/plans/phase_4.39_tournois_retouches.md` (`Features_and_bugs.md` du
