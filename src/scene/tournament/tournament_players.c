@@ -336,6 +336,9 @@ void tour_create_done(app_t *app)
         category_name(lib, scene->seed_cat));
     tour->created = time(NULL);
     tour->plan = plan_by_id(lib, scene->draft.plan) ? scene->draft.plan : 0;
+    if (tour->plan && plan_copy(&tour->planned, plan_by_id(lib, tour->plan))
+        == 84)
+        plan_phases_free(&tour->planned);
     tour->prize = atol(scene->prize);
     tour->tier = scene->draft.tier;
     for (int i = 0; i < scene->nb_cands; i++) {

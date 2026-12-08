@@ -222,6 +222,9 @@ typedef struct tgame_s {
 ** prize : prize pool in $ shared by the places (tournament_prize.c), -1 =
 ** the default one (VRS_PRIZE_PER_PLAYER by player)
 ** tier : 0 = none, 1 to NB_TOUR_TIERS = S, A, B, C (tournament_tier.c)
+** planned : its own phases planned at its creation (a copy of its template,
+** or set by hand; its id and name unused), none = those of the template
+** plan (tournaments made before)
 */
 typedef struct tournament_s {
     int id;
@@ -247,6 +250,7 @@ typedef struct tournament_s {
     int plan;
     long prize;
     int tier;
+    tplan_t planned;
     struct tournament_s *next;
 } tournament_t;
 

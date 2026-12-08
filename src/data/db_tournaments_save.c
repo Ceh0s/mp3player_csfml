@@ -94,7 +94,8 @@ int db_save_tournaments(library_t *lib)
         write_pool(file, tour);
     }
     if (tsv_commit(file, TOURNEYS_DB) == 84 || save_players(lib) == 84
-        || save_phases(lib) == 84 || save_phase_players(lib) == 84)
+        || save_phases(lib) == 84 || save_phase_players(lib) == 84
+        || db_save_planned(lib) == 84)
         return 84;
     return save_games(lib);
 }

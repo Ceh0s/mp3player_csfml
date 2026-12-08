@@ -98,6 +98,7 @@
     #define FORMATS_DB "data/tournament_formats.tsv"
     #define PLANS_DB "data/tournament_plans.tsv"
     #define PLAN_PHASES_DB "data/tournament_plan_phases.tsv"
+    #define PLANNED_DB "data/tournament_planned.tsv"
     #define SONGS_COLS_1 "id\tmerged_into\tfile\ttitle\talbum\tgenre\tyear"
     #define SONGS_COLS_2 "\tsrc_title\tsrc_artists\tduration_ms\tfirst_seen"
     #define SONGS_COLS_3 "\tlast_seen\tpresent\tlisten_ms\tplay_count"
@@ -151,6 +152,7 @@
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define PLANS_COLUMNS "id\tname"
     #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS
+    #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS
     #define TSV_MAX_FIELDS 20
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -1186,6 +1188,10 @@ void db_parse_format(library_t *lib, char **fields, int nb);
 int db_save_formats(library_t *lib);
 void db_parse_plan(library_t *lib, char **fields, int nb);
 void db_parse_plan_phase(library_t *lib, char **fields, int nb);
+void db_parse_planned(library_t *lib, char **fields, int nb);
+int db_save_planned(library_t *lib);
+tplan_t const *tournament_plan(library_t const *lib,
+    tournament_t const *tour);
 int db_save_plans(library_t *lib);
 tplan_t const *plan_by_id(library_t const *lib, int id);
 int plan_total(tplan_t const *plan);

@@ -2,7 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** the next phase of a tournament made from a template: its format, and
+** the next phase of a tournament made from a template (its own copy, or
+** the template itself for those made before): its format, and
 ** its players: the entrants of this phase (the lowest seeds among those
 ** waiting, the best ones come in later), then those qualified by the
 ** phase before, in its standings
@@ -43,6 +44,17 @@ static int entrants(tournament_t const *tour, int wanted, int *players)
 }
 
 /*
+** its own phases planned, else those of its template (NULL if none)
+*/
+tplan_t const *tournament_plan(library_t const *lib,
+    tournament_t const *tour)
+{
+    if (tour->planned.nb_phases > 0)
+        return &tour->planned;
+    return plan_by_id(lib, tour->plan);
+}
+
+/*
 ** players : room for all the players of the tournament; returns the
 ** number of players of the next phase, 0 if none is planned; fmt gets
 ** its own copy of the format (format_clear) when it is not 0
@@ -50,7 +62,7 @@ static int entrants(tournament_t const *tour, int wanted, int *players)
 int tournament_plan_next(library_t *lib, tournament_t const *tour,
     format_t *fmt, int *players)
 {
-    tplan_t const *plan = plan_by_id(lib, tour->plan);
+    tplan_t const *plan = tournament_plan(lib, tour);
     int phase = tour->nb_phases;
     stage_t st = {0};
     int nb = 0;

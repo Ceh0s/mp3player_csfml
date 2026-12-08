@@ -54,6 +54,7 @@ static void tournament_free(tournament_t *tour)
     free(tour->entry);
     free(tour->region);
     free(tour->games);
+    plan_phases_free(&tour->planned);
     free(tour);
 }
 

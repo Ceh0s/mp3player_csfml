@@ -4,7 +4,9 @@
 ** File description:
 ** reads and writes the templates of tournaments: tournament_plans.tsv
 ** (id, name) and tournament_plan_phases.tsv (template, phase, entrants,
-** then the format, see db_formats.c), phases in their order
+** then the format, see db_formats.c), phases in their order; the phases
+** planned by a tournament itself: tournament_planned.tsv (tournament,
+** phase, entrants, then the format)
 */
 
 #include "mp3player.h"
@@ -61,4 +63,40 @@ int db_save_plans(library_t *lib)
             db_format_write(file, &plan->phases[i].fmt);
         }
     return tsv_commit(file, PLAN_PHASES_DB);
+}
+
+/*
+** fields: tournament, phase, entrants, then the format
+*/
+void db_parse_planned(library_t *lib, char **fields, int nb)
+{
+    tournament_t *tour = NULL;
+    format_t fmt;
+
+    if (nb < 3 + FORMAT_FIELDS)
+        return;
+    tour = tournament_by_id(lib, atoi(fields[0]));
+    if (!tour || atoi(fields[1]) != tour->planned.nb_phases)
+        return;
+    db_format_parse(&fmt, fields + 3, nb - 3);
+    plan_phase_add(&tour->planned, &fmt, atoi(fields[2]));
+    format_clear(&fmt);
+}
+
+int db_save_planned(library_t *lib)
+{
+    FILE *file = tsv_create(PLANNED_DB, PLANNED_COLUMNS);
+    tplan_t const *plan = NULL;
+
+    if (!file)
+        return 84;
+    for (tournament_t *tour = lib->tournaments; tour; tour = tour->next) {
+        plan = &tour->planned;
+        for (int i = 0; i < plan->nb_phases; i++) {
+            fprintf(file, "%d\t%d\t%d\t", tour->id, i,
+                plan->phases[i].entrants);
+            db_format_write(file, &plan->phases[i].fmt);
+        }
+    }
+    return tsv_commit(file, PLANNED_DB);
 }

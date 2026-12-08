@@ -25,7 +25,7 @@ static const sfColor panel_color = {25, 25, 30, 245};
 static int plan_left(app_t *app)
 {
     tournament_t const *tour = app->tourscene->tour;
-    tplan_t const *plan = plan_by_id(app->lib, tour->plan);
+    tplan_t const *plan = tournament_plan(app->lib, tour);
 
     return plan && plan->nb_phases > tour->nb_phases;
 }
