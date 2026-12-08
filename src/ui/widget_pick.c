@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** the value between "<" and ">" (or "-" and "+") can be clicked: a list
-** of all the values opens under it, or the number is typed (Enter or a
+** of all the values opens under it, or the number is typed (selected at
+** first, so that typing replaces it; Enter or a
 ** click elsewhere keeps it, Escape gives up); the list and the field are
 ** drawn over the screen and take its events first (picker_event,
 ** picker_draw, called by the loop); the widget that opened them is known
@@ -109,6 +110,8 @@ int widget_pick_number(app_t *app, float const *rect, int value, int min,
         memcpy(p->at, rect, sizeof(p->at));
         snprintf(p->text, sizeof(p->text), "%d", value);
         p->open = PICK_NUMBER;
+        caret_of(app, p->text)->anchor = 0;
+        app->wg->caret.pos = strlen(p->text);
         app->wg->mode = WG_IDLE;
         return -1;
     }

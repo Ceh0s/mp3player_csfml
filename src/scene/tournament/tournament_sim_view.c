@@ -69,6 +69,66 @@ static void column_name(stage_t const *st, int col, int part, char *buf)
 }
 
 /*
+** the part of the index-th row of the list of the parts (PART_ALL first)
+*/
+static int part_at(stage_t const *st, int index)
+{
+    int *parts = malloc((st->nb + 3) * sizeof(int));
+    int part = PART_ALL;
+
+    if (!parts)
+        return PART_ALL;
+    parts[0] = PART_ALL;
+    if (index < 1 + stage_parts(st, parts + 1))
+        part = parts[index];
+    free(parts);
+    return part;
+}
+
+static void part_pick_name(app_t *app, int index, char *buf)
+{
+    char name[64];
+
+    stage_part_name(&app->tourscene->stage, part_at(&app->tourscene->stage,
+        index), name);
+    snprintf(buf, PICK_NAME, "%s", name);
+}
+
+static void part_pick(app_t *app, tourscene_t *scene, float const *rect,
+    char const *shown)
+{
+    int *parts = malloc((scene->stage.nb + 3) * sizeof(int));
+    pick_t pick = {1, 0, &part_pick_name};
+    int chosen = 0;
+
+    if (!parts)
+        return;
+    parts[0] = PART_ALL;
+    pick.nb = 1 + stage_parts(&scene->stage, parts + 1);
+    for (int i = 0; i < pick.nb; i++)
+        if (parts[i] == scene->sim_part)
+            pick.current = i;
+    free(parts);
+    chosen = widget_pick_list(app, rect, shown, &pick);
+    if (chosen >= 0)
+        scene->sim_part = part_at(&scene->stage, chosen);
+}
+
+/*
+** the columns from the first one with a match to play
+*/
+static void column_pick_name(app_t *app, int index, char *buf)
+{
+    tourscene_t *scene = app->tourscene;
+    int next = stage_next_part(&scene->stage, scene->sim_part);
+    int first = next >= 0 ? scene->stage.m[next].col : 0;
+    char name[64];
+
+    column_name(&scene->stage, first + index, scene->sim_part, name);
+    snprintf(buf, PICK_NAME, "%s", name);
+}
+
+/*
 ** the arrows of the column choose "Jusqu'à" too
 */
 static void scope_row(app_t *app, tourscene_t *scene, float y)
@@ -76,6 +136,8 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
     int next = stage_next_part(&scene->stage, scene->sim_part);
     int first = next >= 0 ? scene->stage.m[next].col : 0;
     char name[64];
+    pick_t pick;
+    int chosen = 0;
 
     if (tour_choice(app, (float [4]){600, y, 300, 52}, "Ce match",
             scene->sim_scope == SIM_MATCH))
@@ -88,7 +150,14 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
         scene->sim_col -= scene->sim_col > first;
     }
     column_name(&scene->stage, scene->sim_col, scene->sim_part, name);
-    widget_fit(app, name, (float [4]){886, y + 74, 24, 330}, &sfWhite);
+    pick = (pick_t){scene->stage.cols - first, scene->sim_col - first,
+        &column_pick_name};
+    chosen = widget_pick_list(app, (float [4]){878, y + 64, 344, 52}, name,
+        &pick);
+    if (chosen >= 0) {
+        scene->sim_scope = SIM_UPTO;
+        scene->sim_col = first + chosen;
+    }
     if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")) {
         scene->sim_scope = SIM_UPTO;
         scene->sim_col += scene->sim_col < scene->stage.cols - 1;
@@ -144,7 +213,7 @@ static int part_row(app_t *app, tourscene_t *scene, float y)
     if (widget_button(app, (float [4]){820, y, 52, 52}, "<"))
         scene->sim_part = next_part(&scene->stage, scene->sim_part, -1);
     stage_part_name(&scene->stage, scene->sim_part, name);
-    widget_fit(app, name, (float [4]){886, y + 10, 24, 330}, &sfWhite);
+    part_pick(app, scene, (float [4]){878, y, 344, 52}, name);
     if (widget_button(app, (float [4]){1230, y, 52, 52}, ">"))
         scene->sim_part = next_part(&scene->stage, scene->sim_part, 1);
     return 1;

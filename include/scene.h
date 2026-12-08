@@ -702,6 +702,7 @@ typedef struct bedit_s {
     float drag_y;
     int drag_col;
     int was_down;
+    int pick_side;
 } bedit_t;
 
 /*

@@ -611,7 +611,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (en cours)
+### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (faite)
 Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par étape :
 - **Fait** : bug « Exempt / Exempt » en bas d'une double élimination ; un match
   d'élimination contre un exempt n'est plus dessiné (`stage_hidden`, aussi l'élimination
@@ -661,6 +661,12 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   chaque changement d'écran. Branché sur la création d'un tournoi (source, invités du
   VRS, catégorie du seeding, modèle, tier, « N premiers »), les entrants des phases et le
   panneau des formats (type, tailles, qualifiés, victoires / défaites).
+- **Fait** (2/2) : aussi le classement (`board_pick` : barre des classements et de la
+  battle, page d'une musique, fenêtre Stats, région du VRS), la catégorie et la part du
+  VRS du classement mixte, la partie et la colonne de la simulation, la source d'un côté
+  et la condition d'un match du bracket libre (seulement les sources libres), la
+  playlist des statistiques et des actions de la bibliothèque, la catégorie d'arrivée
+  d'une fusion.
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer

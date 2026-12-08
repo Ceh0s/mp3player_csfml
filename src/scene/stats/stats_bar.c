@@ -45,6 +45,45 @@ static void next_scope(app_t *app, int step)
     app->stats->dirty = 1;
 }
 
+/*
+** "Général", then the playlists
+*/
+static playlist_t *scope_at(library_t const *lib, int index)
+{
+    playlist_t *pl = lib->playlists;
+
+    for (int i = 1; pl && i < index; i++)
+        pl = pl->next;
+    return index == 0 ? NULL : pl;
+}
+
+static void scope_name(app_t *app, int index, char *buf)
+{
+    playlist_t const *pl = scope_at(app->lib, index);
+
+    snprintf(buf, PICK_NAME, "%s", pl ? pl->name : "Général");
+}
+
+static void scope_pick(app_t *app, float y, char const *shown)
+{
+    pick_t pick = {1, 0, &scope_name};
+    playlist_t const *pl = NULL;
+    int chosen = 0;
+
+    for (pl = app->lib->playlists; pl && pick.nb < 65; pl = pl->next) {
+        if (pl->id == app->stats_opt.playlist_id)
+            pick.current = pick.nb;
+        pick.nb++;
+    }
+    chosen = widget_pick_list(app, (float [4]){430, y, 334, 52}, shown,
+        &pick);
+    if (chosen < 0)
+        return;
+    pl = scope_at(app->lib, chosen);
+    app->stats_opt.playlist_id = pl ? pl->id : 0;
+    app->stats->dirty = 1;
+}
+
 static void scope(app_t *app, float y)
 {
     playlist_t *pl = playlist_by_id(app->lib, app->stats_opt.playlist_id);
@@ -53,7 +92,7 @@ static void scope(app_t *app, float y)
     if (widget_button(app, (float [4]){370, y, 52, 52}, "<"))
         next_scope(app, -1);
     utf8_cut(name, pl ? pl->name : "Général", 22);
-    widget_text(app, name, (float [3]){440, y + 12, 26}, &sfWhite);
+    scope_pick(app, y, name);
     if (widget_button(app, (float [4]){770, y, 52, 52}, ">"))
         next_scope(app, 1);
 }

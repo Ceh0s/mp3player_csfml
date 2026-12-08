@@ -275,18 +275,20 @@ static void category_pick_name(app_t *app, int index, char *buf)
         category_of(app->lib, index)));
 }
 
-static void seed_category(app_t *app, tourscene_t *scene)
+/*
+** the category cat shown in rect, a click lists them; returns the one
+** chosen (cat if none)
+*/
+int tour_category_pick(app_t *app, float const *rect, int cat)
 {
     pick_t pick = {app->lib->nb_cats + 1, 0, &category_pick_name};
     int chosen = 0;
 
     while (pick.current < pick.nb
-        && category_of(app->lib, pick.current) != scene->seed_cat)
+        && category_of(app->lib, pick.current) != cat)
         pick.current++;
-    chosen = widget_pick_list(app, (float [4]){576, 532, 256, 52},
-        category_name(app->lib, scene->seed_cat), &pick);
-    if (chosen >= 0)
-        scene->seed_cat = category_of(app->lib, chosen);
+    chosen = widget_pick_list(app, rect, category_name(app->lib, cat), &pick);
+    return chosen >= 0 ? category_of(app->lib, chosen) : cat;
 }
 
 /*
@@ -310,7 +312,8 @@ static void seeding(app_t *app, tourscene_t *scene)
         if (widget_button(app, (float [4]){520, 532, 52, 52}, "<"))
             scene->seed_cat = tour_next_category(app->lib,
                 scene->seed_cat, -1);
-        seed_category(app, scene);
+        scene->seed_cat = tour_category_pick(app, (float [4]){576, 532, 256,
+            52}, scene->seed_cat);
         if (widget_button(app, (float [4]){838, 532, 52, 52}, ">"))
             scene->seed_cat = tour_next_category(app->lib,
                 scene->seed_cat, 1);

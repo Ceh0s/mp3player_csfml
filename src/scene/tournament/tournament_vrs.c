@@ -137,20 +137,23 @@ static int mix_row(app_t *app)
     settings_t *set = &app->lib->settings;
     int *cat = &app->arena.category;
     int old[2] = {set->mix_weight, *cat};
-    char text[32];
+    int typed = 0;
 
     if (widget_button(app, (float [4]){560, 110, 48, 52}, "-")
         && set->mix_weight > 0)
         set->mix_weight -= 10;
-    snprintf(text, sizeof(text), "VRS %d %%", set->mix_weight);
-    widget_text(app, text, (float [3]){620, 120, 24}, &sfWhite);
+    widget_text(app, "VRS", (float [3]){620, 120, 24}, &sfWhite);
+    typed = widget_pick_number(app, (float [4]){670, 110, 56, 52},
+        set->mix_weight, 0, 100);
+    if (typed >= 0)
+        set->mix_weight = typed;
+    widget_text(app, "%", (float [3]){728, 120, 24}, &sfWhite);
     if (widget_button(app, (float [4]){760, 110, 48, 52}, "+")
         && set->mix_weight < 100)
         set->mix_weight += 10;
     if (widget_button(app, (float [4]){830, 110, 52, 52}, "<"))
         *cat = tour_next_category(app->lib, *cat, -1);
-    widget_fit(app, category_name(app->lib, *cat), (float [4]){895, 120, 24,
-        300}, &sfWhite);
+    *cat = tour_category_pick(app, (float [4]){886, 110, 316, 52}, *cat);
     if (widget_button(app, (float [4]){1210, 110, 52, 52}, ">"))
         *cat = tour_next_category(app->lib, *cat, 1);
     if (old[0] == set->mix_weight && old[1] == *cat)
@@ -198,8 +201,8 @@ static void top(app_t *app, tourscene_t *scene)
     widget_text(app, "Région", (float [3]){700, 200, 24}, &gray);
     if (widget_button(app, (float [4]){800, 190, 52, 52}, "<"))
         scene->vrs_board = previous_board(app->lib, board);
-    widget_fit(app, board ? board->name : "?", (float [4]){870, 198, 26,
-        520}, &sfWhite);
+    scene->vrs_board = board_pick(app, (float [4]){862, 190, 530, 52},
+        scene->vrs_board, board ? board->name : "?");
     if (widget_button(app, (float [4]){1400, 190, 52, 52}, ">"))
         scene->vrs_board = next_board(app->lib, board);
     if (changed || old[0] != scene->vrs_kind || old[1] != scene->vrs_board)

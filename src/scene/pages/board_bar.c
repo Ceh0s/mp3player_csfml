@@ -95,6 +95,26 @@ static void kind_buttons(app_t *app, arena_t *arena, int *mean)
         *mean = chosen == NB_KINDS;
 }
 
+static void board_name(app_t *app, int index, char *buf)
+{
+    board_t const *board = board_at(app->lib, index);
+
+    snprintf(buf, PICK_NAME, "%s", board ? board->name : "?");
+}
+
+/*
+** shown in rect, a click lists the rankings; returns the id chosen (id
+** if none)
+*/
+int board_pick(app_t *app, float const *rect, int id, char const *shown)
+{
+    pick_t pick = {board_count(app->lib), board_index(app->lib, id),
+        &board_name};
+    int chosen = widget_pick_list(app, rect, shown, &pick);
+
+    return chosen >= 0 ? board_at(app->lib, chosen)->id : id;
+}
+
 /*
 ** "<" ">" then "Classement : name", text of the given height at (x, y),
 ** width = room for the name; returns 1 if the ranking changed
@@ -111,8 +131,8 @@ int board_picker(app_t *app, float x, float y, float const *size)
     if (widget_button(app, (float [4]){x + side + 6, y, side, side}, ">"))
         app->arena.board = next_board(app->lib, board);
     snprintf(line, sizeof(line), "Classement : %s", board ? board->name : "?");
-    widget_fit(app, line, (float [4]){x + side * 2 + 20, y + 4, size[0],
-        size[1]}, &sfWhite);
+    app->arena.board = board_pick(app, (float [4]){x + side * 2 + 12, y - 4,
+        size[1] + 16, side + 8}, app->arena.board, line);
     return app->arena.board != old;
 }
 
@@ -128,8 +148,8 @@ int board_bar(app_t *app, arena_t *arena, int *mean)
 
     if (widget_button(app, (float [4]){130, BOARD_BAR_Y, 60, 56}, "<"))
         arena->board = previous_board(app->lib, board);
-    widget_text(app, board ? board->name : "?",
-        (float [3]){215, BOARD_BAR_Y + 6, 32}, &sfWhite);
+    arena->board = board_pick(app, (float [4]){200, BOARD_BAR_Y, 350, 56},
+        arena->board, board ? board->name : "?");
     if (widget_button(app, (float [4]){560, BOARD_BAR_Y, 60, 56}, ">"))
         arena->board = next_board(app->lib, board);
     kind_buttons(app, arena, mean);

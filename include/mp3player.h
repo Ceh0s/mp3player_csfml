@@ -426,6 +426,7 @@ void tour_candidates(app_t *app);
 int tour_checked(tourscene_t const *scene);
 int tour_open(app_t *app, tournament_t *tour);
 void tour_create_text(app_t *app, sfUint32 code);
+int tour_category_pick(app_t *app, float const *rect, int cat);
 int tour_next_category(library_t const *lib, int category, int step);
 int tour_vrs_load(app_t *app, elo_kind_t kind);
 void tour_vrs_mix(app_t *app, int board);
@@ -700,6 +701,7 @@ int next_board(library_t *lib, board_t const *cur);
 int board_count(library_t const *lib);
 board_t *board_at(library_t const *lib, int index);
 int board_index(library_t const *lib, int id);
+int board_pick(app_t *app, float const *rect, int id, char const *shown);
 int board_picker(app_t *app, float x, float y, float const *size);
 int image_box(app_t *app, rank_t const *rank, image_input_t *input,
     float const *pos);

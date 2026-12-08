@@ -82,9 +82,75 @@ static void step_source(format_t *fmt, int i, int s, int step)
     }
 }
 
-static void side_row(app_t *app, bedit_t *be, int s, float x)
+/*
+** the options of the side waiting (be->pick_side) that are free, in the
+** order of step_source; returns their number, the index-th one in kind
+** and value
+*/
+static int free_options(format_t *fmt, int i, int s, int index,
+    source_kind_t *kind, int *value)
+{
+    int seeds = custom_seeds(fmt) + 1;
+    int nb = 0;
+    int found = 0;
+    source_kind_t k = SRC_NONE;
+    int v = 0;
+
+    if (seeds > 2 * fmt->nb_matches)
+        seeds = 2 * fmt->nb_matches;
+    nb = 1 + seeds + 2 * i;
+    for (int j = 0; j < nb; j++) {
+        option_at(seeds, j, &k, &v);
+        if (!source_free(fmt, i, s, k, v)
+            && !(k == fmt->matches[i].kind[s] && v == fmt->matches[i].value[s]))
+            continue;
+        if (found == index) {
+            *kind = k;
+            *value = v;
+        }
+        found++;
+    }
+    return found;
+}
+
+static void source_name(app_t *app, int index, char *buf)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    source_kind_t kind = SRC_NONE;
+    int value = 0;
+    char text[48];
+
+    free_options(be->fmt, be->sel, be->pick_side, index, &kind, &value);
+    tour_source_text(kind, value, text);
+    snprintf(buf, PICK_NAME, "%s", text);
+}
+
+static void source_pick(app_t *app, bedit_t *be, int s, float const *rect)
 {
     bmatch_t const *m = &be->fmt->matches[be->sel];
+    pick_t pick = {0, 0, &source_name};
+    source_kind_t kind = SRC_NONE;
+    int value = 0;
+    char text[48];
+    int chosen = 0;
+
+    be->pick_side = s;
+    pick.nb = free_options(be->fmt, be->sel, s, -1, &kind, &value);
+    for (int k = 0; k < pick.nb; k++) {
+        free_options(be->fmt, be->sel, s, k, &kind, &value);
+        if (kind == m->kind[s] && (kind == SRC_NONE || value == m->value[s]))
+            pick.current = k;
+    }
+    tour_source_text(m->kind[s], m->value[s], text);
+    chosen = widget_pick_list(app, rect, text, &pick);
+    if (chosen < 0)
+        return;
+    free_options(be->fmt, be->sel, s, chosen, &kind, &value);
+    custom_link(be->fmt, be->sel, s, kind, value);
+}
+
+static void side_row(app_t *app, bedit_t *be, int s, float x)
+{
     float y = (BEDIT_PANEL + app->extra_h) + 64;
     char text[48];
 
@@ -92,8 +158,7 @@ static void side_row(app_t *app, bedit_t *be, int s, float x)
     widget_text(app, text, (float [3]){x, y + 12, 22}, &gray);
     if (widget_button(app, (float [4]){x + 100, y, 52, 52}, "<"))
         step_source(be->fmt, be->sel, s, -1);
-    tour_source_text(m->kind[s], m->value[s], text);
-    widget_fit(app, text, (float [4]){x + 166, y + 12, 22, 300}, &sfWhite);
+    source_pick(app, be, s, (float [4]){x + 158, y, 316, 52});
     if (widget_button(app, (float [4]){x + 480, y, 52, 52}, ">"))
         step_source(be->fmt, be->sel, s, 1);
 }
@@ -142,6 +207,15 @@ static int step_cond(int cond, int step, int sel)
     return cond;
 }
 
+static void cond_name(app_t *app, int index, char *buf)
+{
+    if (index == 0)
+        snprintf(buf, PICK_NAME, "Toujours");
+    else
+        snprintf(buf, PICK_NAME, "Si le côté 2 gagne M%d", index);
+    (void)app;
+}
+
 /*
 ** always played, or only if the side 2 of an earlier match wins it
 */
@@ -150,6 +224,8 @@ static void cond_row(app_t *app, bedit_t *be)
     int *cond = &be->fmt->matches[be->sel].cond;
     float y = (BEDIT_PANEL + app->extra_h) + 192;
     char text[48];
+    pick_t pick;
+    int chosen = 0;
 
     widget_text(app, "Joué", (float [3]){130, y + 12, 22}, &gray);
     if (widget_button(app, (float [4]){230, y, 52, 52}, "<"))
@@ -158,7 +234,10 @@ static void cond_row(app_t *app, bedit_t *be)
         snprintf(text, sizeof(text), "Si le côté 2 gagne M%d", *cond + 1);
     else
         snprintf(text, sizeof(text), "Toujours");
-    widget_fit(app, text, (float [4]){296, y + 12, 22, 300}, &sfWhite);
+    pick = (pick_t){be->sel + 1, *cond + 1, &cond_name};
+    chosen = widget_pick_list(app, (float [4]){288, y, 316, 52}, text, &pick);
+    if (chosen >= 0)
+        *cond = chosen - 1;
     if (widget_button(app, (float [4]){610, y, 52, 52}, ">"))
         *cond = step_cond(*cond, 1, be->sel);
 }

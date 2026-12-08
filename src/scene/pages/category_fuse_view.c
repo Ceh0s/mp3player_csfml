@@ -74,6 +74,46 @@ static int merge(app_t *app)
     return 3;
 }
 
+/*
+** the categories but the source, in the order shown
+*/
+static int dest_at(library_t const *lib, int src, int index)
+{
+    int count = 0;
+
+    for (int pos = 0; pos < lib->nb_cats; pos++) {
+        if (stat_at(lib, pos) == src)
+            continue;
+        if (count == index)
+            return stat_at(lib, pos);
+        count++;
+    }
+    return src;
+}
+
+static void dest_name(app_t *app, int index, char *buf)
+{
+    snprintf(buf, PICK_NAME, "%s", category_name(app->lib,
+        dest_at(app->lib, app->catlist.edit - 1, index)));
+}
+
+static void dest_pick(app_t *app, int src)
+{
+    catlist_t *list = &app->catlist;
+    pick_t pick = {app->lib->nb_cats - 1, 0, &dest_name};
+    int chosen = 0;
+
+    for (int i = 0; i < pick.nb; i++)
+        if (dest_at(app->lib, src, i) == list->dest)
+            pick.current = i;
+    chosen = widget_pick_list(app, (float [4]){782, 372, 556, 52},
+        category_name(app->lib, list->dest), &pick);
+    if (chosen < 0)
+        return;
+    list->dest = dest_at(app->lib, src, chosen);
+    list->confirm = 0;
+}
+
 static void dest_picker(app_t *app)
 {
     catlist_t *list = &app->catlist;
@@ -88,8 +128,7 @@ static void dest_picker(app_t *app)
         list->dest = next_dest(app->lib, src, list->dest, 1);
         list->confirm = 0;
     }
-    widget_fit(app, category_name(app->lib, list->dest),
-        (float [4]){790, 378, 30, 540}, &sfWhite);
+    dest_pick(app, src);
 }
 
 /*

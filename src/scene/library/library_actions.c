@@ -33,6 +33,46 @@ static void next_playlist(app_t *app, int step)
     sel->playlist = list[(at + step + count) % count]->id;
 }
 
+/*
+** the playlists that are not made by the likes
+*/
+static playlist_t *playlist_at(library_t const *lib, int index)
+{
+    int count = 0;
+
+    for (playlist_t *pl = lib->playlists; pl; pl = pl->next) {
+        if (pl->auto_like != 0)
+            continue;
+        if (count == index)
+            return pl;
+        count++;
+    }
+    return NULL;
+}
+
+static void playlist_name(app_t *app, int index, char *buf)
+{
+    playlist_t const *pl = playlist_at(app->lib, index);
+
+    snprintf(buf, PICK_NAME, "%s", pl ? pl->name : "?");
+}
+
+static void playlist_pick(app_t *app, float const *rect, char const *shown)
+{
+    selection_t *sel = &app->libscene->sel;
+    pick_t pick = {0, 0, &playlist_name};
+    int chosen = 0;
+
+    while (playlist_at(app->lib, pick.nb)) {
+        if (playlist_at(app->lib, pick.nb)->id == sel->playlist)
+            pick.current = pick.nb;
+        pick.nb++;
+    }
+    chosen = widget_pick_list(app, rect, shown, &pick);
+    if (chosen >= 0)
+        sel->playlist = playlist_at(app->lib, chosen)->id;
+}
+
 static void label(app_t *app, char const *text, float y)
 {
     widget_text(app, text, (float [3]){300, y + 12, 26}, &gray);
@@ -82,7 +122,7 @@ static void playlist_row(app_t *app, float y)
     if (widget_button(app, (float [4]){520, y, 52, 52}, "<"))
         next_playlist(app, -1);
     utf8_cut(name, pl->name, 24);
-    widget_text(app, name, (float [3]){590, y + 12, 26}, &sfWhite);
+    playlist_pick(app, (float [4]){580, y, 374, 52}, name);
     if (widget_button(app, (float [4]){960, y, 52, 52}, ">"))
         next_playlist(app, 1);
     if (widget_icon_tip(app, (float [4]){1030, y, 52, 52}, ICON_PLUS,
