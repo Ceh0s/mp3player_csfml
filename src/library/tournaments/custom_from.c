@@ -76,16 +76,18 @@ static void first_round(format_t *fmt, int size, int *index,
 
 /*
 ** up[r * size + k] : index of the match k of the round r of the upper
-** bracket; the rounds after the first one are added column by column by
-** the caller
+** bracket, put in the column col; the rounds after the first one are
+** added column by column by the caller
 */
-static void upper_round(format_t *fmt, int *up, int size, int r)
+static void upper_round(format_t *fmt, int *up, int const *size_r, int col)
 {
+    int size = size_r[0];
+    int r = size_r[1];
     int *row = up + r * size;
     int const *before = up + (r - 1) * size;
 
     for (int k = 0; k < size >> (r + 1); k++) {
-        row[k] = add_match(fmt, r);
+        row[k] = add_match(fmt, col);
         set_side(fmt, row[k], 0, SRC_WIN, before[2 * k]);
         set_side(fmt, row[k], 1, SRC_WIN, before[2 * k + 1]);
     }
@@ -117,7 +119,7 @@ int custom_from_single(format_t *fmt, int size, int third)
     }
     first_round(fmt, size, up, places);
     for (int r = 1; r < rounds; r++)
-        upper_round(fmt, up, size, r);
+        upper_round(fmt, up, (int [2]){size, r}, r);
     if (third && rounds >= 2) {
         i = add_match(fmt, rounds - 1);
         set_side(fmt, i, 0, SRC_LOSE, up[(rounds - 2) * size]);
@@ -163,7 +165,8 @@ static void lower_round(format_t *fmt, int const *up, int *low, int size,
 /*
 ** column by column: the upper round then the lower round of the column
 ** (an upper loser comes before the lower match that takes it), then the
-** grand final
+** grand final; the upper round r stands over the lower round that takes
+** its losers (column 2r - 1, as stage_double.c)
 */
 static void double_columns(format_t *fmt, int **rows, int size,
     int const *places, int reset)
@@ -179,8 +182,8 @@ static void double_columns(format_t *fmt, int **rows, int size,
     if (lower > 0)
         lower_round(fmt, up, low, size, 0);
     for (int c = 1; c < last; c++) {
-        if (c < rounds)
-            upper_round(fmt, up, size, c);
+        if (c % 2 == 1 && (c + 1) / 2 < rounds)
+            upper_round(fmt, up, (int [2]){size, (c + 1) / 2}, c);
         if (c < lower)
             lower_round(fmt, up, low, size, c);
     }

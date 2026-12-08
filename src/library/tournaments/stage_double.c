@@ -61,6 +61,15 @@ static void place_match(stage_t *st, tmatch_t *m, int index)
     m->need = st->fmt.bo / 2 + 1;
 }
 
+/*
+** the column of the upper round r: over the lower round that takes its
+** losers (r = 0 : the first one, else 2r - 1)
+*/
+static int upper_col(int r)
+{
+    return r == 0 ? 0 : 2 * r - 1;
+}
+
 static void layout_upper(stage_t *st)
 {
     tmatch_t *m = NULL;
@@ -71,7 +80,7 @@ static void layout_upper(stage_t *st)
             m = upper_match(st, r, k);
             place_match(st, m, r);
             m->match = k;
-            m->col = r;
+            m->col = upper_col(r);
             m->y = single_center(st->rounds, r, k);
             m->from[0] = r > 0 ? st->base[r - 1] + 2 * k : -1;
             m->from[1] = r > 0 ? st->base[r - 1] + 2 * k + 1 : -1;
@@ -111,12 +120,13 @@ static void layout_lower(stage_t *st)
 }
 
 /*
-** the grand final after the two finals, its reset next to it
+** the grand final after the two finals (the upper one is over the lower
+** one), its reset next to it
 */
 static void layout_finals(stage_t *st, int reset)
 {
     int round = st->rounds + lower_rounds(st);
-    int col = st->rounds > lower_rounds(st) ? st->rounds : lower_rounds(st);
+    int col = lower_rounds(st) > 0 ? lower_rounds(st) : st->rounds;
     tmatch_t *m = NULL;
 
     for (int i = 0; i < 1 + reset; i++) {
