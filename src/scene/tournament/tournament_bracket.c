@@ -143,22 +143,26 @@ static void links(app_t *app, tmatch_t const *m, float x)
     float bottom = y;
     float from_y = 0;
     float right = 0;
+    int from[2] = {m->from[0], m->from[1]};
 
-    if (app->wg->mode != WG_DRAW || m->from[0] < 0)
+    for (int k = 0; k < 2; k++)
+        if (from[k] >= 0 && stage_hidden(st, from[k]))
+            from[k] = -1;
+    if (app->wg->mode != WG_DRAW || (from[0] < 0 && from[1] < 0))
         return;
     for (int k = 0; k < 2; k++) {
-        if (m->from[k] < 0)
+        if (from[k] < 0)
             continue;
-        from_y = scroll_y(&scene->list, st->m[m->from[k]].y);
+        from_y = scroll_y(&scene->list, st->m[from[k]].y);
         top = from_y < top ? from_y : top;
         bottom = from_y > bottom ? from_y : bottom;
     }
     if (!scroll_seen(&scene->list, top, bottom - top + 2))
         return;
     for (int k = 0; k < 2; k++)
-        if (m->from[k] >= 0) {
-            from_y = scroll_y(&scene->list, st->m[m->from[k]].y);
-            right = tour_column_x(app, st->m[m->from[k]].col)
+        if (from[k] >= 0) {
+            from_y = scroll_y(&scene->list, st->m[from[k]].y);
+            right = tour_column_x(app, st->m[from[k]].col)
                 + tour_column_w(st) - 40;
             widget_rect(app, (float [4]){right, from_y, join - right, 2},
                 &line_color);
@@ -179,7 +183,7 @@ static int boxes(app_t *app)
     float box[4] = {0, 0, width - 40, TOUR_BOX_H};
 
     for (int i = 0; i < st->nb; i++) {
-        if (st->m[i].skip)
+        if (stage_hidden(st, i))
             continue;
         box[0] = tour_column_x(app, st->m[i].col);
         if (box[0] + width < 120 || box[0] - 40 > 1810)

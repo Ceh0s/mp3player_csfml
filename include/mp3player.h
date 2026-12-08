@@ -1266,6 +1266,7 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st);
 void stage_players(stage_t *st, phase_t const *ph);
 void stage_sort_rank(stage_t *st);
 int stage_playable(stage_t const *st, int index);
+int stage_hidden(stage_t const *st, int index);
 int stage_next(stage_t const *st);
 int stage_part(stage_t const *st, int index);
 int stage_parts(stage_t const *st, int *out);

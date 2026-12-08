@@ -605,6 +605,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (en cours)
+Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par étape :
+- **Fait** : bug « Exempt / Exempt » en bas d'une double élimination ; un match
+  d'élimination contre un exempt n'est plus dessiné (`stage_hidden`, aussi l'élimination
+  directe et le bracket libre, pas la suisse) : le joueur passé apparaît au tour suivant,
+  comme sur Liquipedia ; titre d'une colonne sans match visible caché, lignes depuis un
+  match caché non tracées. Moteur inchangé (banc d'essai 3 à 300 joueurs : chaque joueur
+  affiché, chaque match visible a deux vrais joueurs).
+
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer
 son régional RLCS (double élimination 310 → suisse 32 → double élimination 16 →

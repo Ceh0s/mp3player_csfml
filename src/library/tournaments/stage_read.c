@@ -53,6 +53,22 @@ int stage_playable(stage_t const *st, int index)
 }
 
 /*
+** a match of an elimination against a bye (or two) is not drawn: the
+** player it lets through is shown in the next round, as on the sites of
+** the competitions; a bye stays drawn in swiss (it is a win)
+*/
+int stage_hidden(stage_t const *st, int index)
+{
+    tmatch_t const *m = &st->m[index];
+
+    if (m->skip)
+        return 1;
+    if (st->fmt.type == FMT_SWISS || st->fmt.type == FMT_GROUPS)
+        return 0;
+    return m->ids[0] == TOURNEY_BYE || m->ids[1] == TOURNEY_BYE;
+}
+
+/*
 ** the playable match in the column most on the left, the highest one
 */
 static int next_by_column(stage_t const *st)
@@ -153,7 +169,7 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf)
     }
     for (int i = 0; i < st->nb; i++) {
         under = st->lower_y > 0 && st->m[i].y >= st->lower_y;
-        if (st->m[i].col == col && !st->m[i].tag && !st->m[i].skip
+        if (st->m[i].col == col && !st->m[i].tag && !stage_hidden(st, i)
             && under == lower) {
             stage_round_name(st, i, buf);
             return;
