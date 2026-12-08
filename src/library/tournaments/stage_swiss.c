@@ -181,3 +181,21 @@ void swiss_round_name(stage_t const *st, int index, char *buf)
     snprintf(buf, 64, "Ronde %d : %d-%d", m->round + 1, m->record[0],
         m->record[1]);
 }
+
+/*
+** what a swiss format (resolved) needs to qualify and to put out
+** (part 0), from which round and its rounds at most (part 1) (buf : 128
+** bytes)
+*/
+void swiss_info(format_t const *fmt, int part, char *buf)
+{
+    int first = fmt->wins < fmt->losses ? fmt->wins : fmt->losses;
+
+    if (part == 0)
+        snprintf(buf, 128, "Qualifiés à %d victoire%s, éliminés à %d "
+            "défaite%s", fmt->wins, fmt->wins > 1 ? "s" : "", fmt->losses,
+            fmt->losses > 1 ? "s" : "");
+    else
+        snprintf(buf, 128, "Dès la ronde %d, %d rondes au plus", first,
+            fmt->wins + fmt->losses - 1);
+}

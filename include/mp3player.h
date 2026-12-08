@@ -1292,6 +1292,7 @@ int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int swiss_pairs(stage_t const *st, int round, int *out);
 int swiss_standings(stage_t *st);
 void swiss_round_name(stage_t const *st, int index, char *buf);
+void swiss_info(format_t const *fmt, int part, char *buf);
 void stage_tag_name(stage_t const *st, int index, char *buf);
 void double_round_name(stage_t const *st, int round, char *buf);
 int tournament_match_games(tournament_t const *tour, stage_t const *st,

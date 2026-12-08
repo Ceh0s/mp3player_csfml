@@ -316,6 +316,26 @@ static void launch(app_t *app)
     tour_phase_leave(app);
 }
 
+/*
+** a swiss phase resolved for the players checked: when it starts to
+** qualify and to put out, right of "Enregistrer comme format"
+*/
+static void swiss_line(app_t *app, tourscene_t const *scene, float y)
+{
+    format_t fmt = scene->fmt;
+    char line[128];
+
+    if (fmt.type != FMT_SWISS || tour_checked(scene) < 2
+        || scene->fmt_saving)
+        return;
+    format_resolve(&fmt, tour_checked(scene));
+    for (int part = 0; part < 2; part++) {
+        swiss_info(&fmt, part, line);
+        widget_fit(app, line, (float [4]){680, y + part * 28, 20, 730},
+            &gray);
+    }
+}
+
 static void bottom(app_t *app, tourscene_t *scene)
 {
     float y = 840 + app->extra_h;
@@ -324,6 +344,8 @@ static void bottom(app_t *app, tourscene_t *scene)
     int ok = format_playable(&scene->fmt, tour_checked(scene), why);
 
     save_format(app, y);
+    if (app->wg->mode == WG_DRAW)
+        swiss_line(app, scene, y);
     if (!ok)
         widget_fit(app, why, (float [4]){go[0], y - 36, 20, go[2]},
             &(sfColor){255, 110, 110, 255});

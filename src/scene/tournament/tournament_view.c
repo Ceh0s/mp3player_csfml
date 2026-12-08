@@ -34,6 +34,28 @@ static int rename_field(app_t *app, tourscene_t *scene)
 }
 
 /*
+** after the line under the name, for a swiss phase shown: when it
+** starts to qualify and to put out (not once the winner is written on
+** the right)
+*/
+static void swiss_line(app_t *app, tourscene_t const *scene, float x)
+{
+    char line[260];
+    char rounds[128];
+
+    if (scene->page != TOUR_PAGE_PHASE || scene->stage.fmt.type != FMT_SWISS
+        || scene->stage.nb_players == 0 || scene->champion != TOURNEY_TBD)
+        return;
+    swiss_info(&scene->stage.fmt, 0, line);
+    swiss_info(&scene->stage.fmt, 1, rounds);
+    rounds[0] = 'd';
+    strcat(line, " : ");
+    strcat(line, rounds);
+    widget_fit(app, line, (float [4]){x + 40, 170, 22, 1780 - x - 40},
+        &gray);
+}
+
+/*
 ** returns 1 if a click was used by the name
 */
 static int header(app_t *app, tourscene_t *scene)
@@ -64,6 +86,7 @@ static int header(app_t *app, tourscene_t *scene)
             tour->kind == KIND_SONG ? "musiques" : "artistes", tour->drawn
             ? "catégories tirées au hasard" : "Tout confondu");
     widget_text(app, line, (float [3]){130, 170, 22}, &gray);
+    swiss_line(app, scene, 130 + widget_text_width(app, line, 22));
     return 0;
 }
 
