@@ -120,7 +120,9 @@ src/scene/             table des scènes
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
                        choix d'un match au clavier (_navigate : touche d'action,
                        flèches entre rencontres jouables, Entrée), match
-                       (_match : cartes de la battle, catégorie tirée), passage
+                       (_match : cartes de la battle, catégorie tirée ; manches
+                       jouées et catégories restantes : _match_info, aussi
+                       fenêtre au clic sur un match fini), passage
                        d'un mode à l'autre (_open ; curseur sur la rencontre jouée
                        au retour d'un match), tournoi ouvert gardé au retour
                        d'une page (app->tourney_open), onglets Participants
@@ -260,7 +262,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        catégorie d'une manche (dans la pool) et vote (_game),
                        dotation et récompense de chaque place
                        (tournament_prize.c : première moitié payée, part en 1 / p),
-                       manche simulée (tournament_sim.c)
+                       manche simulée (tournament_sim.c), tier d'un tournoi et
+                       joueurs qui viennent (tournament_tier.c)
     vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
@@ -532,7 +535,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
-| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
+| `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
@@ -595,6 +598,26 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.39 — Retouches des tournois (faite)
+Plan : `docs/plans/phase_4.39_tournois_retouches.md` (`Features_and_bugs.md` du
+2026-12-08), quatre commits :
+- **Bug** : « Jusqu'à » une colonne ne simulait qu'un match : la fenêtre se rouvrait sur
+  « Ce match » et les flèches de la colonne ne cochaient pas « Jusqu'à » (le moteur était
+  juste : banc d'essai sur la ronde 8 de la suisse de 310 joueurs). Les flèches cochent
+  « Jusqu'à » ; « Ce match » n'est gardé que si le curseur clavier vise une rencontre.
+- **Manches d'un match** (`tournament_match_info.c`) : clic sur un match fini = fenêtre de
+  ses manches (catégorie, gagnant, bleu si simulée ; Échap ou clic ailleurs la ferme) ;
+  l'écran d'un match en cours écrit ses manches jouées et « Reste : » (catégories de la
+  pool pas encore tirées, `tournament_left_categories`).
+- **Ronde suisse** : victoires pour passer, défaites pour sortir, première ronde décisive
+  et rondes au plus (`swiss_info`), sous le nom du tournoi et à l'ajout d'une phase
+  (format résolu au nombre de cochés).
+- **Tier** d'un tournoi (S / A / B / C, `tournament_tier.c`, colonne `tier`), choisi à la
+  création et écrit avant sa ligne (page, liste). « Selon le tier » (création, « - N + ») :
+  chaque tier vise une part du classement source (S 0 %, A 10 %, B 25 %, C 50 %), ses
+  joueurs acceptent à 85 %, ceux au-dessus de moins en moins (× e^(−4 × écart / N)),
+  manquants pris sous le rang visé puis au-dessus. Le VRS ne s'en sert pas.
 
 ### Phase 4.38 — Bracket libre, suite (faite)
 Plan : `docs/plans/phase_4.38_bracket_libre_suite.md` (l'auteur a demandé si les limites

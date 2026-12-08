@@ -103,3 +103,15 @@ Les invitations par région du VRS (`tournament_regions.c`) ne changent pas.
 - Point 3 : tier S puis C sur la même source : les cochés se déplacent vers le bas du
   classement, avec quelques refus ; ancien `tournaments.tsv` relu sans tier, réécrit avec
   la colonne.
+
+## Écarts à la réalisation
+- Bug : banc d'essai (copie de `data/`) : le moteur simulait bien toute la ronde 8
+  (155 manches) ; seule la fenêtre était en cause. Le nom de la colonne n'est pas
+  cliquable (les flèches suffisent).
+- Point 1 : un seul commit (fenêtre et écran du match). Ligne de l'écran du match :
+  « catégorie : gagnant » à la suite, puis « Reste : ».
+- Point 2 : la ligne de l'ajout d'une phase est à droite d'« Enregistrer comme format »
+  (sur deux lignes) : au-dessus, elle chevauchait les départages d'une suisse fixe. Sous le
+  nom du tournoi, cachée une fois le vainqueur écrit à droite.
+- Point 3 : « Selon le tier » est sur l'écran de création (« - N + », 16 par défaut), pas à
+  l'ajout d'une phase ; macro `NB_TOUR_TIERS` (`NB_TIERS` = tiers de la tier list).
