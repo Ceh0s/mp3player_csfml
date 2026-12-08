@@ -52,7 +52,8 @@ static double points(library_t *lib, sim_t const *sim, int id)
 }
 
 /*
-** chance that ids[0] beats ids[1] in a game of this category
+** chance that ids[0] beats ids[1] in a game of this category (by the Elo
+** of a flaw, the one rated higher has more of it: it is likelier to lose)
 */
 double tournament_sim_chance(library_t *lib, sim_t const *sim,
     int const *ids, int category)
@@ -63,6 +64,8 @@ double tournament_sim_chance(library_t *lib, sim_t const *sim,
     if (sim->base == SIM_CATEGORIES || sim->base == SIM_BOTH)
         by_elo = expected(rating(lib, sim->tour, ids[0], category),
             rating(lib, sim->tour, ids[1], category));
+    if (tournament_flaw(lib, sim->tour, category))
+        by_elo = 1 - by_elo;
     if (sim->base != SIM_CATEGORIES)
         by_vrs = expected(points(lib, sim, ids[0]), points(lib, sim, ids[1]));
     if (sim->base == SIM_CATEGORIES)

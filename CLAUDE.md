@@ -601,6 +601,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.41 — Défauts en tournoi (faite)
+- Une manche d'une catégorie qui mesure un défaut dans le classement du tournoi
+  (`tournament_flaw` : `category_flaw` sur `tournament_board`) est **perdue** par le titre
+  choisi (en battle, il monte : meilleur exemple de la catégorie). Vote inversé dans
+  `tournament_vote` (`winner` reste le gagnant de la manche), simulation par l'Elo
+  inversée (`tournament_sim_chance`, le VRS n'a pas de catégorie), ligne rouge
+  « Défaut : le choix perd la manche » au-dessus des cartes ; têtes de série tirées d'un
+  défaut : `2 × 1500 − R`. Les manches enregistrées avant ne sont pas réécrites.
+
 ### Phase 4.40 — Déroulé prévu à la création (faite)
 Plan : `docs/plans/phase_4.40_deroule_creation.md`. L'auteur ne pouvait enchaîner des
 phases qu'avec un modèle fait avant (le « + » n'apparaît qu'une phase finie) :

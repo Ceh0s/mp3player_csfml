@@ -1307,6 +1307,7 @@ void double_round_name(stage_t const *st, int round, char *buf);
 char const *tier_name(int tier);
 char const *tier_prefix(int tier);
 int tier_pick(int tier, int nb, int wanted, char *out);
+int tournament_flaw(library_t *lib, tournament_t const *tour, int category);
 int tournament_match_games(tournament_t const *tour, stage_t const *st,
     int index, int *out);
 int tournament_left_categories(library_t const *lib,

@@ -69,14 +69,26 @@ int tournament_category(library_t const *lib, tournament_t const *tour,
 }
 
 /*
-** game_at : {index of the match in the phase, side of the winner (0 or
-** 1), category of the game}
+** 1 if a game of this category measures a flaw in the ranking of the
+** tournament: the one who has more of it loses the game (in a battle it
+** goes up, as the best example of the category)
+*/
+int tournament_flaw(library_t *lib, tournament_t const *tour, int category)
+{
+    return category >= 0 && category < lib->nb_cats && category != CAT_ALL
+        && category_flaw(lib, tournament_board(tour), category);
+}
+
+/*
+** game_at : {index of the match in the phase, side chosen (0 or 1: the
+** winner, or the loser in a flaw), category of the game}
 */
 int tournament_vote(library_t *lib, tournament_t *tour, stage_t *st,
     int const *game_at)
 {
     tmatch_t const *m = &st->m[game_at[0]];
     tgame_t game = {0};
+    int side = 0;
 
     game.date = time(NULL);
     game.phase = st->phase;
@@ -84,8 +96,10 @@ int tournament_vote(library_t *lib, tournament_t *tour, stage_t *st,
     game.match = m->match;
     snprintf(game.category, CAT_NAME_LEN, "%s",
         category_name(lib, game_at[2]));
-    game.winner = m->ids[game_at[1]];
-    game.loser = m->ids[1 - game_at[1]];
+    side = tournament_flaw(lib, tour, game_at[2]) ? 1 - game_at[1]
+        : game_at[1];
+    game.winner = m->ids[side];
+    game.loser = m->ids[1 - side];
     if (tournament_game_add(tour, &game) == 84)
         return 84;
     db_save_tournaments(lib);

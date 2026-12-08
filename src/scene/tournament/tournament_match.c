@@ -125,6 +125,10 @@ void tour_match_view(app_t *app)
 
     header(app, scene, m);
     tour_match_games(app);
+    if (tournament_flaw(app->lib, scene->tour, scene->category))
+        widget_text(app, "Défaut : le choix perd la manche", (float [3]){
+            960 - widget_text_width(app, "Défaut : le choix perd la manche",
+            22) / 2, 300, 22}, &(sfColor){255, 110, 110, 255});
     battle_category(app, scene->category);
     widget_text(app, "VS", (float [3]){930, middle, 48}, &sfWhite);
     for (int side = 0; side < 2; side++)

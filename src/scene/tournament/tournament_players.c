@@ -35,13 +35,15 @@ static void shuffle(tour_cand_t *cands, int nb)
 }
 
 /*
-** made again when the kind, the source or the seeding changes
+** made again when the kind, the source or the seeding changes; seeded by
+** a flaw, the one who has less of it comes first
 */
 void tour_candidates(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     arena_t arena = {scene->draft.kind, scene->draft.board, scene->seed_cat};
     pool_t pool = {NULL, 0};
+    int flaw = 0;
 
     free(scene->cands);
     scene->cands = NULL;
@@ -56,11 +58,16 @@ void tour_candidates(app_t *app)
         arena.board = BOARD_GENERAL;
         scene->draft.board = BOARD_GENERAL;
     }
+    flaw = scene->seed_cat != CAT_ALL && scene->seed_cat < app->lib->nb_cats
+        && category_flaw(app->lib, arena.board, scene->seed_cat);
     pool_build(app->lib, &arena, &pool);
     scene->cands = calloc(pool.nb + 1, sizeof(tour_cand_t));
     for (int i = 0; scene->cands && i < pool.nb; i++) {
         scene->cands[i].rank = pool.items[i];
         elo_score(app->lib, &arena, &scene->cands[i].rank);
+        if (flaw)
+            scene->cands[i].rank.rating = 2 * ELO_START
+                - scene->cands[i].rank.rating;
         scene->cands[i].checked = 1;
         scene->cands[i].vrs = -1;
     }
