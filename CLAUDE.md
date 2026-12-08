@@ -115,7 +115,8 @@ src/scene/             table des scènes
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
                        éditeur d'un bracket libre (_bracket_edit : aperçu,
-                       clic puis clic, noms des colonnes ; _bracket_panel :
+                       clic puis Maj + clic, Suppr, noms des colonnes ;
+                       matchs glissés : _bracket_drag ; lignes : _links ; _bracket_panel :
                        match choisi, condition, « Partir de… »),
                        (_bracket : curseur en cadre blanc, défilement en largeur
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
@@ -548,7 +549,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -626,6 +627,12 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   (`bmatch_t.y`, 0 = calculée ; 8ᵉ champ d'un match de la colonne `bracket` : `y120`
   ou `-`, absent des lignes d'avant), « Hauteur auto » la rend. Bascule « Grille »
   (demi-boîte, `bracket_grid` dans `settings.tsv`, oui par défaut).
+- **Fait** : lignes (`tournament_links.c`, commun au bracket et à l'éditeur) : chaque
+  ligne arrive sur le côté qu'elle remplit, par sa propre verticale (`tmatch_t.lane`,
+  la plus proche libre parmi les 12 matchs d'avant de la colonne, bracket libre), et
+  toutes les lignes passent sous les boîtes ; une ligne d'un bracket libre qui traverse
+  la boîte d'un autre match (`crowded`) n'est tracée qu'avec « Lignes longues »
+  (`bracket_lines`, oui par défaut).
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer

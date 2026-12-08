@@ -569,6 +569,8 @@ typedef struct settings_s {
     int mix_weight;
     /* the matches of a free bracket moved by hand snap to a grid */
     int bracket_grid;
+    /* the lines of a free bracket through the box of another match */
+    int bracket_lines;
 } settings_t;
 
 typedef struct library_s {

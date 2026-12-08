@@ -291,7 +291,9 @@ typedef struct tour_tier_s {
 ** written over it (third place, first match of a record in swiss);
 ** real : players that may really come to it (double elimination); skip :
 ** not played nor drawn; record : wins and losses of its first player
-** before its round (swiss)
+** before its round (swiss); lane : of the vertical of the line to each
+** side, 0 the nearest to it (free bracket), crowded : 1 if that line
+** goes through the box of another match (free bracket)
 */
 typedef struct tmatch_s {
     int ids[2];
@@ -308,6 +310,8 @@ typedef struct tmatch_s {
     int real;
     int skip;
     int record[2];
+    int lane[2];
+    int crowded[2];
 } tmatch_t;
 
 /*

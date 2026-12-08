@@ -18,7 +18,6 @@
 #include "mp3player.h"
 
 static const sfColor gray = {180, 180, 180, 255};
-static const sfColor line_color = {120, 120, 120, 255};
 static const sfColor chosen = {60, 70, 140, 255};
 static const sfColor gold = {255, 200, 0, 255};
 
@@ -163,36 +162,6 @@ static void draw_match(app_t *app, int i, float const *box,
         frame(app, box);
 }
 
-/*
-** lines from the matches whose winners it takes
-*/
-static void links(app_t *app, tmatch_t const *m, float x)
-{
-    bedit_t const *be = &app->tourscene->bedit;
-    float y = scroll_y(&be->list, m->y);
-    float join = x - 20;
-    float from_y = 0;
-    float right = 0;
-    float top = y;
-    float bottom = y;
-
-    for (int k = 0; k < 2; k++) {
-        if (m->from[k] < 0)
-            continue;
-        from_y = scroll_y(&be->list, be->stage.m[m->from[k]].y);
-        right = col_x(be, be->stage.m[m->from[k]].col) + BEDIT_BOX_W;
-        widget_rect(app, (float [4]){right, from_y, join - right, 2},
-            &line_color);
-        top = from_y < top ? from_y : top;
-        bottom = from_y > bottom ? from_y : bottom;
-    }
-    if (m->from[0] < 0 && m->from[1] < 0)
-        return;
-    widget_rect(app, (float [4]){join, top, 2, bottom - top + 2},
-        &line_color);
-    widget_rect(app, (float [4]){join, y, 20, 2}, &line_color);
-}
-
 static int shift_held(void)
 {
     return sfKeyboard_isKeyPressed(sfKeyLShift)
@@ -273,7 +242,10 @@ static void boxes(app_t *app, int const *place)
     bedit_t *be = &app->tourscene->bedit;
     stage_t const *st = &be->stage;
     float box[4] = {0, 0, BEDIT_BOX_W, TOUR_BOX_H};
+    link_geo_t geo = {st, &be->list, col_x(be, 0), BEDIT_COL_W,
+        BEDIT_BOX_W};
 
+    tour_links_draw(app, &geo);
     for (int i = 0; i < st->nb; i++) {
         box[0] = col_x(be, st->m[i].col);
         if (i == be->drag && be->drag_moved)
@@ -281,8 +253,6 @@ static void boxes(app_t *app, int const *place)
         if (box[0] + BEDIT_COL_W < 120 || box[0] - 40 > 1810)
             continue;
         box[1] = scroll_y(&be->list, st->m[i].y) - TOUR_BOX_H / 2;
-        if (app->wg->mode == WG_DRAW)
-            links(app, &st->m[i], box[0]);
         if (!scroll_seen(&be->list, box[1], TOUR_BOX_H))
             continue;
         if (app->wg->mode == WG_CLICK && mouse_in_rect(app, box)) {
@@ -444,8 +414,13 @@ static void top(app_t *app, bedit_t *be)
     char text[TOURNEY_NAME + 16];
 
     snprintf(text, sizeof(text), "Bracket : %s", be->fmt->name);
-    widget_fit(app, text, (float [4]){130, 112, 36, 640}, &sfWhite);
-    if (tour_choice(app, (float [4]){800, 108, 260, 56}, "Grille",
+    widget_fit(app, text, (float [4]){130, 112, 36, 400}, &sfWhite);
+    if (tour_choice(app, (float [4]){550, 108, 240, 56}, "Lignes longues",
+            app->lib->settings.bracket_lines)) {
+        app->lib->settings.bracket_lines = !app->lib->settings.bracket_lines;
+        db_save_settings(app->lib);
+    }
+    if (tour_choice(app, (float [4]){810, 108, 250, 56}, "Grille",
             app->lib->settings.bracket_grid)) {
         app->lib->settings.bracket_grid = !app->lib->settings.bracket_grid;
         db_save_settings(app->lib);

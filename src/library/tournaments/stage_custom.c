@@ -12,6 +12,8 @@
 
 #include "mp3player.h"
 
+#include <math.h>
+
 /*
 ** used[2 * i + out] = 1 if the winner (out 0) or the loser (out 1) of
 ** the match i goes to another match
@@ -143,10 +145,77 @@ static float match_y(stage_t const *st, int i)
 }
 
 /*
+** 1 if the line from the match src at the height y goes through the box
+** of a match of a column between src and the column col
+*/
+static int crosses(stage_t const *st, int src, int col, float y)
+{
+    int from = st->base[st->m[src].col + 1];
+
+    for (int j = from; j < st->base[col]; j++)
+        if (fabsf(st->m[j].y - y) < TOUR_BOX_H / 2 + 2)
+            return 1;
+    return 0;
+}
+
+/*
+** low and high ends of the vertical of the line to the side k of m
+*/
+static void span(stage_t const *st, tmatch_t const *m, int k, float *ends)
+{
+    float from = st->m[m->from[k]].y;
+    float to = LINK_ENTRY(m->y, k);
+
+    ends[0] = from < to ? from : to;
+    ends[1] = from < to ? to : from;
+}
+
+/*
+** the lane of the line to the side k of m[i]: the nearest one not taken
+** by a line of an earlier match of its column (a few before it) whose
+** vertical meets it
+*/
+static int lane(stage_t const *st, int i, int k)
+{
+    int taken[LINK_LANES] = {0};
+    int first = i - LINK_LOOK;
+    float mine[2];
+    float other[2];
+
+    span(st, &st->m[i], k, mine);
+    if (first < st->base[st->m[i].col])
+        first = st->base[st->m[i].col];
+    for (int j = first; j <= i; j++)
+        for (int s = 0; s < 2 && (j < i || s < k); s++) {
+            if (st->m[j].from[s] < 0)
+                continue;
+            span(st, &st->m[j], s, other);
+            if (other[0] <= mine[1] + 4 && mine[0] <= other[1] + 4)
+                taken[st->m[j].lane[s]] = 1;
+        }
+    for (int l = 0; l < LINK_LANES; l++)
+        if (!taken[l])
+            return l;
+    return LINK_LANES - 1;
+}
+
+static void lines(stage_t *st, int i)
+{
+    tmatch_t *m = &st->m[i];
+
+    for (int k = 0; k < 2; k++) {
+        if (m->from[k] < 0)
+            continue;
+        m->lane[k] = lane(st, i, k);
+        m->crowded[k] = crosses(st, m->from[k], m->col,
+            st->m[m->from[k]].y);
+    }
+}
+
+/*
 ** rounds = columns, places of the matches on the screen, lines from the
-** matches of a column before whose winners they take; the matches are
-** already empty
-** (stage_room)
+** matches of a column before whose winners they take (their lanes); the
+** matches are already empty (stage_room)
 */
 void custom_layout(stage_t *st)
 {
@@ -172,6 +241,7 @@ void custom_layout(stage_t *st)
                 && b->value[s] < i && fmt->matches[b->value[s]].col < b->col
                 ? b->value[s] : -1;
         m->y = match_y(st, i);
+        lines(st, i);
         if (m->y + TOUR_UNIT / 2 + 8 > st->height)
             st->height = m->y + TOUR_UNIT / 2 + 8;
     }

@@ -14,7 +14,6 @@
 #include <math.h>
 
 static const sfColor gray = {180, 180, 180, 255};
-static const sfColor line_color = {120, 120, 120, 255};
 static const sfColor sim_color = {110, 180, 255, 255};
 
 /*
@@ -130,49 +129,6 @@ static int match_box(app_t *app, int index, float const *box)
 }
 
 /*
-** lines from the matches it comes from (their right) to the match m
-** (its left, at x)
-*/
-static void links(app_t *app, tmatch_t const *m, float x)
-{
-    tourscene_t *scene = app->tourscene;
-    stage_t const *st = &scene->stage;
-    float y = scroll_y(&scene->list, m->y);
-    float join = x - 20;
-    float top = y;
-    float bottom = y;
-    float from_y = 0;
-    float right = 0;
-    int from[2] = {m->from[0], m->from[1]};
-
-    for (int k = 0; k < 2; k++)
-        if (from[k] >= 0 && stage_hidden(st, from[k]))
-            from[k] = -1;
-    if (app->wg->mode != WG_DRAW || (from[0] < 0 && from[1] < 0))
-        return;
-    for (int k = 0; k < 2; k++) {
-        if (from[k] < 0)
-            continue;
-        from_y = scroll_y(&scene->list, st->m[from[k]].y);
-        top = from_y < top ? from_y : top;
-        bottom = from_y > bottom ? from_y : bottom;
-    }
-    if (!scroll_seen(&scene->list, top, bottom - top + 2))
-        return;
-    for (int k = 0; k < 2; k++)
-        if (from[k] >= 0) {
-            from_y = scroll_y(&scene->list, st->m[from[k]].y);
-            right = tour_column_x(app, st->m[from[k]].col)
-                + tour_column_w(st) - 40;
-            widget_rect(app, (float [4]){right, from_y, join - right, 2},
-                &line_color);
-        }
-    widget_rect(app, (float [4]){join, top, 2, bottom - top + 2},
-        &line_color);
-    widget_rect(app, (float [4]){join, y, 20, 2}, &line_color);
-}
-
-/*
 ** returns 1 if a match is now played
 */
 static int boxes(app_t *app)
@@ -181,7 +137,10 @@ static int boxes(app_t *app)
     stage_t *st = &scene->stage;
     float width = tour_column_w(st);
     float box[4] = {0, 0, width - 40, TOUR_BOX_H};
+    link_geo_t geo = {st, &scene->list, tour_column_x(app, 0), width,
+        width - 40};
 
+    tour_links_draw(app, &geo);
     for (int i = 0; i < st->nb; i++) {
         if (stage_hidden(st, i))
             continue;
@@ -189,7 +148,6 @@ static int boxes(app_t *app)
         if (box[0] + width < 120 || box[0] - 40 > 1810)
             continue;
         box[1] = scroll_y(&scene->list, st->m[i].y) - TOUR_BOX_H / 2;
-        links(app, &st->m[i], box[0]);
         if (scroll_seen(&scene->list, box[1] - 30, TOUR_BOX_H + 30)
             && match_box(app, i, box))
             return 1;

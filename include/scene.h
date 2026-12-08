@@ -650,6 +650,18 @@ typedef enum tour_mode_e {
 ** drag_y : its height then, drag_col : column under the mouse;
 ** was_down : the left button was down at the last tick
 */
+/*
+** where the lines of a phase are drawn (tournament_links.c): its stage,
+** its scroll, left of its first column, width of a column and of a box
+*/
+typedef struct link_geo_s {
+    stage_t const *stage;
+    scroll_t const *list;
+    float col0;
+    float col_w;
+    float box_w;
+} link_geo_t;
+
 typedef struct bedit_s {
     format_t *fmt;
     tour_mode_t from;

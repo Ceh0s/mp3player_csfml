@@ -214,6 +214,9 @@
     #define TOUR_TOP 310
     #define TOUR_UNIT 80
     #define TOUR_BOX_H 64
+    #define LINK_ENTRY(y, side) ((y) - TOUR_BOX_H / 4 + (side) * TOUR_BOX_H / 2)
+    #define LINK_LANES 4
+    #define LINK_LOOK 12
     /* room over a match played only on a result (its condition) */
     #define CUSTOM_COND_H 26
     /* editor of a free bracket: columns, boxes, top and bottom of its
@@ -400,6 +403,7 @@ void tour_bedit_delete(app_t *app);
 float tour_bedit_col_x(bedit_t const *be, int col);
 void tour_bedit_drag(app_t *app);
 int tour_bedit_arrow(app_t *app, sfKeyCode code);
+void tour_links_draw(app_t *app, link_geo_t const *g);
 void tour_source_text(source_kind_t kind, int value, char *buf);
 void tour_bedit_place(int const *place, int nb, int value, char *buf);
 void tour_bedit_view(app_t *app);
