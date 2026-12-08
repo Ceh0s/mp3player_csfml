@@ -263,7 +263,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        catégorie d'une manche (dans la pool) et vote (_game),
                        dotation et récompense de chaque place
                        (tournament_prize.c : première moitié payée, part en 1 / p),
-                       manche simulée (tournament_sim.c), parties simulées
+                       manche simulée (tournament_sim.c), sortants d'une
+                       phase et taille des phases prévues
+                       (phase_outgoing.c), parties simulées
                        seules (stage_part.c : haut / bas, groupe, bilan),
                        tier d'un tournoi et
                        joueurs qui viennent (tournament_tier.c)
@@ -539,7 +541,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
-| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0) |
+| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
@@ -602,6 +604,26 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
+Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer
+son régional RLCS (double élimination 310 → suisse 32 → double élimination 16 →
+élimination directe 8) : il avait lu « Entrants » comme la taille de chaque phase
+(366 ≠ 310 cochés), et une élimination ne qualifiait que son vainqueur. Deux commits :
+- **Éliminations qualificatives** (`format_t.qualify`, colonne `qualify`, ligne
+  « Qualifiés » du panneau ; 0 = jusqu'au vainqueur) : l'élimination directe s'arrête
+  au tour qui laisse N joueurs ; la double élimination arrête son haut à N/2
+  (`elim_last_round`) et son bas au tour qui prend ses derniers perdants (2u − 1, même
+  colonne), sans finale : moitié par le haut, moitié par le bas (choix de l'auteur).
+  Tours suivants cachés (`skip`), matchs qualificatifs en BO de la finale, éliminés
+  placés après N. Banc d'essai : 5 à 512 joueurs, N qualifiés, chaque éliminé a perdu
+  une ou deux fois ; tournois existants rejoués à l'identique.
+- **Éditeur des phases** (création et modèles) : colonnes « Joueurs » (entrants +
+  sortants de la phase d'avant, « ≈ » si probable, rouge sous 2) et « Sortants »
+  (`phase_outgoing.c` : réglés par « - + » pour une élimination, calculés pour les
+  groupes, la suisse à victoires = défaites, le bracket libre ; « ? » sinon). Une
+  phase prévue à moins de 2 joueurs grise « Créer le tournoi » (`plan_sizes`).
+  Déroulé de l'auteur simulé jusqu'au bout : 310 / 32 / 16 / 8 joueurs.
 
 ### Phase 4.42 — Double élimination, simulation par partie, suisse par bilan (faite)
 Plan : `docs/plans/phase_4.42_double_suisse_simulation.md`, trois commits :

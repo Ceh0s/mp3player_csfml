@@ -5,8 +5,9 @@
 ** a template of tournament in the page of the formats: its row in the
 ** list (copy, removal in two clicks), and on the right its name, its
 ** players, its phases (format chosen by < >, settings shown by a click
-** on it, entrants by - +, the last one removed, one added: also the
-** phases of a tournament being created) and "Enregistrer"
+** on it, entrants by - +, its players and those it sends to the next
+** one, set by - + for an elimination, the last one removed, one added:
+** also the phases of a tournament being created) and "Enregistrer"
 */
 
 #include "mp3player.h"
@@ -154,37 +155,83 @@ static void entrants(app_t *app, plan_phase_t *ph, int least, float y)
 {
     char text[16];
 
-    if (widget_button(app, (float [4]){1540, y, 44, 52}, "-")
+    if (widget_button(app, (float [4]){1430, y, 44, 52}, "-")
         && ph->entrants > least)
         ph->entrants--;
     snprintf(text, sizeof(text), "%d", ph->entrants);
-    widget_text(app, text, (float [3]){1594, y + 12, 24}, &sfWhite);
-    if (widget_button(app, (float [4]){1650, y, 44, 52}, "+")
+    widget_text(app, text, (float [3]){1484, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){1530, y, 44, 52}, "+")
         && ph->entrants < 4096)
         ph->entrants++;
 }
 
 /*
-** least : phases that may not be removed (1 in a template, 0 in a
-** tournament being created); returns 1 if the phases changed (one removed)
+** "16", "≈ 16" when only likely, "?" when not known (buf : 16 bytes)
 */
-static int phase_row(app_t *app, plan_edit_t const *edit, int k, float y)
+static void count_text(int nb, int exact, char *buf)
+{
+    if (nb < 0)
+        snprintf(buf, 16, "?");
+    else
+        snprintf(buf, 16, "%s%d", exact ? "" : "≈ ", nb);
+}
+
+/*
+** players of the phase (red under 2), what it sends to the next one: set
+** by - + for an elimination (its qualified ones doubled or halved)
+*/
+static void sizes(app_t *app, plan_phase_t *ph, int const *size, float y)
+{
+    int exact = 1;
+    int out = phase_outgoing(&ph->fmt, size[0], &exact);
+    sfColor red = {255, 110, 110, 255};
+    char text[16];
+
+    count_text(size[0], size[1], text);
+    widget_text(app, text, (float [3]){1596, y + 12, 24},
+        size[0] >= 0 && size[0] < 2 ? &red : &gray);
+    if (size[2])
+        return;
+    count_text(size[0] < 0 ? -1 : out, size[1] && exact, text);
+    if (ph->fmt.type != FMT_SINGLE && ph->fmt.type != FMT_DOUBLE) {
+        widget_text(app, text, (float [3]){1754, y + 12, 24}, &gray);
+        return;
+    }
+    if (widget_button(app, (float [4]){1700, y, 44, 52}, "-"))
+        ph->fmt.qualify = out > 2 ? out / 2 : 0;
+    widget_text(app, text, (float [3]){1754, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){1800, y, 44, 52}, "+"))
+        ph->fmt.qualify = out * 2 <= BRACKET_GEN_MAX / 2 ? out * 2
+            : BRACKET_GEN_MAX / 2;
+}
+
+/*
+** least : phases that may not be removed (1 in a template, 0 in a
+** tournament being created); size : its players, 1 if sure, 1 if it is
+** the last one; returns 1 if the phases changed (one removed)
+*/
+static int phase_row(app_t *app, plan_edit_t const *edit, int k,
+    int const *size)
 {
     tplan_t *plan = edit->plan;
     plan_phase_t *ph = &plan->phases[k];
+    float y = PLAN_TOP + k * PLAN_ROW;
     char text[32];
 
     snprintf(text, sizeof(text), "Phase %d", k + 1);
     widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
     if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
         step_format(app->lib, ph, -1);
-    if (widget_button(app, (float [4]){1150, y, 330, 52}, ph->fmt.name))
+    if (widget_button(app, (float [4]){1150, y, 220, 52}, ""))
         *edit->open = k;
-    if (widget_button(app, (float [4]){1486, y, 44, 52}, ">"))
+    widget_fit(app, ph->fmt.name, (float [4]){1164, y + 12, 24, 192},
+        &sfWhite);
+    if (widget_button(app, (float [4]){1376, y, 44, 52}, ">"))
         step_format(app->lib, ph, 1);
     entrants(app, ph, k == 0 ? 2 : 0, y);
+    sizes(app, ph, size, y);
     if (k == plan->nb_phases - 1 && k >= edit->least && widget_icon_tip(app,
-            (float [4]){1710, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
+            (float [4]){1860, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
         plan->nb_phases--;
         format_clear(&plan->phases[plan->nb_phases].fmt);
         return 1;
@@ -193,13 +240,21 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k, float y)
 }
 
 /*
-** the first phase whose free bracket has a problem
+** the first phase with less than 2 players, or whose free bracket has a
+** problem
 */
-static void problems(app_t *app, tplan_t const *plan, float y)
+static void problems(app_t *app, tplan_t const *plan, int short_at, float y)
 {
     char why[96];
     char text[128];
 
+    if (short_at >= 0) {
+        snprintf(text, sizeof(text), "Phase %d : moins de 2 joueurs",
+            short_at + 1);
+        widget_fit(app, text, (float [4]){EDIT_X, y + 12, 22, 760},
+            &(sfColor){255, 110, 110, 255});
+        return;
+    }
     for (int k = 0; k < plan->nb_phases; k++)
         if (plan->phases[k].fmt.type == FMT_CUSTOM
             && custom_problem(&plan->phases[k].fmt, why)) {
@@ -228,17 +283,27 @@ static void phases(app_t *app, plan_edit_t const *edit)
 {
     tplan_t *plan = edit->plan;
     char text[32];
-    float y = PLAN_TOP;
+    float y = PLAN_TOP + plan->nb_phases * PLAN_ROW;
+    int *players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
+    int *exact = players ? players + plan->nb_phases : NULL;
+    int short_at = 0;
 
+    if (!players)
+        return;
+    short_at = plan_sizes(plan, players, exact);
     snprintf(text, sizeof(text), "%d joueurs", plan_total(plan));
     widget_text(app, text, (float [3]){EDIT_X, 290, 22}, &gray);
-    widget_text(app, "Entrants", (float [3]){1540, 290, 22}, &gray);
-    for (int k = 0; k < plan->nb_phases; k++) {
-        if (phase_row(app, edit, k, y))
+    widget_text(app, "Entrants", (float [3]){1430, 290, 22}, &gray);
+    widget_text(app, "Joueurs", (float [3]){1596, 290, 22}, &gray);
+    widget_text(app, "Sortants", (float [3]){1700, 290, 22}, &gray);
+    for (int k = 0; k < plan->nb_phases; k++)
+        if (phase_row(app, edit, k, (int [3]){players[k], exact[k],
+                k == plan->nb_phases - 1})) {
+            free(players);
             return;
-        y += PLAN_ROW;
-    }
-    problems(app, plan, y + 60);
+        }
+    free(players);
+    problems(app, plan, short_at, y + 60);
     if (plan->nb_phases < PLAN_MAX && widget_icon_tip(app, (float [4]){EDIT_X,
             y + 4, 44, 44}, ICON_PLUS, "Ajouter une phase"))
         phase_add(edit);

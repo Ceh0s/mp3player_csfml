@@ -1198,6 +1198,8 @@ tplan_t const *tournament_plan(library_t const *lib,
 int db_save_plans(library_t *lib);
 tplan_t const *plan_by_id(library_t const *lib, int id);
 int plan_total(tplan_t const *plan);
+int phase_outgoing(format_t const *fmt, int nb, int *exact);
+int plan_sizes(tplan_t const *plan, int *players, int *exact);
 int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants);
 int plan_copy(tplan_t *to, tplan_t const *from);
 tplan_t *plan_add(library_t *lib, tplan_t const *plan);

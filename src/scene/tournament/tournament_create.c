@@ -323,13 +323,28 @@ static void plan_row(app_t *app, tourscene_t *scene)
 }
 
 /*
-** with a template, as many players checked as it has
+** each phase planned has 2 players at least (the editor says which one)
+*/
+static int sizes_ok(tplan_t const *plan)
+{
+    int *players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
+    int ok = players && plan_sizes(plan, players, players
+        + plan->nb_phases) < 0;
+
+    free(players);
+    return ok;
+}
+
+/*
+** with phases planned, as many players checked as they have
 */
 static int count_ok(app_t *app, tourscene_t *scene, int nb, float y)
 {
     tplan_t const *plan = &scene->draft_plan;
     char line[48];
 
+    if (plan->nb_phases > 0 && !sizes_ok(plan))
+        return 0;
     if (plan->nb_phases == 0 || plan_total(plan) == nb)
         return 1;
     snprintf(line, sizeof(line), "%d / %d joueurs", nb, plan_total(plan));
