@@ -200,6 +200,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/stage.c\
 		src/library/tournaments/stage_double.c\
 		src/library/tournaments/stage_custom.c\
+		src/library/tournaments/stage_part.c\
 		src/library/tournaments/custom_from.c\
 		src/library/tournaments/custom_edit.c\
 		src/library/tournaments/stage_groups.c\

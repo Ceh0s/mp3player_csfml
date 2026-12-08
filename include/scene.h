@@ -824,6 +824,7 @@ typedef struct tourscene_s {
     int sim_open;
     int sim_scope;
     int sim_col;
+    int sim_part;
     int sim_running;
     int sim_round;
     int sim_match;

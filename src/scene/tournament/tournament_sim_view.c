@@ -3,7 +3,9 @@
 ** mp3player
 ** File description:
 ** simulation of a tournament (tournament_sim.c): a window over its page
-** chooses what the games are drawn by and how far it goes; the games
+** chooses what the games are drawn by, how far it goes and in which part
+** of the phase (stage_part.c: upper or lower bracket, a group, a record of
+** a swiss round); the games
 ** are then played a few at each tick (20 ms at most) so that the screen
 ** never freezes, Escape stops; right after, "Annuler la simulation"
 ** takes back its games and the phases it added
@@ -43,6 +45,7 @@ void tour_sim_open(app_t *app)
     tour_show_phase(app, scene->tour->nb_phases - 1);
     next = stage_next(&scene->stage);
     scene->sim_col = next >= 0 ? scene->stage.m[next].col : 0;
+    scene->sim_part = PART_ALL;
     if (scene->sim_scope == SIM_MATCH && !(scene->navigate
             && stage_playable(&scene->stage, scene->cursor)))
         scene->sim_scope = SIM_UPTO;
@@ -54,13 +57,15 @@ void tour_sim_open(app_t *app)
 
 /*
 ** "Ronde 2", "Demi-finales": the name of the column (or of its lower
-** bracket)
+** bracket, first when the lower one is simulated alone)
 */
-static void column_name(stage_t const *st, int col, char *buf)
+static void column_name(stage_t const *st, int col, int part, char *buf)
 {
-    stage_column_name(st, col, 0, buf);
+    int lower = st->fmt.type == FMT_DOUBLE && part == PART_LOWER;
+
+    stage_column_name(st, col, lower, buf);
     if (strcmp(buf, " ") == 0)
-        stage_column_name(st, col, 1, buf);
+        stage_column_name(st, col, !lower, buf);
 }
 
 /*
@@ -68,7 +73,7 @@ static void column_name(stage_t const *st, int col, char *buf)
 */
 static void scope_row(app_t *app, tourscene_t *scene, float y)
 {
-    int next = stage_next(&scene->stage);
+    int next = stage_next_part(&scene->stage, scene->sim_part);
     int first = next >= 0 ? scene->stage.m[next].col : 0;
     char name[64];
 
@@ -82,7 +87,7 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
         scene->sim_scope = SIM_UPTO;
         scene->sim_col -= scene->sim_col > first;
     }
-    column_name(&scene->stage, scene->sim_col, name);
+    column_name(&scene->stage, scene->sim_col, scene->sim_part, name);
     widget_fit(app, name, (float [4]){886, y + 74, 24, 330}, &sfWhite);
     if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")) {
         scene->sim_scope = SIM_UPTO;
@@ -94,6 +99,55 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
     if (plan_left(app) && tour_choice(app, (float [4]){600, y + 192, 300,
             52}, "Fin du tournoi", scene->sim_scope == SIM_TOURNEY))
         scene->sim_scope = SIM_TOURNEY;
+}
+
+/*
+** the part after (step 1) or before (-1) the one chosen among those
+** offered, "Tout" between the last one and the first one
+*/
+static int next_part(stage_t const *st, int part, int step)
+{
+    int *parts = malloc((st->nb + 3) * sizeof(int));
+    int nb = 0;
+    int at = 0;
+
+    if (!parts)
+        return PART_ALL;
+    parts[0] = PART_ALL;
+    nb = 1 + stage_parts(st, parts + 1);
+    for (int i = 0; i < nb; i++)
+        if (parts[i] == part)
+            at = i;
+    part = parts[(at + step + nb) % nb];
+    free(parts);
+    return part;
+}
+
+/*
+** returns 1 if the phase has parts (the row is shown); the whole
+** tournament is always simulated whole
+*/
+static int part_row(app_t *app, tourscene_t *scene, float y)
+{
+    int *parts = malloc((scene->stage.nb + 2) * sizeof(int));
+    int nb = parts ? stage_parts(&scene->stage, parts) : 0;
+    char name[64];
+
+    free(parts);
+    if (nb == 0)
+        return 0;
+    widget_text(app, "Partie", (float [3]){600, y + 12, 22}, &gray);
+    if (scene->sim_scope == SIM_TOURNEY) {
+        widget_text(app, "Tout", (float [3]){886, y + 10, 24}, &gray);
+        return 1;
+    }
+    if (widget_button(app, (float [4]){820, y, 52, 52}, "<"))
+        scene->sim_part = next_part(&scene->stage, scene->sim_part, -1);
+    stage_part_name(&scene->stage, scene->sim_part, name);
+    widget_fit(app, name, (float [4]){886, y + 10, 24, 330}, &sfWhite);
+    if (widget_button(app, (float [4]){1230, y, 52, 52}, ">"))
+        scene->sim_part = next_part(&scene->stage, scene->sim_part, 1);
+    return 1;
 }
 
 static void base_row(app_t *app, float y)
@@ -127,6 +181,8 @@ static void start(app_t *app)
     stage_t const *st = &scene->stage;
     int index = stage_next(st);
 
+    if (scene->sim_scope == SIM_TOURNEY)
+        scene->sim_part = PART_ALL;
     if (scene->navigate && stage_playable(st, scene->cursor))
         index = scene->cursor;
     if (index < 0)
@@ -147,13 +203,18 @@ static void start(app_t *app)
 }
 
 /*
-** the window is shorter without "Fin du tournoi"
+** the window is shorter without "Fin du tournoi", longer with a part to
+** choose
 */
 void tour_sim_panel(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     float low = plan_left(app) ? 0 : 64;
+    int *parts = malloc((scene->stage.nb + 2) * sizeof(int));
 
+    if (parts && stage_parts(&scene->stage, parts) > 0)
+        low -= 64;
+    free(parts);
     if (app->wg->mode == WG_DRAW)
         widget_rect(app, (float [4]){SIM_PANEL_X, SIM_PANEL_Y, 760,
             600 - low}, &panel_color);
@@ -170,6 +231,7 @@ void tour_sim_panel(app_t *app)
     widget_text(app, "Jusqu'où", (float [3]){600, SIM_PANEL_Y + 210, 22},
         &gray);
     scope_row(app, scene, SIM_PANEL_Y + 242);
+    part_row(app, scene, SIM_PANEL_Y + 242 + (plan_left(app) ? 256 : 192));
     if (widget_icon_button(app, (float [4]){1040, SIM_PANEL_Y + 524 - low,
             260, 56}, ICON_DICE, "Lancer"))
         start(app);
@@ -226,7 +288,7 @@ static int next_match(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     stage_t const *st = &scene->stage;
-    int next = stage_next(st);
+    int next = stage_next_part(st, scene->sim_part);
     int index = 0;
 
     if (scene->sim_scope == SIM_MATCH) {

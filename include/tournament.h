@@ -259,6 +259,13 @@ typedef struct tournament_s {
 ** ranking, 0 = its top)
 */
     #define NB_TOUR_TIERS 4
+
+/*
+** parts of a phase simulated on their own (stage_part.c)
+*/
+    #define PART_ALL -1
+    #define PART_UPPER 1
+    #define PART_LOWER 2
     #define TIER_QUICK 16
 
 typedef struct tour_tier_s {
