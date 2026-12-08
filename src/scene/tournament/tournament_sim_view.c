@@ -32,7 +32,8 @@ static int plan_left(app_t *app)
 
 /*
 ** the window opens on the last phase, the target column on the one of
-** its next match
+** its next match; "Ce match" only stays chosen while the keyboard cursor
+** is on a match to play, else it goes to the end of the current column
 */
 void tour_sim_open(app_t *app)
 {
@@ -42,6 +43,9 @@ void tour_sim_open(app_t *app)
     tour_show_phase(app, scene->tour->nb_phases - 1);
     next = stage_next(&scene->stage);
     scene->sim_col = next >= 0 ? scene->stage.m[next].col : 0;
+    if (scene->sim_scope == SIM_MATCH && !(scene->navigate
+            && stage_playable(&scene->stage, scene->cursor)))
+        scene->sim_scope = SIM_UPTO;
     if (scene->sim_scope == SIM_TOURNEY && !plan_left(app))
         scene->sim_scope = SIM_PHASE;
     scene->sim_open = 1;
@@ -59,6 +63,9 @@ static void column_name(stage_t const *st, int col, char *buf)
         stage_column_name(st, col, 1, buf);
 }
 
+/*
+** the arrows of the column choose "Jusqu'à" too
+*/
 static void scope_row(app_t *app, tourscene_t *scene, float y)
 {
     int next = stage_next(&scene->stage);
@@ -71,14 +78,16 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
     if (tour_choice(app, (float [4]){600, y + 64, 200, 52}, "Jusqu'à",
             scene->sim_scope == SIM_UPTO))
         scene->sim_scope = SIM_UPTO;
-    if (widget_button(app, (float [4]){820, y + 64, 52, 52}, "<")
-        && scene->sim_col > first)
-        scene->sim_col--;
+    if (widget_button(app, (float [4]){820, y + 64, 52, 52}, "<")) {
+        scene->sim_scope = SIM_UPTO;
+        scene->sim_col -= scene->sim_col > first;
+    }
     column_name(&scene->stage, scene->sim_col, name);
     widget_fit(app, name, (float [4]){886, y + 74, 24, 330}, &sfWhite);
-    if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")
-        && scene->sim_col < scene->stage.cols - 1)
-        scene->sim_col++;
+    if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")) {
+        scene->sim_scope = SIM_UPTO;
+        scene->sim_col += scene->sim_col < scene->stage.cols - 1;
+    }
     if (tour_choice(app, (float [4]){600, y + 128, 300, 52},
             "Fin de la phase", scene->sim_scope == SIM_PHASE))
         scene->sim_scope = SIM_PHASE;
