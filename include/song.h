@@ -567,6 +567,8 @@ typedef struct settings_s {
     it, from 0 to 100 */
     int vrs_mixed;
     int mix_weight;
+    /* the matches of a free bracket moved by hand snap to a grid */
+    int bracket_grid;
 } settings_t;
 
 typedef struct library_s {

@@ -48,20 +48,21 @@ static void parse_side(bmatch_t *m, int side, char const *text)
 }
 
 /*
-** one match "col,bo,side,side,place,place,condition" (condition "c5" or
-** "-", absent of the lines of before: always played); returns 1 if it is
-** read
+** one match "col,bo,side,side,place,place,condition,height" (condition
+** "c5" or "-", absent of the lines of before: always played; height
+** "y120" placed by hand or "-", absent of the lines of before: given by
+** its sources); returns 1 if it is read
 */
 static int parse_match(bmatch_t *m, char *text)
 {
-    char *parts[7];
+    char *parts[8];
     char *rest = NULL;
     int nb = 0;
 
     memset(m, 0, sizeof(bmatch_t));
     m->cond = -1;
     parts[0] = strtok_r(text, ",", &rest);
-    while (parts[nb] && nb < 6) {
+    while (parts[nb] && nb < 7) {
         nb++;
         parts[nb] = strtok_r(NULL, ",", &rest);
     }
@@ -75,6 +76,8 @@ static int parse_match(bmatch_t *m, char *text)
     m->place[1] = atoi(parts[5]);
     if (parts[6] && parts[6][0] == 'c')
         m->cond = atoi(parts[6] + 1);
+    if (parts[6] && parts[7] && parts[7][0] == 'y' && atoi(parts[7] + 1) > 0)
+        m->y = atoi(parts[7] + 1);
     return 1;
 }
 
@@ -191,6 +194,10 @@ static void write_bracket(FILE *file, format_t const *fmt)
             fprintf(file, "c%d", m->cond);
         else
             fprintf(file, "-");
+        if (m->y > 0)
+            fprintf(file, ",y%d", m->y);
+        else
+            fprintf(file, ",-");
     }
 }
 

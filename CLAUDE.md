@@ -548,7 +548,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100) |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -620,6 +620,12 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   droit = son perdant ; Suppr retire le match ou la colonne choisie (avec ses matchs,
   deux appuis, `custom_drop_column` : n'importe quelle colonne, les suivantes reculent) ;
   Échap désélectionne avant de fermer.
+- **Fait** : matchs placés à la main (`tournament_bracket_drag.c`) : un match tenu et
+  bougé suit la souris et change de colonne au relâchement (refusé si une source passait
+  après) ; ↑ / ↓ le déplacent d'un cran, ← / → de colonne. Hauteur gardée
+  (`bmatch_t.y`, 0 = calculée ; 8ᵉ champ d'un match de la colonne `bracket` : `y120`
+  ou `-`, absent des lignes d'avant), « Hauteur auto » la rend. Bascule « Grille »
+  (demi-boîte, `bracket_grid` dans `settings.tsv`, oui par défaut).
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer

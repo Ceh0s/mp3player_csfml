@@ -645,7 +645,10 @@ typedef enum tour_mode_e {
 ** gen_ask : 1 once "Remplacer" was clicked; col_edit : column being
 ** named (-1 = none), col_text : the name typed; col_sel : column chosen
 ** by a click on its name (-1 = none), del_ask : 1 once Delete was
-** pressed on a column that has matches
+** pressed on a column that has matches; drag : match held (-1 = none),
+** drag_moved : 1 once it moved, press : where the mouse was pressed,
+** drag_y : its height then, drag_col : column under the mouse;
+** was_down : the left button was down at the last tick
 */
 typedef struct bedit_s {
     format_t *fmt;
@@ -666,6 +669,12 @@ typedef struct bedit_s {
     char col_text[COLUMN_NAME];
     int col_sel;
     int del_ask;
+    int drag;
+    int drag_moved;
+    float press[2];
+    float drag_y;
+    int drag_col;
+    int was_down;
 } bedit_t;
 
 /*

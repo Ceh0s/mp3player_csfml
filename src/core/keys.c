@@ -74,6 +74,10 @@ void arrow_scroll(app_t *app, sfEvent *event)
     if (app->scene == TOURNAMENT && app->tourscene
         && app->tourscene->mode == TOUR_BRACKET && app->tourscene->navigate)
         return;
+    if (app->scene == TOURNAMENT && app->tourscene
+        && app->tourscene->mode == TOUR_BEDIT && app->tourscene->bedit.sel >= 0
+        && app->tourscene->bedit.col_edit < 0)
+        return;
     memset(event, 0, sizeof(sfEvent));
     event->type = sfEvtMouseWheelScrolled;
     event->mouseWheelScroll.delta = code == sfKeyUp ? 1 : -1;

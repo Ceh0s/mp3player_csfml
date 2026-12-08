@@ -116,9 +116,9 @@ int custom_seeds(format_t const *fmt)
 }
 
 /*
-** height of m[i]: the mean of the matches whose winners it takes, never
-** over the match above it in its column (with room over it for its
-** condition, if any)
+** height of m[i]: the one placed by hand, else the mean of the matches
+** whose winners it takes, never over the match above it in its column
+** (with room over it for its condition, if any)
 */
 static float match_y(stage_t const *st, int i)
 {
@@ -128,6 +128,8 @@ static float match_y(stage_t const *st, int i)
     float sum = 0;
     int nb = 0;
 
+    if (st->fmt.matches[i].y > 0)
+        return st->fmt.matches[i].y;
     if (st->fmt.matches[i].cond >= 0)
         lowest += CUSTOM_COND_H;
     for (int s = 0; s < 2; s++)

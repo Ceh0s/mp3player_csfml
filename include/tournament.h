@@ -78,7 +78,8 @@ typedef enum source_kind_e {
 ** loser when they go nowhere after it (0 = the automatic one); cond :
 ** an earlier match, it is played only if the side 2 of that one wins it
 ** (a reset of the grand final), else it counts as won by its side 1;
-** -1 = always played
+** -1 = always played; y : middle of its box placed by hand (0 = given
+** by the matches it comes from)
 */
 typedef struct bmatch_s {
     int col;
@@ -87,6 +88,7 @@ typedef struct bmatch_s {
     int value[2];
     int place[2];
     int cond;
+    int y;
 } bmatch_t;
 
 /*

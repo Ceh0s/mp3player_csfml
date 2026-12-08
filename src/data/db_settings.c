@@ -59,6 +59,8 @@ void db_parse_setting(library_t *lib, char **fields, int nb)
         lib->settings.links_ordered = value != 0;
     if (strcmp(fields[0], "periods_started") == 0)
         lib->settings.periods_started = value != 0;
+    if (strcmp(fields[0], "bracket_grid") == 0)
+        lib->settings.bracket_grid = value != 0;
     if (strcmp(fields[0], "action_key") == 0 && value >= 0
         && value < sfKeyCount)
         lib->settings.action_key = value;
@@ -79,6 +81,7 @@ void db_load_settings(library_t *lib)
     lib->settings.ellipsis = 1;
     lib->settings.action_key = sfKeyTab;
     lib->settings.mix_weight = 50;
+    lib->settings.bracket_grid = 1;
     tsv_read(SETTINGS_DB, &db_parse_setting, lib);
 }
 
@@ -106,5 +109,6 @@ int db_save_settings(library_t *lib)
     fprintf(file, "links_ordered\t%d\n", lib->settings.links_ordered);
     fprintf(file, "periods_started\t%d\n", lib->settings.periods_started);
     fprintf(file, "action_key\t%d\n", lib->settings.action_key);
+    fprintf(file, "bracket_grid\t%d\n", lib->settings.bracket_grid);
     return tsv_commit(file, SETTINGS_DB);
 }

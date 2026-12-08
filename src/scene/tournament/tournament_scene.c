@@ -137,6 +137,8 @@ static void key(app_t *app, sfKeyCode code)
         tour_bedit_name_end(app, 1);
     if (scene->mode == TOUR_BEDIT && code == sfKeyDelete)
         tour_bedit_delete(app);
+    if (scene->mode == TOUR_BEDIT)
+        tour_bedit_arrow(app, code);
     if (scene->mode == TOUR_MATCH)
         tour_match_key(app, code);
     else if (scene->mode == TOUR_BRACKET)
@@ -232,6 +234,7 @@ void tour_update(app_t *app)
     if (scene->mode == TOUR_BRACKET)
         tour_x_update(app);
     if (scene->mode == TOUR_BEDIT) {
+        tour_bedit_drag(app);
         scroll_grab(app, &scene->bedit.list);
         scroll_update(app, &scene->bedit.list);
     }

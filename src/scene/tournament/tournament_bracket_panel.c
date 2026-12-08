@@ -189,6 +189,9 @@ static int match_row(app_t *app, bedit_t *be)
         be->sel = custom_move(be->fmt, be->sel, -1, 1);
     if (widget_button(app, (float [4]){1280, y, 230, 52}, "Colonne >"))
         be->sel = custom_move(be->fmt, be->sel, 1, 1);
+    if (m->y > 0 && widget_button(app, (float [4]){1590, y, 200, 52},
+            "Hauteur auto"))
+        m->y = 0;
     if (!widget_icon_tip(app, (float [4]){1530, y + 4, 44, 44}, ICON_TRASH,
             "Supprimer"))
         return 0;

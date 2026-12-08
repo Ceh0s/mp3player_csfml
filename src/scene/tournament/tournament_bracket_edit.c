@@ -8,7 +8,8 @@
 ** chooses it, then Shift + click on an earlier match gives it its winner
 ** (Shift + right click: its loser); a click on the name of a column
 ** chooses it; Delete takes away the match or the column chosen (a column
-** with matches asks twice); "+" over a column adds a match at its bottom;
+** with matches asks twice); a match held moves (tournament_bracket_drag.c);
+** "+" over a column adds a match at its bottom;
 ** the places are written "V 1" (its winner) and "P 5-8" (its loser);
 ** the pencil of a column names it; the panel under it:
 ** tournament_bracket_panel.c
@@ -36,6 +37,7 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->col_edit = -1;
     be->col_sel = -1;
     be->del_ask = 0;
+    be->drag = -1;
     if (be->gen_size < 2) {
         be->gen_size = 8;
         be->gen_reset = 1;
@@ -55,9 +57,14 @@ void tour_bedit_close(app_t *app)
     scene->bedit.fmt = NULL;
 }
 
-static float col_x(bedit_t const *be, int col)
+float tour_bedit_col_x(bedit_t const *be, int col)
 {
     return 130 + col * BEDIT_COL_W - be->x;
+}
+
+static float col_x(bedit_t const *be, int col)
+{
+    return tour_bedit_col_x(be, col);
 }
 
 /*
@@ -269,6 +276,8 @@ static void boxes(app_t *app, int const *place)
 
     for (int i = 0; i < st->nb; i++) {
         box[0] = col_x(be, st->m[i].col);
+        if (i == be->drag && be->drag_moved)
+            box[0] = col_x(be, be->drag_col);
         if (box[0] + BEDIT_COL_W < 120 || box[0] - 40 > 1810)
             continue;
         box[1] = scroll_y(&be->list, st->m[i].y) - TOUR_BOX_H / 2;
@@ -435,7 +444,12 @@ static void top(app_t *app, bedit_t *be)
     char text[TOURNEY_NAME + 16];
 
     snprintf(text, sizeof(text), "Bracket : %s", be->fmt->name);
-    widget_fit(app, text, (float [4]){130, 112, 36, 880}, &sfWhite);
+    widget_fit(app, text, (float [4]){130, 112, 36, 640}, &sfWhite);
+    if (tour_choice(app, (float [4]){800, 108, 260, 56}, "Grille",
+            app->lib->settings.bracket_grid)) {
+        app->lib->settings.bracket_grid = !app->lib->settings.bracket_grid;
+        db_save_settings(app->lib);
+    }
     if (widget_icon_button(app, (float [4]){1080, 108, 340, 56},
             ICON_BRACKET, "Partir de…")) {
         be->gen = !be->gen;
