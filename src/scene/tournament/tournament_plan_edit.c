@@ -5,8 +5,8 @@
 ** a template of tournament in the page of the formats: its row in the
 ** list (copy, removal in two clicks), and on the right its name, its
 ** players, its phases (format chosen by < >, settings shown by a click
-** on it, entrants by - +, the last one removed, one added) and
-** "Enregistrer"
+** on it, entrants by - +, the last one removed, one added: also the
+** phases of a tournament being created) and "Enregistrer"
 */
 
 #include "mp3player.h"
@@ -165,12 +165,12 @@ static void entrants(app_t *app, plan_phase_t *ph, int least, float y)
 }
 
 /*
-** returns 1 if the phases changed (one removed)
+** least : phases that may not be removed (1 in a template, 0 in a
+** tournament being created); returns 1 if the phases changed (one removed)
 */
-static int phase_row(app_t *app, int k, float y)
+static int phase_row(app_t *app, plan_edit_t const *edit, int k, float y)
 {
-    tourscene_t *scene = app->tourscene;
-    tplan_t *plan = &scene->plan_edit;
+    tplan_t *plan = edit->plan;
     plan_phase_t *ph = &plan->phases[k];
     char text[32];
 
@@ -179,11 +179,11 @@ static int phase_row(app_t *app, int k, float y)
     if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
         step_format(app->lib, ph, -1);
     if (widget_button(app, (float [4]){1150, y, 330, 52}, ph->fmt.name))
-        scene->plan_phase = k;
+        *edit->open = k;
     if (widget_button(app, (float [4]){1486, y, 44, 52}, ">"))
         step_format(app->lib, ph, 1);
     entrants(app, ph, k == 0 ? 2 : 0, y);
-    if (k == plan->nb_phases - 1 && k > 0 && widget_icon_tip(app,
+    if (k == plan->nb_phases - 1 && k >= edit->least && widget_icon_tip(app,
             (float [4]){1710, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
         plan->nb_phases--;
         format_clear(&plan->phases[plan->nb_phases].fmt);
@@ -210,8 +210,23 @@ static void problems(app_t *app, tplan_t const *plan, float y)
         }
 }
 
-static void phases(app_t *app, tplan_t *plan)
+/*
+** a phase added after the last one, with its format; the first one with
+** the default format and edit->first entrants
+*/
+static void phase_add(plan_edit_t const *edit)
 {
+    tplan_t *plan = edit->plan;
+
+    if (plan->nb_phases == 0)
+        plan_phase_add(plan, format_builtin(0), edit->first);
+    else
+        plan_phase_add(plan, &plan->phases[plan->nb_phases - 1].fmt, 0);
+}
+
+static void phases(app_t *app, plan_edit_t const *edit)
+{
+    tplan_t *plan = edit->plan;
     char text[32];
     float y = PLAN_TOP;
 
@@ -219,33 +234,45 @@ static void phases(app_t *app, tplan_t *plan)
     widget_text(app, text, (float [3]){EDIT_X, 290, 22}, &gray);
     widget_text(app, "Entrants", (float [3]){1540, 290, 22}, &gray);
     for (int k = 0; k < plan->nb_phases; k++) {
-        if (phase_row(app, k, y))
+        if (phase_row(app, edit, k, y))
             return;
         y += PLAN_ROW;
     }
     problems(app, plan, y + 60);
     if (plan->nb_phases < PLAN_MAX && widget_icon_tip(app, (float [4]){EDIT_X,
             y + 4, 44, 44}, ICON_PLUS, "Ajouter une phase"))
-        plan_phase_add(plan, &plan->phases[plan->nb_phases - 1].fmt, 0);
+        phase_add(edit);
 }
 
 /*
 ** the settings of the phase clicked, its copy of the format changed
 */
-static void phase_settings(app_t *app, tourscene_t *scene)
+static void phase_settings(app_t *app, plan_edit_t const *edit)
 {
-    plan_phase_t *ph = &scene->plan_edit.phases[scene->plan_phase];
+    plan_phase_t *ph = &edit->plan->phases[*edit->open];
     char text[TOURNEY_NAME + 16];
 
-    snprintf(text, sizeof(text), "Phase %d : %s", scene->plan_phase + 1,
+    snprintf(text, sizeof(text), "Phase %d : %s", *edit->open + 1,
         ph->fmt.name);
     widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
     if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
             "Fermer")) {
-        scene->plan_phase = -1;
+        *edit->open = -1;
         return;
     }
     tour_format_settings(app, &ph->fmt, EDIT_X, 350);
+}
+
+/*
+** the phases of a template or of a tournament being created, or the
+** settings of the one opened (*edit->open, -1 = none)
+*/
+void tour_plan_phases(app_t *app, plan_edit_t const *edit)
+{
+    if (*edit->open >= 0 && *edit->open < edit->plan->nb_phases)
+        phase_settings(app, edit);
+    else
+        phases(app, edit);
 }
 
 void tour_plan_view(app_t *app)
@@ -255,11 +282,8 @@ void tour_plan_view(app_t *app)
     widget_text(app, "Nom", (float [3]){EDIT_X, 176, 24}, &sfWhite);
     widget_field(app, (float [4]){EDIT_X, 212, 760, 52},
         scene->plan_edit.name, !app->search.focus);
-    if (scene->plan_phase >= 0
-        && scene->plan_phase < scene->plan_edit.nb_phases)
-        phase_settings(app, scene);
-    else
-        phases(app, &scene->plan_edit);
+    tour_plan_phases(app, &(plan_edit_t){&scene->plan_edit,
+        &scene->plan_phase, 1, 0});
     if (scene->plan_open && widget_icon_button(app, (float [4]){1430,
             840 + app->extra_h, 350, 56}, ICON_SAVE, "Enregistrer"))
         tour_plan_close(app, 1);

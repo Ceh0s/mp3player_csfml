@@ -72,6 +72,8 @@ static void escape(app_t *app)
         scene->fmt_saving = 0;
     else if (scene->mode == TOUR_PHASE)
         tour_phase_leave(app);
+    else if (scene->mode == TOUR_CREATE && scene->draft_phase >= 0)
+        scene->draft_phase = -1;
     else if (scene->mode == TOUR_BRACKET && scene->navigate)
         scene->navigate = 0;
     else if (scene->mode == TOUR_LIST)
@@ -280,6 +282,7 @@ void tour_destroy(app_t *app)
     free(scene->invited);
     free(scene->region_of);
     plan_phases_free(&scene->plan_edit);
+    plan_phases_free(&scene->draft_plan);
     format_clear(&scene->fmt);
     format_clear(&scene->fmt_edit);
     stage_free(&scene->stage);

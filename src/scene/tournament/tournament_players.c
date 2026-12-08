@@ -306,7 +306,7 @@ void tour_players_view(app_t *app)
 
 /*
 ** the checked ones become the players, in the order of the seeds; its
-** first phase is chosen next (launched at once with a template)
+** first phase is chosen next (launched at once with phases planned)
 */
 void tour_create_done(app_t *app)
 {
@@ -336,9 +336,9 @@ void tour_create_done(app_t *app)
         category_name(lib, scene->seed_cat));
     tour->created = time(NULL);
     tour->plan = plan_by_id(lib, scene->draft.plan) ? scene->draft.plan : 0;
-    if (tour->plan && plan_copy(&tour->planned, plan_by_id(lib, tour->plan))
-        == 84)
+    if (plan_copy(&tour->planned, &scene->draft_plan) == 84)
         plan_phases_free(&tour->planned);
+    tour_draft_plan_set(scene, NULL);
     tour->prize = atol(scene->prize);
     tour->tier = scene->draft.tier;
     for (int i = 0; i < scene->nb_cands; i++) {

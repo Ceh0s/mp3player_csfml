@@ -43,7 +43,7 @@ void tour_vrs_invite(app_t *app)
 void tour_vrs_candidates(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+    tplan_t const *plan = &scene->draft_plan;
     tour_cand_t *cand = NULL;
 
     tour_vrs_load(app, scene->draft.kind);
@@ -67,7 +67,7 @@ void tour_vrs_candidates(app_t *app)
         cand->vrs = i;
         scene->nb_cands++;
     }
-    scene->invites = plan ? plan_total(plan) : 16;
+    scene->invites = plan->nb_phases > 0 ? plan_total(plan) : 16;
     tour_vrs_invite(app);
     tour_cands_order(scene, scene->draft.seeding);
 }

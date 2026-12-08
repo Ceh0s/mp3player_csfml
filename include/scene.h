@@ -739,6 +739,18 @@ typedef struct tour_cand_s {
 ** stats, 1 = artists of a song or songs of an artist), list_count :
 ** number of rows of that second tab (-1 = not counted yet)
 */
+/*
+** phases edited (tournament_plan_edit.c): plan, open = the one whose
+** settings are shown (-1 = none), least = phases never removed, first =
+** entrants of a first phase added
+*/
+typedef struct plan_edit_s {
+    tplan_t *plan;
+    int *open;
+    int least;
+    int first;
+} plan_edit_t;
+
 typedef struct tourscene_s {
     sfTexture *bg_texture;
     sfSprite *bg;
@@ -820,6 +832,9 @@ typedef struct tourscene_s {
     int sim_before[2];
     int sim_after[2];
     int info;
+    tplan_t draft_plan;
+    int phases_open;
+    int draft_phase;
 } tourscene_t;
 
 #endif

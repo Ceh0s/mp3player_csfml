@@ -118,6 +118,7 @@ void tour_back_to_list(app_t *app)
     preview_stop(app);
     scene->mode = TOUR_LIST;
     scene->tour = NULL;
+    tour_draft_plan_set(scene, NULL);
     scene->navigate = 0;
     scene->renaming = 0;
     free(scene->cands);

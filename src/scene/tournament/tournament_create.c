@@ -32,6 +32,8 @@ void tour_create_start(app_t *app)
     scene->prize_typed = 0;
     scene->nb_regions = 0;
     scene->regions_open = 0;
+    scene->phases_open = 0;
+    tour_draft_plan_set(scene, NULL);
     for (int i = 0; i < MAX_CATEGORIES; i++)
         scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
             && category_rated(app->lib, i);
@@ -58,13 +60,13 @@ static void label(app_t *app, char const *text, float y)
 }
 
 /*
-** a template chosen checks the first seeds, as many as it has players
+** phases planned check the first seeds, as many as they have players
 */
 static void plan_checks(app_t *app, tourscene_t *scene)
 {
-    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+    tplan_t const *plan = &scene->draft_plan;
 
-    if (!plan)
+    if (plan->nb_phases == 0)
         return;
     if (scene->draft.board == BOARD_VRS) {
         scene->invites = plan_total(plan);
@@ -118,6 +120,7 @@ static void vrs_row(app_t *app, tourscene_t *scene)
             scene->regions_open)) {
         scene->regions_open = !scene->regions_open;
         scene->pool_open = 0;
+        scene->phases_open = 0;
         scroll_jump(&scene->list, 0);
     }
 }
@@ -205,6 +208,7 @@ static void games(app_t *app, tourscene_t *scene)
             scene->pool_open)) {
         scene->pool_open = !scene->pool_open;
         scene->regions_open = 0;
+        scene->phases_open = 0;
         scroll_jump(&scene->list, 0);
     }
 }
@@ -277,26 +281,45 @@ static int next_plan(library_t const *lib, int id, int step)
     return ids[(at + step + nb) % nb];
 }
 
+/*
+** "Phases : N" opens them on the right
+*/
+static void phases_button(app_t *app, tourscene_t *scene)
+{
+    char line[32];
+
+    snprintf(line, sizeof(line), "Phases : %d", scene->draft_plan.nb_phases);
+    if (tour_choice(app, (float [4]){600, 786, 290, 52}, line,
+            scene->phases_open)) {
+        scene->phases_open = !scene->phases_open;
+        scene->pool_open = 0;
+        scene->regions_open = 0;
+        scene->draft_phase = -1;
+    }
+}
+
+/*
+** a template chosen gives its phases (a copy, changed freely)
+*/
 static void plan_row(app_t *app, tourscene_t *scene)
 {
     tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
     int old = scene->draft.plan;
-    char line[TOURNEY_NAME + 48];
+    char line[TOURNEY_NAME + 16];
 
+    phases_button(app, scene);
     if (!app->lib->plans)
         return;
-    if (plan)
-        snprintf(line, sizeof(line), "Modèle : %s (%d joueurs)", plan->name,
-            plan_total(plan));
-    else
-        snprintf(line, sizeof(line), "Modèle : aucun");
+    snprintf(line, sizeof(line), "Modèle : %s", plan ? plan->name : "aucun");
     if (widget_button(app, (float [4]){130, 786, 52, 52}, "<"))
         scene->draft.plan = next_plan(app->lib, scene->draft.plan, -1);
-    widget_fit(app, line, (float [4]){200, 796, 24, 620}, &sfWhite);
-    if (widget_button(app, (float [4]){838, 786, 52, 52}, ">"))
+    widget_fit(app, line, (float [4]){200, 796, 24, 310}, &sfWhite);
+    if (widget_button(app, (float [4]){526, 786, 52, 52}, ">"))
         scene->draft.plan = next_plan(app->lib, scene->draft.plan, 1);
-    if (old != scene->draft.plan)
-        plan_checks(app, scene);
+    if (old == scene->draft.plan)
+        return;
+    tour_draft_plan_set(scene, plan_by_id(app->lib, scene->draft.plan));
+    plan_checks(app, scene);
 }
 
 /*
@@ -304,10 +327,10 @@ static void plan_row(app_t *app, tourscene_t *scene)
 */
 static int count_ok(app_t *app, tourscene_t *scene, int nb, float y)
 {
-    tplan_t const *plan = plan_by_id(app->lib, scene->draft.plan);
+    tplan_t const *plan = &scene->draft_plan;
     char line[48];
 
-    if (!plan || plan_total(plan) == nb)
+    if (plan->nb_phases == 0 || plan_total(plan) == nb)
         return 1;
     snprintf(line, sizeof(line), "%d / %d joueurs", nb, plan_total(plan));
     widget_text(app, line, (float [3]){1150, y + 16, 22}, &gray);
@@ -398,7 +421,9 @@ void tour_create_view(app_t *app)
     seeding(app, scene);
     games(app, scene);
     plan_row(app, scene);
-    if (scene->regions_open)
+    if (scene->phases_open)
+        tour_create_phases_view(app);
+    else if (scene->regions_open)
         tour_regions_view(app);
     else if (scene->pool_open)
         tour_pool_view(app);
