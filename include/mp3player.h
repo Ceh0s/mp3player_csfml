@@ -146,7 +146,7 @@
     #define FORMAT_FIELDS 13
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
-        "\tmodulable\ttiebreaks\tbracket\tcolumns"
+        "\tmodulable\ttiebreaks\tbracket\tcolumns\tpairing"
     #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
@@ -1306,6 +1306,12 @@ int swiss_pairs(stage_t const *st, int round, int *out);
 int swiss_standings(stage_t *st);
 void swiss_round_name(stage_t const *st, int index, char *buf);
 void swiss_info(format_t const *fmt, int part, char *buf);
+void swiss_set_match(stage_t *st, phase_t const *ph, int const *at,
+    int const *seeds);
+float swiss_place_round(stage_t *st, int round);
+int swiss_met_before(stage_t const *st, int a, int b, int round);
+void swiss_bilan_play(tournament_t const *tour, phase_t const *ph,
+    stage_t *st);
 void stage_tag_name(stage_t const *st, int index, char *buf);
 void double_round_name(stage_t const *st, int round, char *buf);
 char const *tier_name(int tier);

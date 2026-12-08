@@ -52,7 +52,7 @@ static int by_record(void const *a, void const *b)
 /*
 ** 1 if the seeds a and b met before the round (b = -1: if a had a bye)
 */
-static int met_before(stage_t const *st, int a, int b, int round)
+int swiss_met_before(stage_t const *st, int a, int b, int round)
 {
     tmatch_t const *m = NULL;
 
@@ -104,7 +104,7 @@ static void pick_bye(pairing_t *pr, int *order, int nb)
     int wins = 0;
 
     for (int i = nb - 1; i >= 0; i--)
-        if (!met_before(pr->st, order[i], -1, pr->round)) {
+        if (!swiss_met_before(pr->st, order[i], -1, pr->round)) {
             bye = i;
             break;
         }
@@ -142,7 +142,7 @@ static int pair_from(pairing_t *pr, int i)
     for (int start = i + 1; start < pr->nb && pr->tries > 0; start = end) {
         end = group_end(pr, start);
         for (int j = end - 1; j >= start && pr->tries > 0; j--) {
-            if (pr->taken[j] || (pr->strict && met_before(pr->st,
+            if (pr->taken[j] || (pr->strict && swiss_met_before(pr->st,
                 pr->order[i], pr->order[j], pr->round)))
                 continue;
             pr->tries--;

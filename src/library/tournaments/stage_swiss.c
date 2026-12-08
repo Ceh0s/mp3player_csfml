@@ -6,7 +6,8 @@
 ** paired (swiss_pairs.c) once the one before is played, until each one
 ** has fmt.wins wins (qualified) or fmt.losses losses (out); a match that
 ** can qualify or put out is played in bo_final; the round r has the
-** room m[base[r] .. base[r + 1]), what is not paired is skipped
+** room m[base[r] .. base[r + 1]), what is not paired is skipped; paired
+** by record instead (fmt.pairing) in swiss_bilan.c
 */
 
 #include "mp3player.h"
@@ -38,7 +39,7 @@ static int decisive(stage_t const *st, int seed)
 ** the match k of the round r (at) between two seeds (the second one -1
 ** for a bye)
 */
-static void set_match(stage_t *st, phase_t const *ph, int const *at,
+void swiss_set_match(stage_t *st, phase_t const *ph, int const *at,
     int const *seeds)
 {
     tmatch_t *m = &st->m[st->base[at[0]] + at[1]];
@@ -69,7 +70,7 @@ static int pair_round(stage_t *st, phase_t const *ph, int round, int *out)
 
     for (int k = 0; 2 * k < nb; k++) {
         second = 2 * k + 1 < nb ? out[2 * k + 1] : -1;
-        set_match(st, ph, (int [2]){round, k}, (int [2]){out[2 * k],
+        swiss_set_match(st, ph, (int [2]){round, k}, (int [2]){out[2 * k],
             second});
     }
     return nb > 0;
@@ -79,7 +80,7 @@ static int pair_round(stage_t *st, phase_t const *ph, int round, int *out)
 ** the matches of the round from the top, the first one of a record
 ** under its name; returns the bottom of the column
 */
-static float place_round(stage_t *st, int round)
+float swiss_place_round(stage_t *st, int round)
 {
     tmatch_t *m = NULL;
     tmatch_t const *prev = NULL;
@@ -146,7 +147,7 @@ static void play_rounds(tournament_t const *tour, phase_t const *ph,
         for (int i = st->base[r]; i < st->base[r + 1]; i++)
             stage_settle(tour, st, i);
         st->cols = 3 + r;
-        bottom = place_round(st, r);
+        bottom = swiss_place_round(st, r);
         if (bottom > st->height)
             st->height = bottom;
         if (!round_done(st, r))
@@ -167,7 +168,10 @@ int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
     stage_players(st, ph);
     st->cols = 2;
     st->height = 30 + ph->nb_players * 36 + 8;
-    play_rounds(tour, ph, st, out);
+    if (st->fmt.pairing)
+        swiss_bilan_play(tour, ph, st);
+    else
+        play_rounds(tour, ph, st, out);
     reset_records(st);
     stage_tally(st, 0, st->nb);
     free(out);

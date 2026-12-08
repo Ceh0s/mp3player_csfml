@@ -139,6 +139,26 @@ static void swiss_rows(app_t *app, format_t *fmt, float x, float y)
 }
 
 /*
+** "Modulable" and the pairing by record side by side
+*/
+static void swiss_switches(app_t *app, format_t *fmt, float x, float y)
+{
+    float pair[4] = {x + 390, y, 370, 52};
+    char line[48];
+
+    snprintf(line, sizeof(line), "Modulable : %s", fmt->modulable ? "oui"
+        : "non");
+    if (widget_button(app, (float [4]){x, y, 370, 52}, line))
+        fmt->modulable = !fmt->modulable;
+    snprintf(line, sizeof(line), "Par bilan : %s", fmt->pairing ? "oui"
+        : "non");
+    if (widget_button(app, pair, line))
+        fmt->pairing = !fmt->pairing;
+    widget_help(app, pair, "Chaque bilan joue dès que ses joueurs sont "
+        "connus, sans attendre la fin de la ronde");
+}
+
+/*
 ** a free bracket: the games of a new match, its players and matches,
 ** its editor
 */
@@ -189,7 +209,10 @@ void tour_format_settings(app_t *app, format_t *fmt, float x, float y)
         swiss_rows(app, fmt, x, y);
         y += PANEL_ROW;
     }
-    if (format_can_modulate(fmt->type)) {
+    if (fmt->type == FMT_SWISS) {
+        swiss_switches(app, fmt, x, y);
+        y += PANEL_ROW;
+    } else if (format_can_modulate(fmt->type)) {
         switch_row(app, "Modulable", &fmt->modulable, (float [2]){x, y});
         y += PANEL_ROW;
     }

@@ -6,7 +6,8 @@
 ** author, tournament_phases.tsv for the copy kept by a phase): name,
 ** type, bo, bo_final, third, reset, group_size, nb_groups, advance,
 ** wins, losses, modulable, tie-breakers (by name, separated by ','),
-** free bracket ("-" for the other types, absent from the old lines):
+** free bracket ("-" for the other types, absent from the old lines),
+** names of its columns, swiss pairing (1 by record; absent: 0):
 ** "columns/match;match..." , a match = "col,bo,side,side,place,place"
 ** with a side "s3" (seed 3), "w5" / "l5" (winner / loser of the match
 ** 5, from 0) or "-"
@@ -152,6 +153,8 @@ void db_format_parse(format_t *fmt, char **fields, int nb)
         parse_bracket(fmt, fields[13]);
     if (nb > FORMAT_FIELDS + 1 && fmt->type == FMT_CUSTOM)
         parse_names(fmt, fields[14]);
+    if (nb > FORMAT_FIELDS + 2)
+        fmt->pairing = atoi(fields[15]) == 1;
     format_resolve(fmt, 0);
 }
 
@@ -226,7 +229,7 @@ void db_format_write(FILE *file, format_t const *fmt)
     write_bracket(file, fmt);
     fprintf(file, "\t");
     write_names(file, fmt);
-    fprintf(file, "\n");
+    fprintf(file, "\t%d\n", fmt->pairing);
 }
 
 /*

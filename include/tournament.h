@@ -136,6 +136,8 @@ typedef enum tiebreak_e {
 ** names / nb_names : names of its first columns (the others are "Tour
 ** n"); matches and names are allocated, each format keeping them has its
 ** own copy (format_copy.c), NULL for the other types
+** pairing : swiss, 0 a round paired once the one before is played, 1 each
+** record paired as soon as its players are known (swiss_bilan.c)
 */
 typedef struct format_s {
     int id;
@@ -158,6 +160,7 @@ typedef struct format_s {
     bmatch_t *matches;
     colname_t *names;
     int nb_names;
+    int pairing;
 } format_t;
 
 /*
