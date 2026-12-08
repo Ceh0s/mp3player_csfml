@@ -395,6 +395,8 @@ void tour_bedit_close(app_t *app);
 void tour_bedit_wheel_x(app_t *app, float delta);
 void tour_bedit_name_end(app_t *app, int save);
 void tour_bedit_type(app_t *app, sfUint32 code);
+int tour_bedit_deselect(app_t *app);
+void tour_bedit_delete(app_t *app);
 void tour_source_text(source_kind_t kind, int value, char *buf);
 void tour_bedit_place(int const *place, int nb, int value, char *buf);
 void tour_bedit_view(app_t *app);
@@ -1292,7 +1294,8 @@ void custom_remove(format_t *fmt, int i);
 int custom_move(format_t *fmt, int i, int step, int col);
 void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
     int value);
-void custom_drop_column(format_t *fmt);
+void custom_drop_column(format_t *fmt, int col);
+int custom_column_size(format_t const *fmt, int col);
 int custom_problem(format_t const *fmt, char *buf);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);

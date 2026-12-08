@@ -201,16 +201,38 @@ void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
 }
 
 /*
-** the empty column at the end is taken away (not the first one), with
-** its name
+** the column col is taken away (not the only one) with its matches and
+** its name; those after it move back by one
 */
-void custom_drop_column(format_t *fmt)
+void custom_drop_column(format_t *fmt, int col)
 {
-    if (fmt->nb_cols > 1 && column_end(fmt, fmt->nb_cols - 2)
-        == fmt->nb_matches) {
-        fmt->nb_cols--;
-        custom_name_column(fmt, fmt->nb_cols, "");
+    int start = col > 0 ? column_end(fmt, col - 1) : 0;
+    int nb = fmt->nb_matches;
+
+    if (col < 0 || col >= fmt->nb_cols || fmt->nb_cols < 2)
+        return;
+    while (column_end(fmt, col) > start) {
+        custom_remove(fmt, start);
+        if (fmt->nb_matches == nb)
+            return;
+        nb = fmt->nb_matches;
     }
+    for (int i = 0; i < fmt->nb_matches; i++)
+        if (fmt->matches[i].col > col)
+            fmt->matches[i].col--;
+    for (int c = col; c + 1 < fmt->nb_names; c++)
+        fmt->names[c] = fmt->names[c + 1];
+    if (col < fmt->nb_names)
+        custom_name_column(fmt, fmt->nb_names - 1, "");
+    fmt->nb_cols--;
+}
+
+/*
+** the number of matches in the column col
+*/
+int custom_column_size(format_t const *fmt, int col)
+{
+    return column_end(fmt, col) - (col > 0 ? column_end(fmt, col - 1) : 0);
 }
 
 /*

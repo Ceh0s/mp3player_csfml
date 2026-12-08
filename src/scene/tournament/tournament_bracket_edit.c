@@ -5,8 +5,10 @@
 ** editor of a free bracket: its preview drawn as a bracket (the engine
 ** without players), each side writing where it comes from, the places of
 ** those who go nowhere at the right of their match; a click on a side
-** chooses it, then a click on an earlier match gives it its winner (a
-** right click: its loser); "+" over a column adds a match at its bottom;
+** chooses it, then Shift + click on an earlier match gives it its winner
+** (Shift + right click: its loser); a click on the name of a column
+** chooses it; Delete takes away the match or the column chosen (a column
+** with matches asks twice); "+" over a column adds a match at its bottom;
 ** the places are written "V 1" (its winner) and "P 5-8" (its loser);
 ** the pencil of a column names it; the panel under it:
 ** tournament_bracket_panel.c
@@ -32,6 +34,8 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->gen = fmt->nb_matches == 0;
     be->gen_ask = 0;
     be->col_edit = -1;
+    be->col_sel = -1;
+    be->del_ask = 0;
     if (be->gen_size < 2) {
         be->gen_size = 8;
         be->gen_reset = 1;
@@ -182,10 +186,16 @@ static void links(app_t *app, tmatch_t const *m, float x)
     widget_rect(app, (float [4]){join, y, 20, 2}, &line_color);
 }
 
+static int shift_held(void)
+{
+    return sfKeyboard_isKeyPressed(sfKeyLShift)
+        || sfKeyboard_isKeyPressed(sfKeyRShift);
+}
+
 /*
-** a click on the match i (side s): an earlier match gives its winner
-** (its loser on a right click) to the side waiting, else the side is
-** chosen; the other side waits next if it is empty
+** Shift + click on the match i: an earlier match gives its winner (its
+** loser on a right click) to the side waiting, the other side waits next
+** if it is empty; a click alone chooses the side s of the match i
 */
 static void click_match(app_t *app, int i, int s)
 {
@@ -193,7 +203,10 @@ static void click_match(app_t *app, int i, int s)
     format_t *fmt = be->fmt;
 
     app->wg->mode = WG_IDLE;
-    if (be->sel >= 0 && be->side >= 0 && i < be->sel) {
+    be->del_ask = 0;
+    if (shift_held()) {
+        if (be->sel < 0 || be->side < 0 || i >= be->sel)
+            return;
         custom_link(fmt, be->sel, be->side, be->right ? SRC_LOSE : SRC_WIN,
             i);
         be->side = fmt->matches[be->sel].kind[1 - be->side] == SRC_NONE
@@ -204,6 +217,48 @@ static void click_match(app_t *app, int i, int s)
         return;
     be->sel = i;
     be->side = s;
+    be->col_sel = -1;
+}
+
+/*
+** Escape: the match or the column chosen is left; returns 0 if there
+** was none
+*/
+int tour_bedit_deselect(app_t *app)
+{
+    bedit_t *be = &app->tourscene->bedit;
+    int had = be->sel >= 0 || be->col_sel >= 0;
+
+    be->sel = -1;
+    be->side = -1;
+    be->col_sel = -1;
+    be->del_ask = 0;
+    return had;
+}
+
+/*
+** Delete: the match chosen, or the column chosen (asked twice if it has
+** matches)
+*/
+void tour_bedit_delete(app_t *app)
+{
+    bedit_t *be = &app->tourscene->bedit;
+
+    if (!be->fmt || be->col_edit >= 0)
+        return;
+    if (be->sel >= 0 && be->sel < be->fmt->nb_matches) {
+        custom_remove(be->fmt, be->sel);
+        tour_bedit_deselect(app);
+        return;
+    }
+    if (be->col_sel < 0 || be->fmt->nb_cols < 2)
+        return;
+    if (custom_column_size(be->fmt, be->col_sel) > 0 && !be->del_ask) {
+        be->del_ask = 1;
+        return;
+    }
+    custom_drop_column(be->fmt, be->col_sel);
+    tour_bedit_deselect(app);
 }
 
 static void boxes(app_t *app, int const *place)
@@ -278,17 +333,28 @@ static int name_field(app_t *app, bedit_t *be, float x)
 }
 
 /*
-** its name ("Tour n" if it has none), its pencil
+** its name ("Tour n" if it has none, framed when the column is chosen,
+** a click on it chooses it), its pencil
 */
 static void column_title(app_t *app, bedit_t *be, int c, float x)
 {
     char text[COLUMN_NAME + 16];
+    float name[4] = {x - 4, BEDIT_TOP - 54, BEDIT_BOX_W - 140, 48};
 
     snprintf(text, sizeof(text), "%s", custom_column_name(be->fmt, c));
     if (text[0] == '\0')
         snprintf(text, sizeof(text), "Tour %d", c + 1);
+    if (app->wg->mode == WG_CLICK && mouse_in_rect(app, name)) {
+        tour_bedit_deselect(app);
+        be->col_sel = c;
+        app->wg->mode = WG_IDLE;
+        return;
+    }
+    if (app->wg->mode == WG_DRAW && be->col_sel == c)
+        frame(app, (float [4]){name[0] + 6, name[1] + 6, name[2] - 12,
+            name[3] - 12});
     widget_fit(app, text, (float [4]){x, BEDIT_TOP - 44, 20,
-        BEDIT_BOX_W - 100}, &gray);
+        BEDIT_BOX_W - 140}, be->col_sel == c ? &sfWhite : &gray);
     if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10,
             BEDIT_TOP - 50, 40, 40}, ICON_EDIT, "Renommer")) {
         be->col_edit = c;
@@ -322,7 +388,7 @@ static void columns(app_t *app, bedit_t *be)
         if (c == fmt->nb_cols - 1 && c > 0 && be->stage.base[c] == fmt->nb_matches
             && widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 90,
                 BEDIT_TOP - 50, 40, 40}, ICON_TRASH, "Retirer la colonne")) {
-            custom_drop_column(fmt);
+            custom_drop_column(fmt, c);
             return;
         }
     }
@@ -357,10 +423,8 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
     boxes(app, place);
     scroll_rows_end(app);
     if (app->wg->mode == WG_CLICK && !be->right
-        && mouse_in_rect(app, area)) {
-        be->sel = -1;
-        be->side = -1;
-    }
+        && mouse_in_rect(app, area))
+        tour_bedit_deselect(app);
 }
 
 /*
@@ -380,10 +444,15 @@ static void top(app_t *app, bedit_t *be)
     if (widget_icon_button(app, (float [4]){1440, 108, 340, 56}, ICON_PLUS,
             "Colonne"))
         be->fmt->nb_cols++;
-    widget_text(app, "Clic sur un côté puis sur un match d'avant : son "
-        "vainqueur ; clic droit : son perdant", (float [3]){130, 176, 20},
+    widget_text(app, "Maj + clic : vainqueur d'un match d'avant, Maj + clic "
+        "droit : son perdant, Suppr : retirer", (float [3]){130, 176, 20},
         &gray);
-    if (custom_problem(be->fmt, text))
+    if (be->del_ask && be->col_sel >= 0) {
+        snprintf(text, sizeof(text), "Suppr encore : la colonne et ses %d "
+            "matchs", custom_column_size(be->fmt, be->col_sel));
+        widget_fit(app, text, (float [4]){1080, 176, 20, 700},
+            &(sfColor){255, 110, 110, 255});
+    } else if (custom_problem(be->fmt, text))
         widget_fit(app, text, (float [4]){1080, 176, 20, 700},
             &(sfColor){255, 110, 110, 255});
 }

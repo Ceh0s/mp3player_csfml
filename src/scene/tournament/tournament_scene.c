@@ -60,7 +60,7 @@ static void escape(app_t *app)
         tour_rename_end(app, 0);
     else if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0)
         tour_bedit_name_end(app, 0);
-    else if (scene->mode == TOUR_BEDIT)
+    else if (scene->mode == TOUR_BEDIT && !tour_bedit_deselect(app))
         tour_bedit_close(app);
     else if (scene->mode == TOUR_FORMAT && scene->plan_open)
         tour_plan_back(app);
@@ -135,6 +135,8 @@ static void key(app_t *app, sfKeyCode code)
     if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0
         && code == sfKeyEnter)
         tour_bedit_name_end(app, 1);
+    if (scene->mode == TOUR_BEDIT && code == sfKeyDelete)
+        tour_bedit_delete(app);
     if (scene->mode == TOUR_MATCH)
         tour_match_key(app, code);
     else if (scene->mode == TOUR_BRACKET)

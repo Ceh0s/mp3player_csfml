@@ -615,6 +615,11 @@ Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par �
   affiché, chaque match visible a deux vrais joueurs).
 - **Fait** : bug du VRS à la création : « - N + » suit les joueurs cochés (aussi à la
   main), « - / + » repartent de ce nombre.
+- **Fait** : éditeur de bracket : un clic choisit seulement (côté d'un match, ou une
+  colonne par son nom) ; Maj + clic sur un match d'avant = son vainqueur, Maj + clic
+  droit = son perdant ; Suppr retire le match ou la colonne choisie (avec ses matchs,
+  deux appuis, `custom_drop_column` : n'importe quelle colonne, les suivantes reculent) ;
+  Échap désélectionne avant de fermer.
 
 ### Phase 4.43 — Sortants des phases, éliminations qualificatives (faite)
 Plan : `docs/plans/phase_4.43_sortants_qualifies.md`. L'auteur ne pouvait pas créer
