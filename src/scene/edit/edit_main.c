@@ -43,6 +43,7 @@ static void listen(app_t *app, song_t *song)
             &gray);
         return;
     }
+    volume_bar(app, (float [4]){1260, 196, 520, 48});
     if (!widget_icon_button(app, rect, playing ? ICON_PAUSE : ICON_PLAY,
             playing ? "Pause" : "Écouter"))
         return;

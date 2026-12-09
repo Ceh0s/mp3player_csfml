@@ -4,7 +4,7 @@
 ** File description:
 ** reads and writes settings.tsv: the settings of the application, one
 ** per line (name, value); an unknown name is ignored
-** (help, dup_remove, shuffle, repeat, volume, mute, ellipsis, dark,
+** (help, dup_remove, shuffle, repeat, volume_db, mute, ellipsis, dark,
 ** action_key: see settings_t; next_song: see db_parse_setting)
 */
 
@@ -20,6 +20,8 @@ static void parse_player(library_t *lib, char const *key, int value)
     if (strcmp(key, "repeat") == 0 && value >= 0)
         lib->settings.repeat = value % 3;
     if (strcmp(key, "volume") == 0 && value >= 0)
+        lib->settings.volume = player_volume_from_linear(value);
+    if (strcmp(key, "volume_db") == 0 && value >= 0)
         lib->settings.volume = value > 100 ? 100 : value;
     if (strcmp(key, "mute") == 0)
         lib->settings.mute = value != 0;
@@ -100,7 +102,7 @@ int db_save_settings(library_t *lib)
     fprintf(file, "dup_remove\t%d\n", lib->settings.dup_remove);
     fprintf(file, "shuffle\t%d\n", lib->settings.shuffle);
     fprintf(file, "repeat\t%d\n", lib->settings.repeat);
-    fprintf(file, "volume\t%d\n", lib->settings.volume);
+    fprintf(file, "volume_db\t%d\n", lib->settings.volume);
     fprintf(file, "mute\t%d\n", lib->settings.mute);
     fprintf(file, "ellipsis\t%d\n", lib->settings.ellipsis);
     fprintf(file, "dark\t%d\n", lib->settings.dark);

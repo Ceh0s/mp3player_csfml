@@ -157,6 +157,8 @@ static void bottom(app_t *app, battle_t *battle)
         battle_next(app);
         return;
     }
+    if (app->arena.kind == KIND_SONG)
+        volume_bar(app, (float [4]){760, y, 320, 56});
     if (battle->has_pair && widget_icon_button(app, skip, ICON_SKIP,
             "Passer"))
         battle_next(app);

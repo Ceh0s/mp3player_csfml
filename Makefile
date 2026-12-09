@@ -129,6 +129,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/pages/like_buttons.c\
 		src/scene/pages/page_open.c\
 		src/scene/pages/listen_bar.c\
+		src/scene/pages/volume_bar.c\
 		src/scene/pages/search_field.c\
 		src/scene/playlist/pledit_scene.c\
 		src/scene/playlist/pledit_takeout.c\

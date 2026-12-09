@@ -33,6 +33,8 @@
     #define ICON_X(icon, filled) (ICON_TX(icon, filled) * ATLAS_CELL)
     #define ICON_Y(icon, filled) (ICON_TY(icon, filled) * ATLAS_CELL)
     #define VOLUME_STEP 10
+    /* the volume bar goes from VOLUME_DB_RANGE dB below the file to it */
+    #define VOLUME_DB_RANGE 50.0f
     #define SEEK_MS 10000
 
     #define MUSIC_DIR "music"
@@ -817,6 +819,9 @@ void player_repeat_next(app_t *app);
 void player_seek(app_t *app, long delta);
 void player_halt(app_t *app);
 void player_volume_apply(app_t *app);
+float player_volume_level(int volume);
+int player_volume_from_linear(int linear);
+void volume_bar(app_t *app, float const *rect);
 void player_volume_step(app_t *app, int step);
 void player_mute_toggle(app_t *app);
 void queue_shuffle(song_t **queue, int nb, song_t const *first);

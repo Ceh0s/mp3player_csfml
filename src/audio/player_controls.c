@@ -7,6 +7,7 @@
 ** of the player and of the battle previews (kept in settings.tsv)
 */
 
+#include <math.h>
 #include "mp3player.h"
 
 /*
@@ -44,12 +45,42 @@ void player_halt(app_t *app)
 }
 
 /*
+** the volume of SFML (0 to 100) for a value of the settings: a scale in
+** decibels, as the ear hears it (each step of the bar sounds the same):
+** VOLUME_DB_RANGE dB below the file at 1, no sound at 0
+*/
+float player_volume_level(int volume)
+{
+    if (volume <= 0)
+        return 0;
+    return 100 * powf(10, (volume - 100) * VOLUME_DB_RANGE / 100.0f / 20);
+}
+
+/*
+** the value of the scale in decibels that sounds as a linear volume
+** (that of the settings before it), 0 to 100
+*/
+int player_volume_from_linear(int linear)
+{
+    float db = 0;
+    int volume = 0;
+
+    if (linear <= 0)
+        return 0;
+    if (linear >= 100)
+        return 100;
+    db = 20 * log10f(linear / 100.0f);
+    volume = lroundf(100 + db * 100 / VOLUME_DB_RANGE);
+    return volume < 1 ? 1 : volume;
+}
+
+/*
 ** the volume of the settings is given to the musics that are open
 */
 void player_volume_apply(app_t *app)
 {
     settings_t const *set = &app->lib->settings;
-    float volume = set->mute ? 0 : set->volume;
+    float volume = set->mute ? 0 : player_volume_level(set->volume);
 
     if (app->player->music)
         sfMusic_setVolume(app->player->music, volume);

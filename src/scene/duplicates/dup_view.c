@@ -58,6 +58,7 @@ static void header(app_t *app, dupscene_t *scene)
         db_save_settings(app->lib);
     }
     widget_help(app, remove, "Aussi pour les fusions automatiques");
+    volume_bar(app, (float [4]){1260, 178, 520, 52});
 }
 
 /*

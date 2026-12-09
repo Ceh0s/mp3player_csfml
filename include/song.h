@@ -436,7 +436,10 @@ typedef struct cover_sig_s {
 ** (switch of the duplicates screen)
 ** shuffle : 1 to play the queue in a random order, repeat : REPEAT_OFF,
 ** REPEAT_QUEUE (the queue starts again) or REPEAT_ONE (the same song)
-** volume : of the player and the previews, from 0 to 100; mute : 1 if
+** volume : of the player and the previews, from 0 to 100 on a scale in
+** decibels (player_volume_level: 100 = the file, 50 = -25 dB, 0 = no
+** sound; "volume_db" in settings.tsv, the old "volume" was a linear
+** one, converted when it is read); mute : 1 if
 ** the sound is cut (the volume is kept for later)
 ** ellipsis : 1 to end a text too long for its place with "…"
 */
