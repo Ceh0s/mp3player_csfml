@@ -622,6 +622,13 @@ Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
   fin de chaque tournoi, du premier au dernier (`vrs_span_t.until`, `vrs_peak.c`) :
   meilleurs points et meilleure place atteints, avec le tournoi après lequel ce fut
   (`vrs_t.peak_tour` / `place_tour`). Rien n'est enregistré.
+- **Fait** : tier D et tirage par bandes (`tournament_tier.c`) : chaque tier invite une
+  bande du classement en % de la liste (S 0-10, A 5-25, B 15-45, C 35-70, D 60-100),
+  élargie autour de son milieu à 1,25 × N joueurs au moins ; tirage pondéré sans
+  remise (poids 1 dans la bande, e^(−5 × écart / N) au-dessus et en dessous).
+  Classement du tirage (`strength_order`) : joueurs du VRS par leurs points d'abord,
+  puis les autres par l'Elo. Banc d'essai (60 / 310 / 1 000 joueurs) : 310 et 32
+  joueurs = médianes S 24, A 48, B 93, C 164, D 244.
 
 ### Phase 4.45 — `Features_and_bugs.md` du 2026-12-09
 Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :

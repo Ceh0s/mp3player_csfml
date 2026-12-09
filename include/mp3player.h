@@ -427,7 +427,7 @@ void tour_players_view(app_t *app);
 void tour_pool_view(app_t *app);
 void tour_cands_order(tourscene_t *scene, int elo);
 void tour_cands_no_entry(tourscene_t *scene);
-void tour_check_tier(tourscene_t *scene);
+void tour_check_tier(app_t *app, tourscene_t *scene);
 void tour_create_start(app_t *app);
 void tour_create_done(app_t *app);
 void tour_candidates(app_t *app);

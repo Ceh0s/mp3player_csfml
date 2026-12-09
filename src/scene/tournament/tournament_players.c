@@ -273,21 +273,50 @@ static void draw_phase(tourscene_t *scene, int k, char *come, int *left)
             scene->cands[left[i]].entry = k + 1;
 }
 
+static int by_strength(void const *a, void const *b)
+{
+    double left = ((tour_cand_t const *)a)->strength;
+    double right = ((tour_cand_t const *)b)->strength;
+
+    return (left < right) - (left > right);
+}
+
+/*
+** the list sorted as a ranking for the tiers: those in the VRS of the
+** kind by their points first, then the others by their rating
+*/
+static void strength_order(app_t *app, tourscene_t *scene)
+{
+    vrs_t *vrs = NULL;
+    int nb = vrs_build(app->lib, scene->draft.kind, &vrs);
+    vrs_t const *found = NULL;
+
+    for (int i = 0; i < scene->nb_cands; i++) {
+        found = nb > 0 ? vrs_find(vrs, nb, rank_id(&scene->cands[i].rank))
+            : NULL;
+        scene->cands[i].strength = found ? TIER_VRS_FIRST + found->points
+            : scene->cands[i].rank.rating;
+    }
+    free(vrs);
+    scene->swap = -1;
+    qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_strength);
+}
+
 /*
 ** the N players who come to a tournament of this tier, out of the list
-** sorted by their rating; with phases planned, the entrants of each one
+** sorted as a ranking (strength_order); with phases planned, the entrants of each one
 ** by its own tier, from the last one (the invited ones of the main
 ** event) to the first one (a qualifier); the seeds then follow the
 ** seeding chosen, those of a later phase before
 */
-void tour_check_tier(tourscene_t *scene)
+void tour_check_tier(app_t *app, tourscene_t *scene)
 {
     char *come = malloc(scene->nb_cands + 1);
     int *left = malloc((scene->nb_cands + 1) * sizeof(int));
 
     if (come && left) {
         tour_cands_no_entry(scene);
-        tour_cands_order(scene, 1);
+        strength_order(app, scene);
         if (scene->draft_plan.nb_phases == 0)
             tier_pick(scene->draft.tier, scene->nb_cands, scene->quick, come);
         for (int k = scene->draft_plan.nb_phases - 1; k >= 0; k--)
@@ -349,7 +378,7 @@ static void tier_rows(app_t *app, tourscene_t *scene)
         return;
     }
     if (widget_button(app, rect, "Selon le tier"))
-        tour_check_tier(scene);
+        tour_check_tier(app, scene);
 }
 
 /*

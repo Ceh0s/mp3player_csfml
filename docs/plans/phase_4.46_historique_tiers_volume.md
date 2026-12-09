@@ -11,7 +11,7 @@ Un commit par point.
    Historique / Peak.
 2. **Tier D et bandes** (`tournament_tier.c`) : chaque tier vise une bande du
    classement en % (S 0-10, A 5-25, B 15-45, C 35-70, D 60-100), élargie autour de son
-   centre si elle tient moins de 1,5 × N joueurs ; tirage pondéré sans remise (poids 1
+   centre si elle tient moins de 1,25 × N joueurs ; tirage pondéré sans remise (poids 1
    dans la bande, décroissance exponentielle au-dessus et en dessous). Classement par le
    VRS quand le joueur y est, sinon par l'Elo.
 3. **Volume** : courbe en dB (0 = muet, 100 = 0 dB, 50 dB de plage), ancienne valeur

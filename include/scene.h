@@ -736,7 +736,8 @@ typedef enum tour_page_e {
 ** in the phase being added; note : where it comes from (phase); vrs :
 ** its index in the VRS when the players come from it, else -1; entry :
 ** phase planned it was drawn for by "Selon le tier" (1 = the first), 0
-** if none: those of a later phase are seeded before
+** if none: those of a later phase are seeded before; strength : where it
+** stands for the tiers (VRS points over TIER_VRS_FIRST, else its rating)
 */
 typedef enum vrs_view_e {
     VRS_NOW,
@@ -750,6 +751,7 @@ typedef struct tour_cand_s {
     char note[48];
     int vrs;
     int entry;
+    double strength;
 } tour_cand_t;
 
 /*

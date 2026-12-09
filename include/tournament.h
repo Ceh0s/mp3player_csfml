@@ -235,7 +235,7 @@ typedef struct tgame_s {
 ** prefilled
 ** prize : prize pool in $ shared by the places (tournament_prize.c), -1 =
 ** the default one (VRS_PRIZE_PER_PLAYER by player)
-** tier : 0 = none, 1 to NB_TOUR_TIERS = S, A, B, C (tournament_tier.c)
+** tier : 0 = none, 1 to NB_TOUR_TIERS = S, A, B, C, D (tournament_tier.c)
 ** planned : its own phases planned at its creation (a copy of its template,
 ** or set by hand; its id and name unused), none = those of the template
 ** plan (tournaments made before)
@@ -269,10 +269,12 @@ typedef struct tournament_s {
 } tournament_t;
 
 /*
-** a tier of tournament: its letter, the rank it aims at (part of the
-** ranking, 0 = its top)
+** a tier of tournament: its letter, the band of the ranking it invites
+** (parts of it, 0 = its top, 1 = its bottom)
 */
-    #define NB_TOUR_TIERS 4
+    #define NB_TOUR_TIERS 5
+    /* the players in the VRS come before the others in the draw of a tier */
+    #define TIER_VRS_FIRST 1000000.0
 
 /*
 ** parts of a phase simulated on their own (stage_part.c)
@@ -284,7 +286,8 @@ typedef struct tournament_s {
 
 typedef struct tour_tier_s {
     char const *name;
-    double aim;
+    double low;
+    double high;
 } tour_tier_t;
 
 /*
