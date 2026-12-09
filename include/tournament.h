@@ -79,7 +79,8 @@ typedef enum source_kind_e {
 ** an earlier match, it is played only if the side 2 of that one wins it
 ** (a reset of the grand final), else it counts as won by its side 1;
 ** -1 = always played; y : middle of its box placed by hand (0 = given
-** by the matches it comes from)
+** by the matches it comes from); grouped : in the zone chosen in the
+** editor (custom_group.c, never saved)
 */
 typedef struct bmatch_s {
     int col;
@@ -89,6 +90,7 @@ typedef struct bmatch_s {
     int place[2];
     int cond;
     int y;
+    int grouped;
 } bmatch_t;
 
 /*

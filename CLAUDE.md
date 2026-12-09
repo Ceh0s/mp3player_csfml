@@ -119,7 +119,8 @@ src/scene/             table des scènes
                        vote, suppression en deux clics, crayon = renommer), bracket
                        éditeur d'un bracket libre (_bracket_edit : aperçu,
                        clic puis Maj + clic, Suppr, noms des colonnes ;
-                       matchs glissés : _bracket_drag ; lignes : _links ; _bracket_panel :
+                       matchs glissés, zone glissée dans le vide = groupe
+                       déplacé ensemble : _bracket_drag ; lignes : _links ; _bracket_panel :
                        match choisi, condition, « Partir de… »),
                        (_bracket : curseur en cadre blanc, défilement en largeur
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
@@ -258,6 +259,7 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (format_copy.c : copie propre à chaque format qui
                        les garde), fait d'une élimination
                        d'origine : custom_from.c, modifié : custom_edit.c,
+                       matchs groupés déplacés ensemble : custom_group.c,
                        ronde suisse : stage_swiss.c, appariements :
                        swiss_pairs.c (par bilan : swiss_bilan.c), classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
@@ -625,6 +627,12 @@ Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :
   dernière à la première, parmi ceux pas encore pris (`tour_check_tier`) ; les tirés
   d'une phase plus tardive restent devant en tête de série (`tour_cand_t.entry`,
   `tour_cands_order`), donc chacun entre à sa phase. Onglet « Phase 1 (Tier C) : … ».
+- **Fait** : sélection de zone dans l'éditeur de bracket : glisser depuis un endroit vide
+  de l'aperçu dessine un rectangle ; ses matchs sont groupés (`bmatch_t.grouped`, jamais
+  écrit ; un seul = simplement choisi). Un groupe ne fait que se déplacer : glissé
+  (hauteurs gardées entre eux) ou flèches, colonnes changées tous ensemble ou pas du tout
+  (`custom_group.c`) ; ni Suppr, ni Maj + clic, ni panneau du match (« N matchs
+  groupés ») ; un clic hors du groupe ou Échap le défait.
 
 ### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (faite)
 Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par étape :

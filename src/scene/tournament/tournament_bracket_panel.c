@@ -345,6 +345,30 @@ static void generator(app_t *app, bedit_t *be)
     scroll_jump(&be->list, 0);
 }
 
+/*
+** matches grouped: only their number (they are moved by the mouse or
+** the arrows); nothing chosen: how to group them; returns 1 if the panel
+** is done
+*/
+static int group_row(app_t *app, bedit_t const *be)
+{
+    float y = BEDIT_PANEL + app->extra_h;
+    char text[48];
+
+    if (tour_bedit_grouping(be)) {
+        snprintf(text, sizeof(text), "%d matchs groupés",
+            custom_group_count(be->fmt));
+        widget_text(app, text, (float [3]){130, y + 10, 28}, &sfWhite);
+        return 1;
+    }
+    if (be->sel < 0 || be->sel >= be->fmt->nb_matches) {
+        widget_text(app, "Glisser dans le vide : grouper des matchs",
+            (float [3]){130, y + 14, 20}, &gray);
+        return 1;
+    }
+    return 0;
+}
+
 void tour_bedit_panel(app_t *app, int const *place)
 {
     bedit_t *be = &app->tourscene->bedit;
@@ -353,6 +377,8 @@ void tour_bedit_panel(app_t *app, int const *place)
         generator(app, be);
         return;
     }
+    if (group_row(app, be))
+        return;
     if (be->sel < 0 || be->sel >= be->fmt->nb_matches
         || match_row(app, be))
         return;

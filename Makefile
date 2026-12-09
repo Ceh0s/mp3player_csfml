@@ -210,6 +210,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/swiss_bilan.c\
 		src/library/tournaments/custom_from.c\
 		src/library/tournaments/custom_edit.c\
+		src/library/tournaments/custom_group.c\
 		src/library/tournaments/stage_groups.c\
 		src/library/tournaments/stage_rank.c\
 		src/library/tournaments/stage_read.c\

@@ -37,6 +37,8 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->col_sel = -1;
     be->del_ask = 0;
     be->drag = -1;
+    be->zone = 0;
+    custom_group_clear(fmt);
     if (be->gen_size < 2) {
         be->gen_size = 8;
         be->gen_reset = 1;
@@ -52,6 +54,8 @@ void tour_bedit_close(app_t *app)
     tourscene_t *scene = app->tourscene;
 
     scene->bedit.col_edit = -1;
+    if (scene->bedit.fmt)
+        custom_group_clear(scene->bedit.fmt);
     scene->mode = scene->bedit.from;
     scene->bedit.fmt = NULL;
 }
@@ -158,7 +162,7 @@ static void draw_match(app_t *app, int i, float const *box,
         widget_text(app, text, (float [3]){box[0] + box[2] + 8,
             box[1] + 5 + s * 30, 20}, &gold);
     }
-    if (i == be->sel)
+    if (i == be->sel || m->grouped)
         frame(app, box);
 }
 
@@ -180,6 +184,8 @@ static void click_match(app_t *app, int i, int s)
 
     app->wg->mode = WG_IDLE;
     be->del_ask = 0;
+    if (tour_bedit_grouping(be))
+        return;
     if (shift_held()) {
         if (be->sel < 0 || be->side < 0 || i >= be->sel)
             return;
@@ -203,8 +209,10 @@ static void click_match(app_t *app, int i, int s)
 int tour_bedit_deselect(app_t *app)
 {
     bedit_t *be = &app->tourscene->bedit;
-    int had = be->sel >= 0 || be->col_sel >= 0;
+    int had = be->sel >= 0 || be->col_sel >= 0 || tour_bedit_grouping(be);
 
+    if (be->fmt)
+        custom_group_clear(be->fmt);
     be->sel = -1;
     be->side = -1;
     be->col_sel = -1;
@@ -220,7 +228,7 @@ void tour_bedit_delete(app_t *app)
 {
     bedit_t *be = &app->tourscene->bedit;
 
-    if (!be->fmt || be->col_edit >= 0)
+    if (!be->fmt || be->col_edit >= 0 || tour_bedit_grouping(be))
         return;
     if (be->sel >= 0 && be->sel < be->fmt->nb_matches) {
         custom_remove(be->fmt, be->sel);
@@ -247,9 +255,8 @@ static void boxes(app_t *app, int const *place)
 
     tour_links_draw(app, &geo);
     for (int i = 0; i < st->nb; i++) {
-        box[0] = col_x(be, st->m[i].col);
-        if (i == be->drag && be->drag_moved)
-            box[0] = col_x(be, be->drag_col);
+        box[0] = col_x(be, i < be->fmt->nb_matches
+            ? tour_bedit_drawn_col(be, i) : st->m[i].col);
         if (box[0] + BEDIT_COL_W < 120 || box[0] - 40 > 1810)
             continue;
         box[1] = scroll_y(&be->list, st->m[i].y) - TOUR_BOX_H / 2;
@@ -389,6 +396,23 @@ static void preview(bedit_t *be)
     custom_layout(st);
 }
 
+/*
+** the zone being drawn: its frame over a light fill
+*/
+static void zone_draw(app_t *app, bedit_t const *be)
+{
+    float rect[4];
+
+    tour_bedit_zone_rect(app, be, rect);
+    widget_rect(app, rect, &(sfColor){255, 200, 0, 40});
+    widget_rect(app, (float [4]){rect[0], rect[1], rect[2], 2}, &gold);
+    widget_rect(app, (float [4]){rect[0], rect[1] + rect[3] - 2, rect[2], 2},
+        &gold);
+    widget_rect(app, (float [4]){rect[0], rect[1], 2, rect[3]}, &gold);
+    widget_rect(app, (float [4]){rect[0] + rect[2] - 2, rect[1], 2, rect[3]},
+        &gold);
+}
+
 static void canvas(app_t *app, bedit_t *be, int const *place)
 {
     float area[4] = {120, BEDIT_TOP, 1690, BEDIT_BOTTOM + app->extra_h
@@ -400,6 +424,8 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
     if (!scroll_rows_begin(app, &be->list))
         return;
     boxes(app, place);
+    if (be->zone == 2 && app->wg->mode == WG_DRAW)
+        zone_draw(app, be);
     scroll_rows_end(app);
     if (app->wg->mode == WG_CLICK && !be->right
         && mouse_in_rect(app, area))

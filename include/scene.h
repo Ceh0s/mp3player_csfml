@@ -663,7 +663,10 @@ typedef enum tour_mode_e {
 ** pressed on a column that has matches; drag : match held (-1 = none),
 ** drag_moved : 1 once it moved, press : where the mouse was pressed,
 ** drag_y : its height then, drag_col : column under the mouse;
-** was_down : the left button was down at the last tick
+** was_down : the left button was down at the last tick; zone : 1 while
+** a zone is drawn from an empty place of the preview (from press), 2
+** once it is big enough to be drawn (its matches are grouped when it is
+** let go)
 */
 /*
 ** where the lines of a phase are drawn (tournament_links.c): its stage,
@@ -703,6 +706,7 @@ typedef struct bedit_s {
     int drag_col;
     int was_down;
     int pick_side;
+    int zone;
 } bedit_t;
 
 /*
