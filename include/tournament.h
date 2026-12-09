@@ -173,10 +173,13 @@ typedef struct format_s {
 ** a template of tournament: its phases in their order, each with a copy
 ** of its format and the players who come in at it (entrants : the
 ** lowest seeds waiting, like the invited ones of a Major); id > 0
+** tier : of the phase, for the players drawn by "Selon le tier" (a
+** qualifier of a lower tier), 0 = that of the tournament
 */
 typedef struct plan_phase_s {
     format_t fmt;
     int entrants;
+    int tier;
 } plan_phase_t;
 
 typedef struct tplan_s {

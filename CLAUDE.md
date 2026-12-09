@@ -550,8 +550,8 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
-| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format) |
-| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format ; absent = celles du modèle `plan` |
+| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes)) |
+| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume` (0 à 100), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
@@ -619,6 +619,12 @@ Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :
   après eux dans la phase suivante (tête de série du tournoi inchangée). Bracket libre :
   qualifiés placés par colonne (places à la main pour un GSL). Banc d'essai : 5 à 64
   joueurs, 2 à 16 qualifiés, 995 tournois joués au hasard.
+- **Fait** : tier propre à une phase prévue (`plan_phase_t.tier`, 0 = celui du tournoi ;
+  colonne « Tier » de l'éditeur des phases, création et modèles) : un qualifier d'un
+  tier plus bas. « Selon le tier » tire les entrants de chaque phase avec son tier, de la
+  dernière à la première, parmi ceux pas encore pris (`tour_check_tier`) ; les tirés
+  d'une phase plus tardive restent devant en tête de série (`tour_cand_t.entry`,
+  `tour_cands_order`), donc chacun entre à sa phase. Onglet « Phase 1 (Tier C) : … ».
 
 ### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (faite)
 Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par étape :

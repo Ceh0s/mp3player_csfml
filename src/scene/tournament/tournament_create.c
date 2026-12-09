@@ -68,6 +68,7 @@ static void plan_checks(app_t *app, tourscene_t *scene)
 
     if (plan->nb_phases == 0)
         return;
+    tour_cands_no_entry(scene);
     if (scene->draft.board == BOARD_VRS) {
         scene->invites = plan_total(plan);
         tour_vrs_invite(app);

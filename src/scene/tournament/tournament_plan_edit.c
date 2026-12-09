@@ -5,8 +5,9 @@
 ** a template of tournament in the page of the formats: its row in the
 ** list (copy, removal in two clicks), and on the right its name, its
 ** players, its phases (format chosen by < >, settings shown by a click
-** on it, entrants by - +, its players and those it sends to the next
-** one, set by - + for an elimination, the last one removed, one added:
+** on it, its own tier, entrants by - +, its players and those it sends
+** to the next one, set by - + for an elimination, the last one removed,
+** one added:
 ** also the phases of a tournament being created) and "Enregistrer"
 */
 
@@ -148,6 +149,27 @@ static void step_format(library_t const *lib, plan_phase_t *ph, int step)
     format_set(&ph->fmt, format_at(lib, at));
 }
 
+static void tier_pick_name(app_t *app, int index, char *buf)
+{
+    (void)app;
+    snprintf(buf, PICK_NAME, "%s", index > 0 ? tier_name(index)
+        : "Celui du tournoi");
+}
+
+/*
+** the tier of the phase, "-" for that of the tournament: a click opens
+** the list
+*/
+static void phase_tier(app_t *app, plan_phase_t *ph, float y)
+{
+    pick_t pick = {NB_TOUR_TIERS + 1, ph->tier, &tier_pick_name};
+    int chosen = widget_pick_list(app, (float [4]){1356, y, 64, 52},
+        ph->tier > 0 ? tier_name(ph->tier) : "-", &pick);
+
+    if (chosen >= 0)
+        ph->tier = chosen;
+}
+
 /*
 ** entrants by - and + (at least 2 in the first phase)
 */
@@ -224,12 +246,13 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
     widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
     if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
         step_format(app->lib, ph, -1);
-    if (widget_button(app, (float [4]){1150, y, 220, 52}, ""))
+    if (widget_button(app, (float [4]){1150, y, 150, 52}, ""))
         *edit->open = k;
-    widget_fit(app, ph->fmt.name, (float [4]){1164, y + 12, 24, 192},
+    widget_fit(app, ph->fmt.name, (float [4]){1164, y + 12, 24, 122},
         &sfWhite);
-    if (widget_button(app, (float [4]){1376, y, 44, 52}, ">"))
+    if (widget_button(app, (float [4]){1306, y, 44, 52}, ">"))
         step_format(app->lib, ph, 1);
+    phase_tier(app, ph, y);
     entrants(app, ph, k == 0 ? 2 : 0, y);
     sizes(app, ph, size, y);
     if (k == plan->nb_phases - 1 && k >= edit->least && widget_icon_tip(app,
@@ -295,6 +318,7 @@ static void phases(app_t *app, plan_edit_t const *edit)
     short_at = plan_sizes(plan, players, exact);
     snprintf(text, sizeof(text), "%d joueurs", plan_total(plan));
     widget_text(app, text, (float [3]){EDIT_X, 290, 22}, &gray);
+    widget_text(app, "Tier", (float [3]){1356, 290, 22}, &gray);
     widget_text(app, "Entrants", (float [3]){1430, 290, 22}, &gray);
     widget_text(app, "Joueurs", (float [3]){1596, 290, 22}, &gray);
     widget_text(app, "Sortants", (float [3]){1700, 290, 22}, &gray);

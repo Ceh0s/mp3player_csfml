@@ -49,6 +49,7 @@ int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants)
     plan->phases = phases;
     plan->phases[plan->nb_phases].fmt = copy;
     plan->phases[plan->nb_phases].entrants = entrants;
+    plan->phases[plan->nb_phases].tier = 0;
     plan->nb_phases++;
     return 0;
 }
@@ -75,10 +76,12 @@ int plan_copy(tplan_t *to, tplan_t const *from)
     to->next = NULL;
     to->phases = NULL;
     to->nb_phases = 0;
-    for (int i = 0; i < from->nb_phases; i++)
+    for (int i = 0; i < from->nb_phases; i++) {
         if (plan_phase_add(to, &from->phases[i].fmt,
                 from->phases[i].entrants) == 84)
             return 84;
+        to->phases[i].tier = from->phases[i].tier;
+    }
     return 0;
 }
 

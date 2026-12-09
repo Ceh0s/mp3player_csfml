@@ -77,8 +77,32 @@ void tour_candidates(app_t *app)
 }
 
 /*
+** those drawn for a later phase first, the order kept within each phase
+*/
+static void by_entry(tourscene_t *scene)
+{
+    tour_cand_t *sorted = malloc((scene->nb_cands + 1) * sizeof(tour_cand_t));
+    int last = 0;
+    int nb = 0;
+
+    if (!sorted)
+        return;
+    for (int i = 0; i < scene->nb_cands; i++)
+        if (scene->cands[i].entry > last)
+            last = scene->cands[i].entry;
+    for (int entry = last; entry >= 0; entry--)
+        for (int i = 0; i < scene->nb_cands; i++)
+            if (scene->cands[i].entry == entry) {
+                sorted[nb] = scene->cands[i];
+                nb++;
+            }
+    memcpy(scene->cands, sorted, nb * sizeof(tour_cand_t));
+    free(sorted);
+}
+
+/*
 ** elo : 1 by their rating (best first: their Elo, or their VRS points),
-** 0 at random
+** 0 at random; those drawn for a later phase stay first
 */
 void tour_cands_order(tourscene_t *scene, int elo)
 {
@@ -87,6 +111,16 @@ void tour_cands_order(tourscene_t *scene, int elo)
         qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_rating);
     else
         shuffle(scene->cands, scene->nb_cands);
+    by_entry(scene);
+}
+
+/*
+** no player drawn for a phase any more
+*/
+void tour_cands_no_entry(tourscene_t *scene)
+{
+    for (int i = 0; i < scene->nb_cands; i++)
+        scene->cands[i].entry = 0;
 }
 
 int tour_checked(tourscene_t const *scene)
@@ -199,6 +233,7 @@ static void rows(app_t *app, tourscene_t *scene, float top)
 
 static void check_all(tourscene_t *scene, int on)
 {
+    tour_cands_no_entry(scene);
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = on;
 }
@@ -209,6 +244,7 @@ static void check_all(tourscene_t *scene, int on)
 */
 static void check_part(tourscene_t *scene, int first)
 {
+    tour_cands_no_entry(scene);
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = first ? i < scene->quick
             : i >= scene->nb_cands - scene->quick;
@@ -216,22 +252,67 @@ static void check_part(tourscene_t *scene, int first)
 }
 
 /*
-** the N players who come to a tournament of this tier, out of the list
-** sorted by their rating; the seeds then follow the seeding chosen
+** the entrants of the phase k planned, drawn by its tier (else that of
+** the tournament) among the players not drawn yet (best first); come and
+** left : room for all of them
 */
-static void check_tier(tourscene_t *scene)
+static void draw_phase(tourscene_t *scene, int k, char *come, int *left)
+{
+    plan_phase_t const *ph = &scene->draft_plan.phases[k];
+    int nb = 0;
+
+    for (int i = 0; i < scene->nb_cands; i++)
+        if (scene->cands[i].entry == 0) {
+            left[nb] = i;
+            nb++;
+        }
+    tier_pick(ph->tier > 0 ? ph->tier : scene->draft.tier, nb, ph->entrants,
+        come);
+    for (int i = 0; i < nb; i++)
+        if (come[i])
+            scene->cands[left[i]].entry = k + 1;
+}
+
+/*
+** the N players who come to a tournament of this tier, out of the list
+** sorted by their rating; with phases planned, the entrants of each one
+** by its own tier, from the last one (the invited ones of the main
+** event) to the first one (a qualifier); the seeds then follow the
+** seeding chosen, those of a later phase before
+*/
+void tour_check_tier(tourscene_t *scene)
 {
     char *come = malloc(scene->nb_cands + 1);
+    int *left = malloc((scene->nb_cands + 1) * sizeof(int));
 
-    if (!come)
-        return;
-    tour_cands_order(scene, 1);
-    tier_pick(scene->draft.tier, scene->nb_cands, scene->quick, come);
-    for (int i = 0; i < scene->nb_cands; i++)
-        scene->cands[i].checked = come[i];
+    if (come && left) {
+        tour_cands_no_entry(scene);
+        tour_cands_order(scene, 1);
+        if (scene->draft_plan.nb_phases == 0)
+            tier_pick(scene->draft.tier, scene->nb_cands, scene->quick, come);
+        for (int k = scene->draft_plan.nb_phases - 1; k >= 0; k--)
+            draw_phase(scene, k, come, left);
+        for (int i = 0; i < scene->nb_cands; i++)
+            scene->cands[i].checked = scene->draft_plan.nb_phases == 0
+                ? come[i] : scene->cands[i].entry > 0;
+        tour_cands_order(scene, scene->draft.seeding);
+    }
     free(come);
-    if (scene->draft.seeding == 0)
-        tour_cands_order(scene, 0);
+    free(left);
+}
+
+/*
+** "Selon le tier": the tier of the tournament, or that of a phase
+** planned
+*/
+static int has_tier(tourscene_t const *scene)
+{
+    if (scene->draft.tier > 0)
+        return 1;
+    for (int k = 0; k < scene->draft_plan.nb_phases; k++)
+        if (scene->draft_plan.phases[k].tier > 0)
+            return 1;
+    return 0;
 }
 
 static void quick_count(app_t *app, tourscene_t *scene, float y)
@@ -260,7 +341,7 @@ static void tier_rows(app_t *app, tourscene_t *scene)
     float rect[4] = {1145, 236, 300, 48};
 
     quick_count(app, scene, 236);
-    if (scene->draft.tier == 0) {
+    if (!has_tier(scene)) {
         if (app->wg->mode == WG_DRAW)
             widget_box(app, rect, 0);
         widget_text(app, "Selon le tier", (float [3]){rect[0] + 70,
@@ -268,7 +349,7 @@ static void tier_rows(app_t *app, tourscene_t *scene)
         return;
     }
     if (widget_button(app, rect, "Selon le tier"))
-        check_tier(scene);
+        tour_check_tier(scene);
 }
 
 /*

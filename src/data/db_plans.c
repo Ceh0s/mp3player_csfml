@@ -26,7 +26,20 @@ void db_parse_plan(library_t *lib, char **fields, int nb)
 }
 
 /*
-** fields: template, phase, entrants, then the format
+** the tier of its own of a phase, after all the columns of the format
+** (absent from the lines written before: 0, that of the tournament)
+*/
+static int phase_tier(char **fields, int nb)
+{
+    int tier = 0;
+
+    if (nb > 3 + FORMAT_ALL_FIELDS)
+        tier = atoi(fields[3 + FORMAT_ALL_FIELDS]);
+    return tier >= 0 && tier <= NB_TOUR_TIERS ? tier : 0;
+}
+
+/*
+** fields: template, phase, entrants, then the format, then its tier
 */
 void db_parse_plan_phase(library_t *lib, char **fields, int nb)
 {
@@ -39,7 +52,8 @@ void db_parse_plan_phase(library_t *lib, char **fields, int nb)
     if (!plan || atoi(fields[1]) != plan->nb_phases)
         return;
     db_format_parse(&fmt, fields + 3, nb - 3);
-    plan_phase_add(plan, &fmt, atoi(fields[2]));
+    if (plan_phase_add(plan, &fmt, atoi(fields[2])) == 0)
+        plan->phases[plan->nb_phases - 1].tier = phase_tier(fields, nb);
     format_clear(&fmt);
 }
 
@@ -61,12 +75,13 @@ int db_save_plans(library_t *lib)
             fprintf(file, "%d\t%d\t%d\t", plan->id, i,
                 plan->phases[i].entrants);
             db_format_write(file, &plan->phases[i].fmt);
+            fprintf(file, "\t%d\n", plan->phases[i].tier);
         }
     return tsv_commit(file, PLAN_PHASES_DB);
 }
 
 /*
-** fields: tournament, phase, entrants, then the format
+** fields: tournament, phase, entrants, then the format, then its tier
 */
 void db_parse_planned(library_t *lib, char **fields, int nb)
 {
@@ -79,7 +94,9 @@ void db_parse_planned(library_t *lib, char **fields, int nb)
     if (!tour || atoi(fields[1]) != tour->planned.nb_phases)
         return;
     db_format_parse(&fmt, fields + 3, nb - 3);
-    plan_phase_add(&tour->planned, &fmt, atoi(fields[2]));
+    if (plan_phase_add(&tour->planned, &fmt, atoi(fields[2])) == 0)
+        tour->planned.phases[tour->planned.nb_phases - 1].tier =
+            phase_tier(fields, nb);
     format_clear(&fmt);
 }
 
@@ -96,6 +113,7 @@ int db_save_planned(library_t *lib)
             fprintf(file, "%d\t%d\t%d\t", tour->id, i,
                 plan->phases[i].entrants);
             db_format_write(file, &plan->phases[i].fmt);
+            fprintf(file, "\t%d\n", plan->phases[i].tier);
         }
     }
     return tsv_commit(file, PLANNED_DB);

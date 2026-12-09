@@ -40,6 +40,7 @@ static int save_phases(library_t *lib)
         for (int i = 0; i < tour->nb_phases; i++) {
             fprintf(file, "%d\t%d\t", tour->id, i);
             db_format_write(file, &tour->phases[i].fmt);
+            fprintf(file, "\n");
         }
     return tsv_commit(file, TOURNEY_PHASES_DB);
 }

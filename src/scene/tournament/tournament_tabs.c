@@ -20,12 +20,30 @@ static float tab_width(app_t *app, char const *label)
 }
 
 /*
+** "Phase 2 : name", with its own tier if it has one planned ("Phase 1
+** (Tier C) : name"); name : TOURNEY_NAME + 32 bytes
+*/
+static void phase_name(library_t *lib, tournament_t const *tour, int i,
+    char *name)
+{
+    tplan_t const *plan = tournament_plan(lib, tour);
+    int tier = plan && i < plan->nb_phases ? plan->phases[i].tier : 0;
+
+    if (tier > 0)
+        snprintf(name, TOURNEY_NAME + 32, "Phase %d (Tier %s) : %s", i + 1,
+            tier_name(tier), tour->phases[i].fmt.name);
+    else
+        snprintf(name, TOURNEY_NAME + 32, "Phase %d : %s", i + 1,
+            tour->phases[i].fmt.name);
+}
+
+/*
 ** xl : left of the tab (moved after it), right it may not pass (it is
 ** not drawn then)
 */
 static int tab(app_t *app, float *xl, char const *name, int on)
 {
-    char label[TOURNEY_NAME + 32];
+    char label[TOURNEY_NAME + 48];
     float width = 0;
     int clicked = 0;
 
@@ -81,7 +99,7 @@ int tour_tabs(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     tournament_t *tour = scene->tour;
-    char name[TOURNEY_NAME + 16];
+    char name[TOURNEY_NAME + 32];
     float right = TOUR_TABS_RIGHT - tab_width(app, "> Participants <")
         - tab_width(app, "> Classement <") - 10;
     float xl[2] = {130, right - 64};
@@ -90,8 +108,7 @@ int tour_tabs(app_t *app)
     if (pages(app, right))
         return 1;
     for (int i = 0; i < tour->nb_phases; i++) {
-        snprintf(name, sizeof(name), "Phase %d : %s", i + 1,
-            tour->phases[i].fmt.name);
+        phase_name(app->lib, tour, i, name);
         on = i == scene->tab && scene->page == TOUR_PAGE_PHASE;
         if (tab(app, xl, name, on) && !on) {
             tour_show_phase(app, i);

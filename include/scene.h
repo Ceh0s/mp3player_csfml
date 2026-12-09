@@ -730,13 +730,16 @@ typedef enum tour_page_e {
 /*
 ** a song or an artist that may play in the tournament being created or
 ** in the phase being added; note : where it comes from (phase); vrs :
-** its index in the VRS when the players come from it, else -1
+** its index in the VRS when the players come from it, else -1; entry :
+** phase planned it was drawn for by "Selon le tier" (1 = the first), 0
+** if none: those of a later phase are seeded before
 */
 typedef struct tour_cand_s {
     rank_t rank;
     int checked;
     char note[48];
     int vrs;
+    int entry;
 } tour_cand_t;
 
 /*

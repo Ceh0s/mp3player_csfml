@@ -144,6 +144,8 @@
     #define TOURNEY_GAMES_COLUMNS TOURNEY_GAMES_COLS_1 "\tcategory\twinner" \
         "\tloser\tphase\tsim"
     #define FORMAT_FIELDS 13
+    /* all the columns of a format, those added later included */
+    #define FORMAT_ALL_FIELDS 17
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
         "\tmodulable\ttiebreaks\tbracket\tcolumns\tpairing\tqualify"
@@ -151,8 +153,9 @@
     #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define PLANS_COLUMNS "id\tname"
-    #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS
-    #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS
+    #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS "\ttier"
+    #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS \
+        "\ttier"
     #define TSV_MAX_FIELDS 24
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -420,6 +423,8 @@ void tour_bracket_rounds(app_t *app);
 void tour_players_view(app_t *app);
 void tour_pool_view(app_t *app);
 void tour_cands_order(tourscene_t *scene, int elo);
+void tour_cands_no_entry(tourscene_t *scene);
+void tour_check_tier(tourscene_t *scene);
 void tour_create_start(app_t *app);
 void tour_create_done(app_t *app);
 void tour_candidates(app_t *app);

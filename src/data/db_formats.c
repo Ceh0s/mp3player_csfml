@@ -239,7 +239,7 @@ void db_format_write(FILE *file, format_t const *fmt)
     write_bracket(file, fmt);
     fprintf(file, "\t");
     write_names(file, fmt);
-    fprintf(file, "\t%d\t%d\n", fmt->pairing, fmt->qualify);
+    fprintf(file, "\t%d\t%d", fmt->pairing, fmt->qualify);
 }
 
 /*
@@ -266,6 +266,7 @@ int db_save_formats(library_t *lib)
     for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next) {
         fprintf(file, "%d\t", fmt->id);
         db_format_write(file, fmt);
+        fprintf(file, "\n");
     }
     return tsv_commit(file, FORMATS_DB);
 }
