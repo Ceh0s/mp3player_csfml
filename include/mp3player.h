@@ -1279,6 +1279,11 @@ long tournament_prize_pool(tournament_t const *tour);
 long tournament_prize(tournament_t const *tour, int place, int last);
 void money_text(long amount, char *buf, size_t size);
 int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out);
+int vrs_build_span(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
+    vrs_t **out);
+int vrs_window(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
+    vrs_tour_t **out);
+int vrs_peak(library_t *lib, elo_kind_t kind, vrs_t **out);
 vrs_t const *vrs_find(vrs_t const *vrs, int nb, int id);
 int vrs_entry_add(vrs_entry_t **list, int *nb, int *cap,
     vrs_entry_t const *entry);

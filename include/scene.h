@@ -738,6 +738,12 @@ typedef enum tour_page_e {
 ** phase planned it was drawn for by "Selon le tier" (1 = the first), 0
 ** if none: those of a later phase are seeded before
 */
+typedef enum vrs_view_e {
+    VRS_NOW,
+    VRS_HISTORY,
+    VRS_PEAK
+} vrs_view_t;
+
 typedef struct tour_cand_s {
     rank_t rank;
     int checked;
@@ -860,6 +866,8 @@ typedef struct tourscene_s {
     int nb_vrs;
     int vrs_kind;
     int vrs_board;
+    /* "Classement VRS": VRS_NOW (VRS or mixed), VRS_HISTORY, VRS_PEAK */
+    int vrs_view;
     int *vrs_rows;
     int nb_vrs_rows;
     int invites;

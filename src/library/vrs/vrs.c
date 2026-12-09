@@ -7,18 +7,11 @@
 ** the most recent first; the VRS_FULL last ones count in full, the next
 ** ones less and less until the VRS_WINDOW-th. Their prizes and matches
 ** give the factors (vrs_factors.c), then the matches are replayed
-** (vrs_h2h.c)
+** (vrs_h2h.c); a span may stop it at a date (the VRS of that day) or
+** count every tournament in full (the historical ranking)
 */
 
 #include "mp3player.h"
-
-/*
-** a finished tournament and the date of its last game
-*/
-typedef struct vrs_tour_s {
-    tournament_t const *tour;
-    long end;
-} vrs_tour_t;
 
 static int by_end(void const *a, void const *b)
 {
@@ -37,11 +30,12 @@ static int by_id(void const *a, void const *b)
 }
 
 /*
-** weight of the tournament at the place age (0 = the most recent)
+** weight of the tournament at the place age (0 = the most recent); all
+** in full for the historical ranking
 */
-static double age_weight(int age)
+static double age_weight(int age, int whole)
 {
-    if (age < VRS_FULL)
+    if (whole || age < VRS_FULL)
         return 1.0;
     if (age >= VRS_WINDOW)
         return 0.0;
@@ -120,10 +114,12 @@ static int read_tour(vrs_work_t *work, tournament_t const *tour,
 }
 
 /*
-** the finished tournaments of this kind, the most recent first; returns
-** their number (at most VRS_WINDOW), -1 on error
+** the finished tournaments of this kind (ended by span->until if it is
+** not 0), the most recent first; returns their number (at most
+** VRS_WINDOW unless span->whole), -1 on error
 */
-static int window(library_t *lib, elo_kind_t kind, vrs_tour_t **out)
+int vrs_window(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
+    vrs_tour_t **out)
 {
     int nb = 0;
     tfinal_t *final = NULL;
@@ -142,12 +138,12 @@ static int window(library_t *lib, elo_kind_t kind, vrs_tour_t **out)
             for (int i = 0; i < tour->nb_games; i++)
                 if (tour->games[i].date > (*out)[nb].end)
                     (*out)[nb].end = tour->games[i].date;
-            nb++;
+            nb += span->until == 0 || (*out)[nb].end <= span->until;
         }
         free(final);
     }
     qsort(*out, nb, sizeof(vrs_tour_t), &by_end);
-    return nb > VRS_WINDOW ? VRS_WINDOW : nb;
+    return nb > VRS_WINDOW && !span->whole ? VRS_WINDOW : nb;
 }
 
 /*
@@ -197,7 +193,8 @@ int vrs_index(vrs_work_t const *work, int id)
     return found ? found - work->players : -1;
 }
 
-static int read_window(vrs_work_t *work, vrs_tour_t const *tours, int nb)
+static int read_window(vrs_work_t *work, vrs_tour_t const *tours, int nb,
+    int whole)
 {
     tfinal_t *final = NULL;
     int status = 0;
@@ -205,26 +202,27 @@ static int read_window(vrs_work_t *work, vrs_tour_t const *tours, int nb)
     for (int i = 0; i < nb && status == 0; i++) {
         final = calloc(tours[i].tour->nb_players + 1, sizeof(tfinal_t));
         status = final ? read_tour(work, tours[i].tour, final,
-            age_weight(i)) : 84;
+            age_weight(i, whole)) : 84;
         free(final);
     }
     return status;
 }
 
 /*
-** out : the players by their points, the best first (to free); returns
-** their number, -1 on error
+** out : the players by their points, the best first (to free), in the
+** span given; returns their number, -1 on error
 */
-int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out)
+int vrs_build_span(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
+    vrs_t **out)
 {
     vrs_work_t work = {0};
     vrs_tour_t *tours = NULL;
-    int nb = window(lib, kind, &tours);
+    int nb = vrs_window(lib, kind, span, &tours);
     int status = nb < 0 ? 84 : 0;
 
     *out = NULL;
     if (status == 0)
-        status = read_window(&work, tours, nb);
+        status = read_window(&work, tours, nb, span->whole);
     if (status == 0)
         status = players(lib, kind, &work);
     if (status == 0) {
@@ -240,6 +238,16 @@ int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out)
     }
     *out = work.players;
     return work.nb;
+}
+
+/*
+** the VRS of today (the last VRS_WINDOW tournaments)
+*/
+int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out)
+{
+    vrs_span_t now = {0, 0};
+
+    return vrs_build_span(lib, kind, &now, out);
 }
 
 /*

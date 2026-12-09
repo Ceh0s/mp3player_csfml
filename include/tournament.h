@@ -416,6 +416,8 @@ typedef struct stage_s {
 ** the matches replayed from it (head to head); place shared by the same
 ** rounded points; elo : its rating in the arena of the mixed ranking (-1
 ** without a battle), mixed : its mixed score from 0 to 100 (vrs_mixed.c)
+** peak_tour / place_tour : in the peak ranking (vrs_peak.c), points and
+** place are the best ones reached, after these tournaments (ids)
 */
 typedef struct vrs_s {
     int id;
@@ -427,7 +429,27 @@ typedef struct vrs_s {
     int place;
     double elo;
     double mixed;
+    int peak_tour;
+    int place_tour;
 } vrs_t;
+
+/*
+** which tournaments a VRS reads: those ended by until (0 = all of them),
+** whole : 1 for every one of them in full (historical ranking), else the
+** VRS_WINDOW last ones, less and less
+*/
+typedef struct vrs_span_s {
+    long until;
+    int whole;
+} vrs_span_t;
+
+/*
+** a finished tournament and the date of its last game
+*/
+typedef struct vrs_tour_s {
+    tournament_t const *tour;
+    long end;
+} vrs_tour_t;
 
 /*
 ** invitations by the VRS (vrs_quotas.c): the wanted best players of

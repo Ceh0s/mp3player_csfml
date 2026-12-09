@@ -277,7 +277,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        seules (stage_part.c : haut / bas, groupe, bilan),
                        tier d'un tournoi et
                        joueurs qui viennent (tournament_tier.c)
-    vrs/               VRS : fenêtre des tournois finis et lecture (vrs.c), prime
+    vrs/               VRS : fenêtre des tournois finis (ou tous, ou jusqu'à une
+                       date : vrs_span_t) et lecture (vrs.c), peak (vrs_peak.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
                        (vrs_quotas.c), classement mixte (vrs_mixed.c : rangs en %
@@ -612,6 +613,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
+Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
+- **Fait** : classements historique et peak (écran « Classement VRS » : VRS / Mixte /
+  Historique / Peak, `tourscene_t.vrs_view`) : historique = VRS de tous les tournois finis
+  comptés en plein (`vrs_span_t.whole`, `vrs_build_span`) ; peak = VRS rebâti au jour de
+  fin de chaque tournoi, du premier au dernier (`vrs_span_t.until`, `vrs_peak.c`) :
+  meilleurs points et meilleure place atteints, avec le tournoi après lequel ce fut
+  (`vrs_t.peak_tour` / `place_tour`). Rien n'est enregistré.
 
 ### Phase 4.45 — `Features_and_bugs.md` du 2026-12-09
 Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :

@@ -6,7 +6,9 @@
 ** points, in a region (a ranking or a playlist: its members only, their
 ** places counted between them) or all of them ("Général"); the three
 ** factors in percent; or the mixed ranking (vrs_mixed.c: part of the
-** VRS, Elo in a category of the region); right click : the page of the
+** VRS, Elo in a category of the region); or the historical ranking
+** (every tournament in full) or the peak ranking (vrs_peak.c: the most
+** points reached and the best place); right click : the page of the
 ** song or artist
 */
 
@@ -69,6 +71,39 @@ static int by_int(void const *a, void const *b)
 }
 
 /*
+** the mixed ranking is shown (only with the VRS of today)
+*/
+static int shows_mixed(app_t *app)
+{
+    return app->lib->settings.vrs_mixed
+        && app->tourscene->vrs_view == VRS_NOW;
+}
+
+/*
+** the VRS of the view chosen
+*/
+static void view_load(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    vrs_span_t all = {0, 1};
+
+    if (scene->vrs_view == VRS_NOW) {
+        tour_vrs_load(app, scene->vrs_kind);
+        if (app->lib->settings.vrs_mixed)
+            tour_vrs_mix(app, scene->vrs_board);
+        return;
+    }
+    free(scene->vrs);
+    if (scene->vrs_view == VRS_PEAK)
+        scene->nb_vrs = vrs_peak(app->lib, scene->vrs_kind, &scene->vrs);
+    else
+        scene->nb_vrs = vrs_build_span(app->lib, scene->vrs_kind, &all,
+            &scene->vrs);
+    if (scene->nb_vrs < 0)
+        scene->nb_vrs = 0;
+}
+
+/*
 ** members : ids of the region sorted (NULL : all of them)
 */
 static void keep_rows(tourscene_t *scene, int const *members, int nb)
@@ -93,9 +128,7 @@ static void region_rows(app_t *app)
     pool_t pool = {NULL, 0};
     int *members = NULL;
 
-    tour_vrs_load(app, scene->vrs_kind);
-    if (app->lib->settings.vrs_mixed)
-        tour_vrs_mix(app, scene->vrs_board);
+    view_load(app);
     free(scene->vrs_rows);
     scene->vrs_rows = malloc((scene->nb_vrs + 1) * sizeof(int));
     scene->nb_vrs_rows = 0;
@@ -125,6 +158,7 @@ void tour_vrs_open(app_t *app)
     scene->mode = TOUR_VRS;
     scene->vrs_board = BOARD_GENERAL;
     scene->vrs_kind = app->arena.kind;
+    scene->vrs_view = VRS_NOW;
     region_rows(app);
 }
 
@@ -164,23 +198,33 @@ static int mix_row(app_t *app)
 
 /*
 ** "VRS" or "Mixte" (kept: it also chooses how the tournaments from the
-** VRS invite and seed); returns 1 if it changed
+** VRS invite and seed), "Historique", "Peak"; returns 1 if it changed
 */
 static int mode_row(app_t *app)
 {
     settings_t *set = &app->lib->settings;
-    int old = set->vrs_mixed;
+    int *view = &app->tourscene->vrs_view;
+    int old[2] = {set->vrs_mixed, *view};
 
-    if (tour_choice(app, (float [4]){1300, 110, 200, 52}, "VRS",
-            !set->vrs_mixed))
+    if (tour_choice(app, (float [4]){1290, 110, 100, 52}, "VRS",
+            *view == VRS_NOW && !set->vrs_mixed)) {
         set->vrs_mixed = 0;
-    if (tour_choice(app, (float [4]){1520, 110, 200, 52}, "Mixte",
-            set->vrs_mixed))
+        *view = VRS_NOW;
+    }
+    if (tour_choice(app, (float [4]){1400, 110, 110, 52}, "Mixte",
+            *view == VRS_NOW && set->vrs_mixed)) {
         set->vrs_mixed = 1;
-    if (old == set->vrs_mixed)
-        return 0;
-    db_save_settings(app->lib);
-    return 1;
+        *view = VRS_NOW;
+    }
+    if (tour_choice(app, (float [4]){1520, 110, 160, 52}, "Historique",
+            *view == VRS_HISTORY))
+        *view = VRS_HISTORY;
+    if (tour_choice(app, (float [4]){1690, 110, 100, 52}, "Peak",
+            *view == VRS_PEAK))
+        *view = VRS_PEAK;
+    if (old[0] != set->vrs_mixed)
+        db_save_settings(app->lib);
+    return old[0] != set->vrs_mixed || old[1] != *view;
 }
 
 static void top(app_t *app, tourscene_t *scene)
@@ -190,7 +234,7 @@ static void top(app_t *app, tourscene_t *scene)
     int changed = mode_row(app);
 
     widget_text(app, "Classement VRS", (float [3]){130, 115, 40}, &sfWhite);
-    if (app->lib->settings.vrs_mixed)
+    if (shows_mixed(app))
         changed |= mix_row(app);
     if (tour_choice(app, (float [4]){130, 190, 240, 52}, "Musiques",
             scene->vrs_kind == KIND_SONG))
@@ -212,7 +256,15 @@ static void top(app_t *app, tourscene_t *scene)
 static void header(app_t *app)
 {
     widget_text(app, "Place", (float [3]){150, 270, 20}, &gray);
-    if (app->lib->settings.vrs_mixed) {
+    if (app->tourscene->vrs_view == VRS_PEAK) {
+        widget_text(app, "Meilleurs points", (float [3]){1000, 270, 20},
+            &gray);
+        widget_text(app, "Après", (float [3]){1200, 270, 20}, &gray);
+        widget_text(app, "Meilleure place", (float [3]){1500, 270, 20},
+            &gray);
+        return;
+    }
+    if (shows_mixed(app)) {
         widget_text(app, "Mixte", (float [3]){1000, 270, 20}, &gray);
         widget_text(app, "VRS", (float [3]){1200, 270, 20}, &gray);
         widget_text(app, "Elo", (float [3]){1380, 270, 20}, &gray);
@@ -232,7 +284,7 @@ static long shown_value(app_t *app, int row)
 {
     vrs_t const *v = &app->tourscene->vrs[app->tourscene->vrs_rows[row]];
 
-    if (app->lib->settings.vrs_mixed)
+    if (shows_mixed(app))
         return lround(v->mixed * 10);
     return lround(v->points);
 }
@@ -282,6 +334,25 @@ static void mixed_columns(app_t *app, vrs_t const *v, float y)
     widget_text(app, text, (float [3]){1380, y + 18, 22}, &gray);
 }
 
+/*
+** the most points reached, the tournament after which it was, the best
+** place and its tournament
+*/
+static void peak_columns(app_t *app, vrs_t const *v, float y)
+{
+    tournament_t const *tour = tournament_by_id(app->lib, v->peak_tour);
+    char text[TOURNEY_NAME + 16];
+
+    snprintf(text, sizeof(text), "%ld", lround(v->points));
+    widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
+    widget_fit(app, tour ? tour->name : "-", (float [4]){1200, y + 18, 22,
+        280}, &gray);
+    tour = tournament_by_id(app->lib, v->place_tour);
+    snprintf(text, sizeof(text), "%d   %s", v->place, tour ? tour->name
+        : "");
+    widget_fit(app, text, (float [4]){1500, y + 18, 22, 280}, &gray);
+}
+
 static void row(app_t *app, int i, float y)
 {
     tourscene_t *scene = app->tourscene;
@@ -299,7 +370,11 @@ static void row(app_t *app, int i, float y)
     widget_image(app, image_get(app, &rank, 1), (float [4]){250, y + 4,
         56, 56}, rank.artist != NULL);
     widget_rank(app, &rank, (float [4]){326, y + 6, 640, 52}, &sfWhite);
-    if (app->lib->settings.vrs_mixed) {
+    if (app->tourscene->vrs_view == VRS_PEAK) {
+        peak_columns(app, v, y);
+        return;
+    }
+    if (shows_mixed(app)) {
         mixed_columns(app, v, y);
         return;
     }
