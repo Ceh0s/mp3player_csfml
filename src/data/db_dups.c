@@ -71,3 +71,40 @@ int db_save_not_dups(library_t *lib)
         fprintf(file, "%d\t%d\n", nd->a, nd->b);
     return tsv_commit(file, NOT_DUPS_DB);
 }
+
+/*
+** loudness.tsv: hash, integrated loudness in LUFS ("-" if the file could
+** not be measured); a fingerprint not known is left out
+*/
+void db_parse_loudness(library_t *lib, char **fields, int nb)
+{
+    fprint_t *fp = nb == 2 ? fprint_find(lib, fields[0]) : NULL;
+
+    if (!fp)
+        return;
+    fp->loud = strcmp(fields[1], "-") == 0 ? LOUD_UNREADABLE
+        : LOUD_MEASURED;
+    fp->lufs = fp->loud == LOUD_MEASURED ? atof(fields[1]) : 0;
+}
+
+/*
+** only written when a file was measured
+*/
+int db_save_loudness(library_t *lib)
+{
+    FILE *file = NULL;
+
+    if (!lib->loudness_changed)
+        return 0;
+    file = tsv_create(LOUDNESS_DB, LOUDNESS_COLUMNS);
+    if (!file)
+        return 84;
+    for (fprint_t const *fp = lib->fprints; fp; fp = fp->next) {
+        if (fp->loud == LOUD_MEASURED)
+            fprintf(file, "%s\t%.1f\n", fp->hash, fp->lufs);
+        if (fp->loud == LOUD_UNREADABLE)
+            fprintf(file, "%s\t-\n", fp->hash);
+    }
+    lib->loudness_changed = 0;
+    return tsv_commit(file, LOUDNESS_DB);
+}

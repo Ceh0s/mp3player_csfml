@@ -29,7 +29,8 @@ l'en-tête Epitech avec une description utile, pas de variable globale non `cons
 `ffmpeg`), installé à part (`sudo pacman -S yt-dlp`). Ce n'est pas une bibliothèque liée :
 sans lui, l'appli fonctionne et l'écran de téléchargement l'indique. De même, `curl`
 (présent sur Arch, pacman en dépend) lit les pages d'une playlist sur YouTube Music ;
-sans lui, aucune vidéo n'est remplacée (voir Téléchargement).
+sans lui, aucune vidéo n'est remplacée (voir Téléchargement). `ffmpeg` mesure aussi
+l'intensité des fichiers (égalisation, `loudness.c`) ; sans lui, tout est joué tel quel.
 
 ### Textes de l'interface (depuis le 2026-11-25)
 Décrire assez, sans prendre l'utilisateur pour un idiot. Pas de sous-titre, de parenthèse
@@ -197,7 +198,9 @@ src/elo/               catégories (valeurs par défaut), calcul Elo, score (TOT
 src/audio/             lecteur (un seul sfMusic ouvert), file de lecture (aléatoire :
                        player_shuffle.c, boucle), temps d'écoute,
                        écoute en battle (preview.c : second sfMusic, jamais compté),
-                       stop, ±10 s, volume et muet (player_controls.c)
+                       stop, ±10 s, volume en dB et muet (player_controls.c),
+                       égalisation des fichiers forts mesurés par ffmpeg
+                       (loudness.c)
 src/download/          téléchargement par yt-dlp : lancement (liste ou vidéo), suivi à
                        chaque tick, lecture de la liste, tri des vidéos, ajout du mp3,
                        titres hors durée, titres retirés d'une playlist du site, bilan
@@ -535,6 +538,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `downloads.archive` | vidéos YouTube déjà dans `music/` pour yt-dlp (`youtube <id>`), réécrit avant chaque téléchargement (sécurité : les vidéos présentes sont déjà écartées après la liste) |
 | `rejected.tsv` | vidéos refusées pour leur durée : id, durée (s), date, titre, refusée aussi dans la plage, archivée (« Vider la liste » ; colonnes absentes des anciens fichiers) |
 | `playlist_sources.tsv` | adresse liée à une playlist : playlist, adresse, durée min/max (-1 = aucune), signaler les retirés |
+| `loudness.tsv` | intensité intégrée d'un fichier (empreinte → LUFS, `-` si illisible), mesurée par ffmpeg, écrite avec les sauvegardes quand elle a changé |
 | `envelopes.tsv` | enveloppe sonore d'un fichier (empreinte → octets en hexadécimal, vide si illisible), écrite en quittant l'écran des doublons |
 | `not_duplicates.tsv` | paires marquées « Pas un doublon » (ids bruts) |
 | `tie_orders.tsv` | ordre de départage des ex æquo par classement et type (ids bruts, position) |
@@ -635,6 +639,14 @@ Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
   converti à la lecture) et barre de volume commune (`volume_bar.c` : icône muet,
   curseur cliqué ou glissé, valeur) dans la barre de lecture (donc « En écoute »), la
   battle de musiques, les doublons et la page d'une musique.
+- **Fait** : égalisation comme YouTube (`src/audio/loudness.c`) : intensité intégrée
+  (LUFS) de chaque fichier mesurée une fois par `ffmpeg -af ebur128` (`nice -n 19`, un
+  processus à la fois, le titre en cours d'abord, pas pendant un téléchargement, lu à
+  chaque tick comme yt-dlp), gardée par empreinte (`fprint_t.loud` / `lufs`,
+  `loudness.tsv`). Un fichier au-dessus de −14 LUFS (`LOUD_TARGET`) est joué plus bas
+  jusqu'à −14, un plus faible tel quel (`loudness_gain`, lecteur et écoutes hors
+  lecteur). Échantillon de la bibliothèque : médiane −8,6 LUFS (9 titres sur 10
+  baissés, d'environ 5 dB). Sans ffmpeg, rien n'est mesuré.
 
 ### Phase 4.45 — `Features_and_bugs.md` du 2026-12-09
 Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :

@@ -51,6 +51,8 @@ int app_destroy(app_t *app, int rtn_value)
     scenes[app->scene].destroy(app);
     free(app->picker.names);
     destroy_download(app);
+    if (app->player)
+        loudness_cancel(app);
     if (app->player && app->lib)
         player_stop(app, END_QUIT);
     if (app->lib && db_save_all(app->lib) == 84)

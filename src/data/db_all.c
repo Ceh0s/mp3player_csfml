@@ -52,6 +52,7 @@ void db_load_all(library_t *lib)
     tsv_read(ARTISTS_DB, &db_parse_artist, lib);
     tsv_read(SONGS_DB, &db_parse_song, lib);
     tsv_read(FPRINTS_DB, &db_parse_fprint, lib);
+    tsv_read(LOUDNESS_DB, &db_parse_loudness, lib);
     tsv_read(LINKS_DB, &db_parse_link, lib);
     links_reverse(lib);
     tsv_read(PLAYLISTS_DB, &db_parse_playlist, lib);
@@ -92,6 +93,8 @@ int db_save_all(library_t *lib)
     if (db_save_splits(lib) == 84 || db_save_categories(lib) == 84)
         ret = 84;
     if (db_save_manual(lib) == 84 || db_save_tournaments(lib) == 84)
+        ret = 84;
+    if (db_save_loudness(lib) == 84)
         ret = 84;
     return ret;
 }

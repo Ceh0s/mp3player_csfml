@@ -75,17 +75,21 @@ int player_volume_from_linear(int linear)
 }
 
 /*
-** the volume of the settings is given to the musics that are open
+** the volume of the settings is given to the musics that are open, each
+** one lower if its file is loud (loudness.c)
 */
 void player_volume_apply(app_t *app)
 {
     settings_t const *set = &app->lib->settings;
+    player_t *player = app->player;
     float volume = set->mute ? 0 : player_volume_level(set->volume);
 
-    if (app->player->music)
-        sfMusic_setVolume(app->player->music, volume);
-    if (app->player->preview)
-        sfMusic_setVolume(app->player->preview, volume);
+    if (player->music)
+        sfMusic_setVolume(player->music, volume
+            * loudness_gain(app->lib, player->song));
+    if (player->preview)
+        sfMusic_setVolume(player->preview, volume
+            * loudness_gain(app->lib, player->preview_song));
 }
 
 /*

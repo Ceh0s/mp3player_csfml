@@ -26,8 +26,26 @@ typedef enum end_reason_e {
 ** resume : 1 if the music was playing before the preview (goes on after)
 ** drag : 1 while the cursor of its bar is held (listen_bar.c), was_down :
 ** the left button at the last drawing (to see it being pressed);
-** vol_drag / vol_was_down : the same for the volume bar (volume_bar.c)
+** vol_drag / vol_was_down : the same for the volume bar (volume_bar.c);
+** loud : the loudness being measured
 */
+/*
+** loudness measured by ffmpeg in a child process (loudness.c): pid and
+** pipe of the one running (pid 0 = none), what it wrote, the fingerprint
+** measured (its hash); ffmpeg : 0 not looked for yet, 1 found, -1
+** missing (for the session); rest_us : time before looking again for a
+** file to measure, once all of them are
+*/
+typedef struct loud_job_s {
+    int pid;
+    int fd;
+    char out[LOUD_OUT];
+    int len;
+    char *hash;
+    int ffmpeg;
+    long rest_us;
+} loud_job_t;
+
 typedef struct player_s {
     sfMusic *music;
     song_t *song;
@@ -45,6 +63,7 @@ typedef struct player_s {
     int was_down;
     int vol_drag;
     int vol_was_down;
+    loud_job_t loud;
 } player_t;
 
 #endif

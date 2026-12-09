@@ -91,6 +91,7 @@
     #define REJECTED_DB "data/rejected.tsv"
     #define SOURCES_DB "data/playlist_sources.tsv"
     #define ENVELOPES_DB "data/envelopes.tsv"
+    #define LOUDNESS_DB "data/loudness.tsv"
     #define NOT_DUPS_DB "data/not_duplicates.tsv"
     #define TOURNEYS_DB "data/tournaments.tsv"
     #define TOURNEY_PLAYERS_DB "data/tournament_players.tsv"
@@ -136,6 +137,7 @@
     #define REJECTED_COLUMNS REJECTED_COLUMNS_1 REJECTED_COLUMNS_2
     #define SOURCES_COLUMNS "playlist_id\turl\tmin_s\tmax_s\treport_absent"
     #define ENVELOPES_COLUMNS "hash\tenvelope"
+    #define LOUDNESS_COLUMNS "hash\tlufs"
     #define NOT_DUPS_COLUMNS "song_a\tsong_b"
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
@@ -1194,6 +1196,11 @@ int db_save_rejected(library_t *lib);
 void db_parse_source(library_t *lib, char **fields, int nb);
 int db_save_sources(library_t *lib);
 void db_parse_envelope(library_t *lib, char **fields, int nb);
+void db_parse_loudness(library_t *lib, char **fields, int nb);
+int db_save_loudness(library_t *lib);
+void loudness_poll(app_t *app);
+void loudness_cancel(app_t *app);
+float loudness_gain(library_t *lib, song_t const *song);
 int db_save_envelopes(library_t *lib);
 void db_parse_not_dup(library_t *lib, char **fields, int nb);
 int db_save_not_dups(library_t *lib);

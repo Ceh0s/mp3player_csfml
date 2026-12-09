@@ -58,9 +58,22 @@ typedef struct song_s {
 } song_t;
 
 /*
+** loudness of a file (loudness.c): measured by ffmpeg, a file louder than
+** LOUD_TARGET LUFS is played lower down to it, as YouTube does; LOUD_OUT :
+** room for what ffmpeg writes
+*/
+    #define LOUD_UNKNOWN 0
+    #define LOUD_MEASURED 1
+    #define LOUD_UNREADABLE 2
+    #define LOUD_TARGET -14.0f
+    #define LOUD_OUT 4096
+
+/*
 ** a fingerprint identifies one audio file; path, file and source (the
 ** address it was downloaded from) are only known if that file is
-** currently in the music folder
+** currently in the music folder; loud : LOUD_UNKNOWN, LOUD_MEASURED
+** (lufs = its integrated loudness, by ffmpeg) or LOUD_UNREADABLE
+** (loudness.c)
 */
 typedef struct fprint_s {
     char *hash;
@@ -68,6 +81,8 @@ typedef struct fprint_s {
     char *path;
     char *file;
     char *source;
+    int loud;
+    float lufs;
     struct fprint_s *next;
 } fprint_t;
 
@@ -647,6 +662,7 @@ typedef struct library_s {
     tplan_t *plans;
     int next_plan;
     int envelopes_changed;
+    int loudness_changed;
     song_t **present;
     int nb;
     int next_song;
