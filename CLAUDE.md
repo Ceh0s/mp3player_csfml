@@ -611,6 +611,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.45 — `Features_and_bugs.md` du 2026-12-09
+Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :
+- **Fait** : seeding entre deux phases : les qualifiés d'une double élimination
+  qualificative ne partagent plus 1-N : ceux du haut 1-N/2, ceux du bas N/2+1-N
+  (`qualified`, `stage_double.c`), donc un favori passé par le bas est tête de série
+  après eux dans la phase suivante (tête de série du tournoi inchangée). Bracket libre :
+  qualifiés placés par colonne (places à la main pour un GSL). Banc d'essai : 5 à 64
+  joueurs, 2 à 16 qualifiés, 995 tournois joués au hasard.
+
 ### Phase 4.44 — `Features_and_bugs.md` du 2026-12-08 (faite)
 Plan : `docs/plans/phase_4.44_editeur_raccourcis_selecteurs.md`, un commit par étape :
 - **Fait** : bug « Exempt / Exempt » en bas d'une double élimination ; un match

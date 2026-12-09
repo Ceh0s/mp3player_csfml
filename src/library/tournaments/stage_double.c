@@ -288,12 +288,15 @@ static void qualify_cut(stage_t *st)
 }
 
 /*
-** with fmt.qualify: the winners of the last rounds share the first places
+** with fmt.qualify: the winners of the last upper round share the first
+** half of the places, those of the last lower round the second half (a
+** player who lost once comes after, the seeds of the next phase follow)
 */
 static void qualified(stage_t *st)
 {
     int up = elim_last_round(st);
     int low = lower_last(st);
+    int half = st->fmt.qualify / 2;
     tmatch_t *m = NULL;
 
     st->done = 1;
@@ -304,7 +307,8 @@ static void qualified(stage_t *st)
         if (m->winner < 0)
             st->done = 0;
         if (m->winner >= 0 && m->seeds[m->winner] >= 0)
-            set_place(&st->rank[m->seeds[m->winner]], 1, st->fmt.qualify, 2);
+            set_place(&st->rank[m->seeds[m->winner]], m->round == up ? 1
+                : half + 1, m->round == up ? half : st->fmt.qualify, 2);
     }
 }
 
