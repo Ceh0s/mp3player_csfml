@@ -631,6 +631,13 @@ Plan : `docs/plans/phase_4.52_peak_images_place_vrs.md`, un commit par point :
   sa tête de série, à la création d'un tournoi et à l'ajout d'une phase, quelle que soit la
   source des joueurs (`tour_cands_places`, `tour_cand_t.place`) ; rien tant qu'aucun tournoi
   de ce type n'est fini.
+- **Fait** : peak « Combiné » (par défaut), « Points » (l'ancien), « Avance »
+  (`vrs_peak.c`, `peak_by_t`) : avance = points − moyenne des 5 meilleurs autres
+  (`VRS_RIVALS`) du VRS entier après un tournoi, combiné = points + avance du même jour ;
+  chaque joueur garde le jour de son record. Cause : après le premier tournoi, huit titres
+  étaient déjà à 1 985 points ou plus, au coude-à-coude. L'écart avec les seules places
+  voisines a été mesuré et écarté (il récompense un trou au milieu du tableau), et le
+  premier tournoi reste compté (le retirer ne change pas le premier).
 
 ### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste, faite)
 Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
@@ -750,7 +757,7 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
-- **Fait** : classements historique et peak (écran « Classement VRS » : VRS / Mixte /
+- **Fait** (peak complété en 4.52) : classements historique et peak (écran « Classement VRS » : VRS / Mixte /
   Historique / Peak, `tourscene_t.vrs_view`) : historique = VRS de tous les tournois finis
   comptés en plein (`vrs_span_t.whole`, `vrs_build_span`) ; peak = VRS rebâti au jour de
   fin de chaque tournoi, du premier au dernier (`vrs_span_t.until`, `vrs_peak.c`) :

@@ -3,8 +3,11 @@
 ** mp3player
 ** File description:
 ** peak ranking: the VRS built again after each finished tournament, from
-** the first one to the last one; each player keeps the most points and
-** the best place it reached, and the tournaments after which it did
+** the first one to the last one; each player keeps the day its points,
+** its lead or their sum was the highest, the best place it reached, and
+** the tournaments after which it did. The lead is counted over the mean
+** of the best others: after the first tournament many players were close
+** to the most points, so the points alone do not tell who was far ahead
 */
 
 #include "mp3player.h"
@@ -17,14 +20,36 @@ static int by_id(void const *a, void const *b)
     return (left > right) - (left < right);
 }
 
-static int by_points(void const *a, void const *b)
+static int by_peak(void const *a, void const *b)
 {
-    double left = ((vrs_t const *)a)->points;
-    double right = ((vrs_t const *)b)->points;
+    double left = ((vrs_t const *)a)->peak;
+    double right = ((vrs_t const *)b)->peak;
 
     if (left != right)
         return left < right ? 1 : -1;
     return by_id(a, b);
+}
+
+/*
+** lead and peak of each player of a VRS (sorted by points); the lead is
+** negative for those behind, 0 for a player alone
+*/
+static void measure(vrs_t *now, int nb, peak_by_t by)
+{
+    int rivals = nb - 1 < VRS_RIVALS ? nb - 1 : VRS_RIVALS;
+    double sum = 0;
+
+    for (int i = 0; i < nb; i++) {
+        sum = 0;
+        for (int k = 0; k < rivals; k++)
+            sum += now[k < i ? k : k + 1].points;
+        now[i].lead = rivals > 0 ? now[i].points - sum / rivals : 0;
+        now[i].peak = now[i].points + now[i].lead;
+        if (by == PEAK_POINTS)
+            now[i].peak = now[i].points;
+        if (by == PEAK_LEAD)
+            now[i].peak = now[i].lead;
+    }
 }
 
 /*
@@ -40,8 +65,10 @@ static void keep_best(vrs_t *peaks, int nb, vrs_t const *now, int nb_now,
         best = bsearch(&now[i], peaks, nb, sizeof(vrs_t), &by_id);
         if (!best)
             continue;
-        if (best->peak_tour == 0 || now[i].points > best->points) {
+        if (best->peak_tour == 0 || now[i].peak > best->peak) {
+            best->peak = now[i].peak;
             best->points = now[i].points;
+            best->lead = now[i].lead;
             best->peak_tour = tour;
         }
         if (best->place_tour == 0 || now[i].place < best->place) {
@@ -55,7 +82,8 @@ static void keep_best(vrs_t *peaks, int nb, vrs_t const *now, int nb_now,
 ** the VRS of the day each tournament ended, oldest first; returns 84 on
 ** error
 */
-static int replay(library_t *lib, elo_kind_t kind, vrs_t *peaks, int nb)
+static int replay(library_t *lib, elo_kind_t kind, peak_by_t by,
+    vrs_t *peaks, int nb)
 {
     vrs_span_t all = {0, 1};
     vrs_span_t span = {0, 0};
@@ -71,6 +99,7 @@ static int replay(library_t *lib, elo_kind_t kind, vrs_t *peaks, int nb)
         nb_now = vrs_build_span(lib, kind, &span, &now);
         if (nb_now < 0)
             break;
+        measure(now, nb_now, by);
         keep_best(peaks, nb, now, nb_now, tours[k].tour->id);
         free(now);
     }
@@ -79,11 +108,11 @@ static int replay(library_t *lib, elo_kind_t kind, vrs_t *peaks, int nb)
 }
 
 /*
-** out : every player who played a finished tournament, by the most
-** points it reached (place : its best place, shared by the same
-** rounded points); returns their number, -1 on error
+** out : every player who played a finished tournament, by the highest
+** value it reached (by : of what; place : its best place, shared by the
+** same rounded points); returns their number, -1 on error
 */
-int vrs_peak(library_t *lib, elo_kind_t kind, vrs_t **out)
+int vrs_peak(library_t *lib, elo_kind_t kind, peak_by_t by, vrs_t **out)
 {
     vrs_span_t all = {0, 1};
     int nb = vrs_build_span(lib, kind, &all, out);
@@ -91,15 +120,11 @@ int vrs_peak(library_t *lib, elo_kind_t kind, vrs_t **out)
     if (nb < 0)
         return -1;
     qsort(*out, nb, sizeof(vrs_t), &by_id);
-    for (int i = 0; i < nb; i++) {
-        (*out)[i].peak_tour = 0;
-        (*out)[i].place_tour = 0;
-    }
-    if (replay(lib, kind, *out, nb) == 84) {
+    if (replay(lib, kind, by, *out, nb) == 84) {
         free(*out);
         *out = NULL;
         return -1;
     }
-    qsort(*out, nb, sizeof(vrs_t), &by_points);
+    qsort(*out, nb, sizeof(vrs_t), &by_peak);
     return nb;
 }

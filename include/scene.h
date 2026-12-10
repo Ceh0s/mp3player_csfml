@@ -908,8 +908,10 @@ typedef struct tourscene_s {
     int nb_vrs;
     int vrs_kind;
     int vrs_board;
-    /* "Classement VRS": VRS_NOW (VRS or mixed), VRS_HISTORY, VRS_PEAK */
+    /* "Classement VRS": VRS_NOW (VRS or mixed), VRS_HISTORY, VRS_PEAK
+    (peak_by : what its records are of) */
     int vrs_view;
+    peak_by_t peak_by;
     int *vrs_rows;
     int nb_vrs_rows;
     int regions[MAX_REGIONS];

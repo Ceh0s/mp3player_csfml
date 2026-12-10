@@ -48,6 +48,8 @@
     #define VRS_WINDOW 12
     #define VRS_TOP 10
     #define VRS_NORM 5
+    /* peak ranking: the lead is counted over the VRS_RIVALS best others */
+    #define VRS_RIVALS 5
     #define VRS_K 32.0
     #define VRS_LOW 400.0
     #define VRS_SPAN 1600.0
@@ -445,7 +447,8 @@ typedef struct stage_s {
 ** rounded points; elo : its rating in the arena of the mixed ranking (-1
 ** without a battle), mixed : its mixed score from 0 to 100 (vrs_mixed.c)
 ** peak_tour / place_tour : in the peak ranking (vrs_peak.c), points and
-** place are the best ones reached, after these tournaments (ids)
+** place are the best ones reached, after these tournaments (ids); lead :
+** points over the mean of the VRS_RIVALS best others that same day, peak : what it is sorted by
 */
 typedef struct vrs_s {
     int id;
@@ -459,7 +462,18 @@ typedef struct vrs_s {
     double mixed;
     int peak_tour;
     int place_tour;
+    double lead;
+    double peak;
 } vrs_t;
+
+/*
+** what the peak ranking keeps the best of: points + lead, or one of them
+*/
+typedef enum peak_by_e {
+    PEAK_BOTH,
+    PEAK_POINTS,
+    PEAK_LEAD
+} peak_by_t;
 
 /*
 ** which tournaments a VRS reads: those ended by until (0 = all of them),

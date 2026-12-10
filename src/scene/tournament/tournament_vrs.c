@@ -8,8 +8,8 @@
 ** factors in percent (100 % = the VRS_NORM-th player), what each column
 ** counts written under its name; or the mixed ranking (vrs_mixed.c: part of the
 ** VRS, Elo in a category of the region); or the historical ranking
-** (every tournament in full) or the peak ranking (vrs_peak.c: the most
-** points reached and the best place); right click : the page of the
+** (every tournament in full) or the peak ranking (vrs_peak.c: the best
+** points, lead or sum of both reached, and the best place); right click : the page of the
 ** song or artist
 */
 
@@ -96,7 +96,8 @@ static void view_load(app_t *app)
     }
     free(scene->vrs);
     if (scene->vrs_view == VRS_PEAK)
-        scene->nb_vrs = vrs_peak(app->lib, scene->vrs_kind, &scene->vrs);
+        scene->nb_vrs = vrs_peak(app->lib, scene->vrs_kind, scene->peak_by,
+            &scene->vrs);
     else
         scene->nb_vrs = vrs_build_span(app->lib, scene->vrs_kind, &all,
             &scene->vrs);
@@ -198,6 +199,22 @@ static int mix_row(app_t *app)
 }
 
 /*
+** what the peak ranking is of; returns 1 if it changed
+*/
+static int peak_row(app_t *app)
+{
+    static char const *const names[] = {"Combiné", "Points", "Avance"};
+    peak_by_t *by = &app->tourscene->peak_by;
+    peak_by_t old = *by;
+
+    for (int i = 0; i < 3; i++)
+        if (tour_choice(app, (float [4]){700 + i * 170, 110, 160, 52},
+                names[i], (int)old == i))
+            *by = i;
+    return *by != old;
+}
+
+/*
 ** "VRS" or "Mixte" (kept: it also chooses how the tournaments from the
 ** VRS invite and seed), "Historique", "Peak"; returns 1 if it changed
 */
@@ -237,6 +254,8 @@ static void top(app_t *app, tourscene_t *scene)
     widget_text(app, "Classement VRS", (float [3]){130, 115, 40}, &sfWhite);
     if (shows_mixed(app))
         changed |= mix_row(app);
+    if (scene->vrs_view == VRS_PEAK)
+        changed |= peak_row(app);
     if (tour_choice(app, (float [4]){130, 190, 240, 52}, "Musiques",
             scene->vrs_kind == KIND_SONG))
         scene->vrs_kind = KIND_SONG;
@@ -280,9 +299,11 @@ static void header(app_t *app)
 {
     widget_text(app, "Place", (float [3]){150, 254, 20}, &sfWhite);
     if (app->tourscene->vrs_view == VRS_PEAK) {
-        title(app, 1000, "Meilleurs points", "Score VRS");
-        title(app, 1200, "Tournoi du record", "Ces points atteints après");
-        title(app, 1500, "Meilleure place", "Et son tournoi");
+        title(app, 920, "Combiné", "Points + avance");
+        title(app, 1060, "Points", "Score VRS");
+        title(app, 1170, "Avance", "Sur le top 5");
+        title(app, 1300, "Tournoi du record", "Atteint après");
+        title(app, 1550, "Meilleure place", "Et son tournoi");
         return;
     }
     if (shows_mixed(app)) {
@@ -298,8 +319,8 @@ static void header(app_t *app)
 }
 
 /*
-** what the rows are sorted by, rounded: the points, or the mixed score
-** to a tenth
+** what the rows are sorted by, rounded: the points, the mixed score to
+** a tenth, or the peak
 */
 static long shown_value(app_t *app, int row)
 {
@@ -307,6 +328,8 @@ static long shown_value(app_t *app, int row)
 
     if (shows_mixed(app))
         return lround(v->mixed * 10);
+    if (app->tourscene->vrs_view == VRS_PEAK)
+        return lround(v->peak);
     return lround(v->points);
 }
 
@@ -356,22 +379,39 @@ static void mixed_columns(app_t *app, vrs_t const *v, float y)
 }
 
 /*
-** the most points reached, the tournament after which it was, the best
-** place and its tournament
+** a number of the peak ranking: in white and bigger if the rows are
+** sorted by it
+*/
+static void peak_number(app_t *app, char const *text, int sorted,
+    float const *pos)
+{
+    widget_text(app, text, (float [3]){pos[0], pos[1] + (sorted ? 16 : 18),
+        sorted ? 26 : 22}, sorted ? &sfWhite : &gray);
+}
+
+/*
+** the record: points + lead, points and lead of that day, and its
+** tournament; then the best place and its tournament
 */
 static void peak_columns(app_t *app, vrs_t const *v, float y)
 {
     tournament_t const *tour = tournament_by_id(app->lib, v->peak_tour);
     char text[TOURNEY_NAME + 16];
 
+    peak_by_t by = app->tourscene->peak_by;
+
+    snprintf(text, sizeof(text), "%ld", lround(v->points + v->lead));
+    peak_number(app, text, by == PEAK_BOTH, (float [2]){920, y});
     snprintf(text, sizeof(text), "%ld", lround(v->points));
-    widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
-    widget_fit(app, tour ? tour->name : "-", (float [4]){1200, y + 18, 22,
-        280}, &gray);
+    peak_number(app, text, by == PEAK_POINTS, (float [2]){1060, y});
+    snprintf(text, sizeof(text), "%+ld", lround(v->lead));
+    peak_number(app, text, by == PEAK_LEAD, (float [2]){1170, y});
+    widget_fit(app, tour ? tour->name : "-", (float [4]){1300, y + 18, 22,
+        230}, &gray);
     tour = tournament_by_id(app->lib, v->place_tour);
     snprintf(text, sizeof(text), "%d   %s", v->place, tour ? tour->name
         : "");
-    widget_fit(app, text, (float [4]){1500, y + 18, 22, 280}, &gray);
+    widget_fit(app, text, (float [4]){1550, y + 18, 22, 230}, &gray);
 }
 
 static void row(app_t *app, int i, float y)
@@ -390,7 +430,8 @@ static void row(app_t *app, int i, float y)
         scene->hover = rank;
     widget_image(app, image_get(app, &rank, 1), (float [4]){250, y + 4,
         56, 56}, rank.artist != NULL);
-    widget_rank(app, &rank, (float [4]){326, y + 6, 640, 52}, &sfWhite);
+    widget_rank(app, &rank, (float [4]){326, y + 6, scene->vrs_view
+        == VRS_PEAK ? 570 : 640, 52}, &sfWhite);
     if (app->tourscene->vrs_view == VRS_PEAK) {
         peak_columns(app, v, y);
         return;
