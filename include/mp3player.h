@@ -1293,6 +1293,10 @@ int bracket_resize(format_t *fmt, int nb);
 char const *custom_column_name(format_t const *fmt, int col, int lower);
 int custom_name_column(format_t *fmt, int col, int lower, char const *name);
 int format_same(format_t const *a, format_t const *b);
+format_t const *format_named(library_t const *lib, char const *name);
+format_t const *format_origin(library_t const *lib, format_t const *fmt);
+char const *format_label(library_t const *lib, format_t const *fmt,
+    char *buf);
 void plan_phases_free(tplan_t *plan);
 phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
     int const *players, int nb);

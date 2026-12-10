@@ -550,8 +550,10 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
 static void top(app_t *app, bedit_t *be)
 {
     char text[TOURNEY_NAME + 16];
+    char label[TOURNEY_NAME];
 
-    snprintf(text, sizeof(text), "Bracket : %s", be->fmt->name);
+    snprintf(text, sizeof(text), "Bracket : %s",
+        format_label(app->lib, be->fmt, label));
     widget_fit(app, text, (float [4]){130, 116, 30, 340}, &sfWhite);
     if (tour_choice(app, (float [4]){490, 108, 240, 56}, "Lignes longues",
             app->lib->settings.bracket_lines)) {

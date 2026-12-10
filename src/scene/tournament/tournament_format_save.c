@@ -14,27 +14,22 @@
 static const sfColor gray = {180, 180, 180, 255};
 static const sfColor red = {255, 110, 110, 255};
 
-static format_t const *named(library_t const *lib, char const *name)
-{
-    for (int i = 0; i < format_count(lib); i++)
-        if (strcmp(format_at(lib, i)->name, name) == 0)
-            return format_at(lib, i);
-    return NULL;
-}
-
 /*
 ** the format of the list fmt comes from: by its id, else by its name (a
-** copy read from the disk has no id); the one opened in the page of the
-** formats has a name being typed, only its id counts
+** copy read from the disk has no id), none if its type was changed (it is
+** another format then); the one opened in the page of the formats has a
+** name being typed, only its id counts
 */
 static format_t const *origin(app_t *app, format_t const *fmt)
 {
     format_t const *from = fmt->id > 0 ? format_by_id(app->lib, fmt->id)
         : NULL;
 
-    if (from || fmt == &app->tourscene->fmt_edit)
+    if (fmt == &app->tourscene->fmt_edit)
         return from;
-    return named(app->lib, fmt->name);
+    if (from)
+        return from->type == fmt->type ? from : NULL;
+    return format_origin(app->lib, fmt);
 }
 
 /*
@@ -71,7 +66,7 @@ void tour_format_save_end(app_t *app)
     format_t *added = NULL;
 
     if (!fmt || scene->save_name[0] == '\0'
-        || named(app->lib, scene->save_name))
+        || format_named(app->lib, scene->save_name))
         return;
     scene->fmt_saving = NULL;
     snprintf(fmt->name, TOURNEY_NAME, "%s", scene->save_name);
@@ -103,7 +98,7 @@ static void name_field(app_t *app, float const *rect)
     tourscene_t *scene = app->tourscene;
 
     memcpy(scene->save_rect, rect, sizeof(scene->save_rect));
-    if (named(app->lib, scene->save_name))
+    if (format_named(app->lib, scene->save_name))
         widget_text(app, "Nom déjà pris", (float [3]){rect[0], rect[1] - 30,
             20}, &red);
     widget_field(app, (float [4]){rect[0], rect[1], rect[2] - 60, rect[3]},
@@ -123,8 +118,8 @@ static void dimmed(app_t *app, float const *rect, char const *text)
 }
 
 /*
-** rect = {x, y, w, 56}; a name of the author is proposed again, not that
-** of a built-in format
+** rect = {x, y, w, 56}; the name is proposed again if the list does not
+** have it
 */
 void tour_format_save(app_t *app, format_t *fmt, float const *rect)
 {
@@ -151,5 +146,6 @@ void tour_format_save(app_t *app, format_t *fmt, float const *rect)
         return;
     }
     scene->fmt_saving = fmt;
-    snprintf(scene->save_name, TOURNEY_NAME, "%s", from ? "" : fmt->name);
+    snprintf(scene->save_name, TOURNEY_NAME, "%s",
+        format_named(app->lib, fmt->name) ? "" : fmt->name);
 }

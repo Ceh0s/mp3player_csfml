@@ -367,10 +367,11 @@ static void title(app_t *app, int k, float y)
 {
     tournament_t const *tour = app->tourscene->tour;
     char text[TOURNEY_NAME + 32];
+    char label[TOURNEY_NAME];
 
     if (k < tour->nb_phases)
         snprintf(text, sizeof(text), "Phase %d : %s", k + 1,
-            tour->phases[k].fmt.name);
+            format_label(app->lib, &tour->phases[k].fmt, label));
     else
         snprintf(text, sizeof(text), "En attente");
     widget_fit(app, text, (float [4]){130, y + 8, 26, 1640}, &sfWhite);

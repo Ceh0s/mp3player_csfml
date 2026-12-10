@@ -262,7 +262,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        élimination : stage_double.c, groupes : stage_groups.c,
                        bracket libre : stage_custom.c, ses matchs alloués
                        (format_copy.c : copie propre à chaque format qui
-                       les garde), fait d'une élimination
+                       les garde ; nom affiché d'une phase :
+                       format_label.c), fait d'une élimination
                        d'origine : custom_from.c, modifié : custom_edit.c,
                        matchs groupés déplacés ensemble : custom_group.c,
                        tour suivant du bracket du bas : custom_lower.c,
@@ -626,6 +627,12 @@ Plan : `docs/plans/phase_4.49_bo_3e_place_noms_phases.md`, un commit par bug :
 - **Fait** : le match pour la 3e place se joue dans le BO des matchs (`bo`), plus dans celui
   de la finale. Une 3e place d'avant qui a plus de victoires que ce BO n'en permet garde
   celui de la finale, donc son résultat (`third_games`, `stage_single.c`).
+- **Fait** : le nom affiché d'une phase suit son type et ses réglages (`format_label.c`) :
+  le nom d'un format de l'auteur est gardé tant que le type est le même, sinon il est tiré
+  des réglages (« Élimination directe + 3e place », « Groupes de 12, 4 qualifiés »).
+  Calculé à l'affichage, `data/` n'est pas réécrit. Une phase dont le type a changé ne
+  vient plus d'un format de la liste (`format_origin`) : plus encadré à l'ajout d'une
+  phase, et « Sauvegarder le format » demande un nouveau nom au lieu de l'écraser.
 
 ### Phase 4.48 — `Features_and_bugs.md` du 2026-12-10 (deuxième liste)
 Plan : `docs/plans/phase_4.48_simulation_raccourci.md`, un commit par point :

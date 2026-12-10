@@ -81,21 +81,6 @@ void tour_phase_candidates(app_t *app)
 }
 
 /*
-** the format of the list with this name (the phases keep a copy without
-** its id), INT_MAX if none: no line of the list is chosen
-*/
-static int format_named(library_t const *lib, char const *name)
-{
-    for (int i = 0; i < format_builtin_count(); i++)
-        if (strcmp(format_builtin(i)->name, name) == 0)
-            return format_builtin(i)->id;
-    for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next)
-        if (strcmp(fmt->name, name) == 0)
-            return fmt->id;
-    return INT_MAX;
-}
-
-/*
 ** the next phase planned by the template of the tournament, launched at
 ** once; returns 1 if it was
 */
@@ -156,6 +141,7 @@ void tour_phase_start(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     tournament_t const *tour = scene->tour;
+    format_t const *from = NULL;
 
     preview_stop(app);
     scene->mode = TOUR_PHASE;
@@ -168,7 +154,8 @@ void tour_phase_start(app_t *app)
     scene->navigate = 0;
     tour_phase_candidates(app);
     planned(app, scene);
-    scene->fmt_pick = format_named(app->lib, scene->fmt.name);
+    from = format_origin(app->lib, &scene->fmt);
+    scene->fmt_pick = from ? from->id : INT_MAX;
     scene->quick = scene->nb_cands / 2 > 2 ? scene->nb_cands / 2 : 2;
     scroll_jump(&scene->list, 0);
     scroll_jump(&scene->flist, 0);
@@ -241,7 +228,8 @@ static int custom_icons(app_t *app, format_t const *fmt, float y)
 }
 
 /*
-** returns 1 if the list changed
+** not shown as chosen once the type of the phase was changed; returns 1
+** if the list changed
 */
 static int format_row(app_t *app, format_t const *fmt, int nb)
 {
@@ -251,7 +239,7 @@ static int format_row(app_t *app, format_t const *fmt, int nb)
     if (!scroll_seen(&scene->flist, y, 52))
         return 0;
     if (tour_choice(app, (float [4]){130, y, 610, 52}, fmt->name,
-            scene->fmt_pick == fmt->id)) {
+            scene->fmt_pick == fmt->id && scene->fmt.type == fmt->type)) {
         format_set(&scene->fmt, fmt);
         scene->fmt_pick = fmt->id;
         scene->fmt_ask = 0;

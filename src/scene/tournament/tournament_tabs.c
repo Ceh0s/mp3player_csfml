@@ -28,13 +28,15 @@ static void phase_name(library_t *lib, tournament_t const *tour, int i,
 {
     tplan_t const *plan = tournament_plan(lib, tour);
     int tier = plan && i < plan->nb_phases ? plan->phases[i].tier : 0;
+    char label[TOURNEY_NAME];
 
+    format_label(lib, &tour->phases[i].fmt, label);
     if (tier > 0)
         snprintf(name, TOURNEY_NAME + 32, "Phase %d (Tier %s) : %s", i + 1,
-            tier_name(tier), tour->phases[i].fmt.name);
+            tier_name(tier), label);
     else
         snprintf(name, TOURNEY_NAME + 32, "Phase %d : %s", i + 1,
-            tour->phases[i].fmt.name);
+            label);
 }
 
 /*

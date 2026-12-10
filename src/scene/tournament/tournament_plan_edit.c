@@ -135,16 +135,19 @@ int tour_plan_row(app_t *app, tplan_t const *plan, float y)
 
 /*
 ** the format before (-1) or after (1) the one of the phase in the list
-** (found by its name, the first one if it is not there)
+** (its origin, else the first one of its type)
 */
 static void step_format(library_t const *lib, plan_phase_t *ph, int step)
 {
     int nb = format_count(lib);
+    format_t const *from = format_origin(lib, &ph->fmt);
     int at = 0;
 
-    for (int i = 0; i < nb; i++)
-        if (strcmp(format_at(lib, i)->name, ph->fmt.name) == 0)
-            at = i;
+    while (at < nb && (from ? format_at(lib, at) != from
+            : format_at(lib, at)->type != ph->fmt.type))
+        at++;
+    if (at == nb)
+        at = 0;
     at = (at + step + nb) % nb;
     format_set(&ph->fmt, format_at(lib, at));
 }
@@ -241,6 +244,7 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
     plan_phase_t *ph = &plan->phases[k];
     float y = PLAN_TOP + k * PLAN_ROW;
     char text[32];
+    char label[TOURNEY_NAME];
 
     snprintf(text, sizeof(text), "Phase %d", k + 1);
     widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
@@ -248,8 +252,8 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
         step_format(app->lib, ph, -1);
     if (widget_button(app, (float [4]){1150, y, 150, 52}, ""))
         *edit->open = k;
-    widget_fit(app, ph->fmt.name, (float [4]){1164, y + 12, 24, 122},
-        &sfWhite);
+    widget_fit(app, format_label(app->lib, &ph->fmt, label),
+        (float [4]){1164, y + 12, 24, 122}, &sfWhite);
     if (widget_button(app, (float [4]){1306, y, 44, 52}, ">"))
         step_format(app->lib, ph, 1);
     phase_tier(app, ph, y);
@@ -342,9 +346,10 @@ static void phase_settings(app_t *app, plan_edit_t const *edit)
 {
     plan_phase_t *ph = &edit->plan->phases[*edit->open];
     char text[TOURNEY_NAME + 16];
+    char label[TOURNEY_NAME];
 
     snprintf(text, sizeof(text), "Phase %d : %s", *edit->open + 1,
-        ph->fmt.name);
+        format_label(app->lib, &ph->fmt, label));
     widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
     if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
             "Fermer")) {
