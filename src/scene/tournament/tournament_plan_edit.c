@@ -364,20 +364,6 @@ static void parts_text(plan_edit_t const *edit, char *buf)
 }
 
 /*
-** the editor of its free bracket was just opened: it writes who the seeds
-** will be
-*/
-static void bracket_origins(app_t *app, plan_edit_t const *edit)
-{
-    origins_t origins = {NULL, 0, 0};
-
-    if (*edit->open > 0
-        && tour_plan_origins(edit->plan, *edit->open, &origins) == 0)
-        tour_bedit_origins(app, &origins);
-    free(origins.list);
-}
-
-/*
 ** the settings of the phase clicked, its copy of the format changed, and
 ** what gives its seeds (from the second phase on)
 */
@@ -405,7 +391,7 @@ static void phase_settings(app_t *app, plan_edit_t const *edit)
     }
     tour_format_settings(app, &ph->fmt, EDIT_X, 350);
     if (app->tourscene->mode == TOUR_BEDIT)
-        bracket_origins(app, edit);
+        tour_bedit_planned(app, edit->plan, *edit->open);
     if (*edit->open > 0 && app->tourscene->mode != TOUR_BEDIT)
         tour_placement_row(app, edit, 776);
     if (app->tourscene->mode != TOUR_BEDIT && !app->tourscene->place_open)

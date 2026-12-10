@@ -36,8 +36,8 @@ static int source_free(format_t const *fmt, int i, int s,
 }
 
 /*
-** the option k of a side of the match i: nothing, the seeds (one more
-** than the highest one), then the winner and the loser of each earlier
+** the option k of a side of the match i: nothing, the seeds (as
+** many as tour_bedit_seeds), then the winner and the loser of each earlier
 ** match
 */
 static void option_at(int seeds, int k, source_kind_t *kind, int *value)
@@ -54,19 +54,6 @@ static void option_at(int seeds, int k, source_kind_t *kind, int *value)
 }
 
 /*
-** seeds that can be chosen: one more than the highest one, or all the
-** players of the phase when they are known
-*/
-static int seeds_offered(bedit_t const *be)
-{
-    int seeds = custom_seeds(be->fmt) + 1;
-
-    if (seeds > 2 * be->fmt->nb_matches)
-        seeds = 2 * be->fmt->nb_matches;
-    return be->origins.nb > seeds ? be->origins.nb : seeds;
-}
-
-/*
 ** the next free option after (step 1) or before (-1) the current one
 */
 static void step_source(bedit_t *be, int s, int step)
@@ -74,7 +61,7 @@ static void step_source(bedit_t *be, int s, int step)
     format_t *fmt = be->fmt;
     int i = be->sel;
     bmatch_t const *m = &fmt->matches[i];
-    int seeds = seeds_offered(be);
+    int seeds = tour_bedit_seeds(be);
     int nb = 0;
     int k = 0;
     source_kind_t kind = SRC_NONE;
@@ -106,7 +93,7 @@ static int free_options(bedit_t const *be, int s, int index,
 {
     format_t const *fmt = be->fmt;
     int i = be->sel;
-    int seeds = seeds_offered(be);
+    int seeds = tour_bedit_seeds(be);
     int nb = 0;
     int found = 0;
     source_kind_t k = SRC_NONE;
@@ -438,6 +425,8 @@ static int group_row(app_t *app, bedit_t *be)
     if (be->sel < 0 || be->sel >= be->fmt->nb_matches) {
         widget_text(app, "Glisser dans le vide : grouper des matchs",
             (float [3]){130, y + 14, 20}, &gray);
+        tour_bedit_placement(app, be);
+        tour_bedit_starts(app, be);
         return 1;
     }
     return 0;
@@ -461,4 +450,5 @@ void tour_bedit_panel(app_t *app, int const *place)
     place_row(app, place, 0, 130);
     place_row(app, place, 1, 820);
     cond_row(app, be);
+    tour_bedit_starts(app, be);
 }

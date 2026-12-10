@@ -30,6 +30,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_bracket_drag.c\
 		src/scene/tournament/tournament_links.c\
 		src/scene/tournament/tournament_bracket_panel.c\
+		src/scene/tournament/tournament_bracket_starts.c\
 		src/scene/tournament/tournament_create.c\
 		src/scene/tournament/tournament_create_phases.c\
 		src/scene/tournament/tournament_format_page.c\

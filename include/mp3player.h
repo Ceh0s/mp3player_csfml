@@ -435,6 +435,10 @@ void tour_links_draw(app_t *app, link_geo_t const *g);
 void tour_source_text(bedit_t const *be, source_kind_t kind, int value,
     char *buf);
 void tour_bedit_origins(app_t *app, origins_t const *origins);
+int tour_bedit_seeds(bedit_t const *be);
+void tour_bedit_starts(app_t *app, bedit_t *be);
+void tour_bedit_planned(app_t *app, tplan_t *plan, int phase);
+void tour_bedit_placement(app_t *app, bedit_t *be);
 int tour_seed_text(origins_t const *origins, int seed, char *buf);
 int tour_plan_origins(tplan_t const *plan, int phase, origins_t *out);
 void tour_placement_row(app_t *app, plan_edit_t const *edit, float y);

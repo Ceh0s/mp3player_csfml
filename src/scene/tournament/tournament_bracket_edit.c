@@ -44,6 +44,7 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->del_ask = 0;
     be->drag = -1;
     be->zone = 0;
+    be->plan = NULL;
     tour_bedit_origins(app, NULL);
     custom_group_clear(fmt);
     if (be->gen_size < 2) {
@@ -58,15 +59,17 @@ void tour_bedit_open(app_t *app, format_t *fmt)
 
 /*
 ** its seeds are written as these origins (a copy of them; NULL = none),
-** unless the bracket is made to be played several times side by side
+** unless the bracket is complete and made to be played several times side
+** by side
 */
 void tour_bedit_origins(app_t *app, origins_t const *origins)
 {
     bedit_t *be = &app->tourscene->bedit;
+    char why[96];
 
     free(be->origins.list);
     memset(&be->origins, 0, sizeof(origins_t));
-    if (!origins || origins->nb == 0 || (be->fmt->nb_matches > 0
+    if (!origins || origins->nb == 0 || (!custom_problem(be->fmt, why)
             && split_count(be->fmt, origins->nb) > 1))
         return;
     be->origins.list = malloc(origins->nb * sizeof(origin_t));
@@ -86,6 +89,7 @@ void tour_bedit_close(app_t *app)
         custom_group_clear(scene->bedit.fmt);
     scene->mode = scene->bedit.from;
     scene->bedit.fmt = NULL;
+    scene->bedit.plan = NULL;
 }
 
 float tour_bedit_col_x(bedit_t const *be, int col)

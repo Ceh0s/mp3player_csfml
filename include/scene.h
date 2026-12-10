@@ -720,6 +720,9 @@ typedef struct bedit_s {
     int zone;
     /* who the seeds are when its phase is planned (none: no list) */
     origins_t origins;
+    /* the planned phase it belongs to (plan : NULL if none) */
+    tplan_t *plan;
+    int plan_phase;
 } bedit_t;
 
 /*

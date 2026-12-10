@@ -123,6 +123,7 @@ src/scene/             table des scènes
                        vote, suppression en deux clics, crayon = renommer), bracket
                        éditeur d'un bracket libre (_bracket_edit : aperçu,
                        clic puis Maj + clic, Suppr, noms des colonnes ;
+                       joueurs de départ à placer : _bracket_starts ;
                        matchs glissés, zone glissée dans le vide = groupe
                        déplacé ensemble : _bracket_drag ; lignes : _links ; _bracket_panel :
                        match choisi, condition, « Partir de… »),
@@ -629,6 +630,20 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.55 — Remplir les départs d'un bracket libre (faite)
+Plan : `docs/plans/phase_4.55_departs_bracket.md` (l'auteur bloquait sur les playoffs des
+RLCS Worlds 2026 : matchs reliés, mais aucun moyen visible d'y mettre les équipes) :
+- **« À placer »** (`tournament_bracket_starts.c`, ligne « Joué » du panneau) : un bouton par
+  tête de série qu'aucun côté ne prend (« A1 », ou son numéro) ; un clic la met dans le côté
+  choisi, sinon le premier vide, puis le côté vide suivant attend. Ceux qui ne tiennent pas
+  arrivent à mesure. Têtes de série proposées : celles prises + les côtés vides
+  (`tour_bedit_seeds`), plus une seule à la fois.
+- **Placement** « Classement / Par groupe » aussi dans l'éditeur, rien de choisi
+  (`bedit_t.plan`, `plan_phase`) ; un bracket sans aucun départ, après des groupes, passe de
+  « Classement » à « Par groupe » à l'ouverture.
+- **Bug** : un bracket incomplet rouvert perdait ses noms « A1 » (pris pour un petit bracket
+  joué plusieurs fois) ; seul un bracket complet peut l'être (`tour_bedit_origins`).
 
 ### Phase 4.54 — Placement selon les résultats de la phase d'avant (faite)
 Plan : `docs/plans/phase_4.54_placement_resultats.md`, trois commits :
