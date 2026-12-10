@@ -16,7 +16,7 @@
 /*
 ** group of the seed i: A B C D then D C B A...
 */
-static int snake(int i, int groups)
+int snake_group(int i, int groups)
 {
     if (i / groups % 2 == 0)
         return i % groups;
@@ -34,14 +34,14 @@ static int deal(stage_t *st, phase_t const *ph)
     st->nb_groups = groups;
     memset(st->groups, 0, groups * sizeof(tgroup_t));
     for (int i = 0; i < ph->nb_players; i++)
-        st->groups[snake(i, groups)].nb++;
+        st->groups[snake_group(i, groups)].nb++;
     for (int g = 0; g < groups; g++) {
         st->groups[g].first = first;
         first += st->groups[g].nb;
         st->groups[g].nb = 0;
     }
     for (int i = 0; i < ph->nb_players; i++) {
-        first = snake(i, groups);
+        first = snake_group(i, groups);
         st->places[st->groups[first].first + st->groups[first].nb] = i;
         st->groups[first].nb++;
     }

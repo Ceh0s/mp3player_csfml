@@ -46,7 +46,8 @@ void tour_show_phase(app_t *app, int phase)
 
 /*
 ** the winner once the tournament is over (its last phase played and
-** nobody waiting for a later one, no other planned), its final standings
+** nobody waiting for a later one, no other planned; none if it is cut into parts, each with its own
+** winner), its final standings
 */
 void tour_refresh(app_t *app)
 {
@@ -60,7 +61,7 @@ void tour_refresh(app_t *app)
     if (tour->nb_phases > 0
         && stage_build(tour, tour->nb_phases - 1, &last) == 0) {
         scene->last_done = last.done;
-        if (last.done && last.nb_players > 0
+        if (last.done && last.nb_players > 0 && last.nb_parts == 0
             && tournament_nb_waiting(tour) == 0
             && tournament_planned_left(tour) == 0)
             scene->champion = last.rank[0].id;

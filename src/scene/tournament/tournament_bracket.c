@@ -146,11 +146,12 @@ static int boxes(app_t *app)
 
 /*
 ** the names of the columns over them; one cut on the left or on the
-** right of the phase is not written
+** right of the phase is not written; y : their top, lower : 1 for those
+** of the lower bracket
 */
-static void titles(app_t *app, stage_t const *st)
+static void titles(app_t *app, stage_t const *st, float y, int lower)
 {
-    float width = tour_column_w(st);
+    float width = tour_column_w(&app->tourscene->stage);
     float x = 0;
     char name[64];
 
@@ -158,35 +159,50 @@ static void titles(app_t *app, stage_t const *st)
         x = tour_column_x(app, c);
         if (x < 120 || x + width - 40 > 1810)
             continue;
-        stage_column_name(st, c, 0, name);
-        widget_fit(app, name, (float [4]){x, TOUR_TOP - 40, 22, width - 40},
-            &gray);
+        stage_column_name(st, c, lower, name);
+        if (name[0] != ' ')
+            widget_fit(app, name, (float [4]){x, y, lower ? 20 : 22,
+                width - 40}, &gray);
     }
 }
 
 /*
 ** the lower bracket under the upper one: its title and the names of its
-** columns, scrolling with it
+** columns, scrolling with it; top : of the phase (or of its part)
 */
-static void lower_titles(app_t *app, stage_t const *st)
+static void lower_titles(app_t *app, stage_t const *st, float top)
 {
     tourscene_t *scene = app->tourscene;
-    float width = tour_column_w(st);
-    float y = scroll_y(&scene->list, st->lower_y);
-    float x = 0;
-    char name[64];
+    float y = scroll_y(&scene->list, top + st->lower_y);
 
     if (st->lower_y <= 0 || app->wg->mode != WG_DRAW
         || !scroll_seen(&scene->list, y - 70, 70))
         return;
     widget_text(app, "Bracket du bas", (float [3]){130 - scene->x_pos,
         y - 70, 24}, &sfWhite);
-    for (int c = 0; c < st->cols; c++) {
-        x = tour_column_x(app, c);
-        stage_column_name(st, c, 1, name);
-        if (x >= 120 && x + width - 40 <= 1810 && name[0] != ' ')
-            widget_fit(app, name, (float [4]){x, y - 36, 20, width - 40},
-                &gray);
+    titles(app, st, y - 36, 1);
+}
+
+/*
+** a phase cut into parts: the name of each one, its columns under it
+*/
+static void part_titles(app_t *app, stage_t const *st)
+{
+    tourscene_t *scene = app->tourscene;
+    char name[64];
+    float y = 0;
+
+    if (app->wg->mode != WG_DRAW)
+        return;
+    for (int p = 0; p < st->nb_parts; p++) {
+        y = scroll_y(&scene->list, st->parts[p].top);
+        lower_titles(app, &st->parts[p], st->parts[p].top + SPLIT_HEAD);
+        if (!scroll_seen(&scene->list, y, SPLIT_HEAD))
+            continue;
+        split_name(st, p, name);
+        widget_text(app, name, (float [3]){130 - scene->x_pos, y + 4, 26},
+            &sfWhite);
+        titles(app, &st->parts[p], y + 46, 0);
     }
 }
 
@@ -207,7 +223,8 @@ void tour_bracket_rounds(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    titles(app, &scene->stage);
+    if (scene->stage.nb_parts == 0)
+        titles(app, &scene->stage, TOUR_TOP - 40, 0);
     tour_bracket_frame(app);
     scroll_bar_draw(app, &scene->list);
     if (scene->stage.nb_players == 0 && scene->tab >= scene->tour->nb_phases)
@@ -215,7 +232,8 @@ void tour_bracket_rounds(app_t *app)
             (float [3]){130, TOUR_TOP + 10, 24}, &gray);
     if (!scroll_rows_begin(app, &scene->list))
         return;
-    lower_titles(app, &scene->stage);
+    part_titles(app, &scene->stage);
+    lower_titles(app, &scene->stage, 0);
     tour_groups_draw(app);
     tour_swiss_draw(app);
     boxes(app);

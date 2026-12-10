@@ -5,7 +5,8 @@
 ** parts of a phase that may be simulated on their own: the upper or the
 ** lower bracket of a double elimination (its finals in neither), a
 ** group, a record of a swiss round (the ones playable now), both brackets
-** of a free one that has a lower one; none in a single elimination
+** of a free one that has a lower one, a whole part of a phase cut into
+** several ones (stage_split.c); none in a single elimination
 */
 
 #include "mp3player.h"
@@ -18,6 +19,8 @@ int stage_part(stage_t const *st, int index)
 {
     tmatch_t const *m = &st->m[index];
 
+    if (st->nb_parts > 0)
+        return m->part + 1;
     if (st->fmt.type == FMT_DOUBLE) {
         if (m->round < st->rounds)
             return PART_UPPER;
@@ -40,7 +43,7 @@ static int part_before(stage_t const *st, int a, int b)
     int wins[2] = {(a - 1) / 64, (b - 1) / 64};
     int losses[2] = {(a - 1) % 64, (b - 1) % 64};
 
-    if (st->fmt.type != FMT_SWISS)
+    if (st->fmt.type != FMT_SWISS || st->nb_parts > 0)
         return a < b;
     if (wins[0] + losses[0] != wins[1] + losses[1])
         return wins[0] + losses[0] < wins[1] + losses[1];
@@ -66,7 +69,7 @@ int stage_parts(stage_t const *st, int *out)
     int part = 0;
     int at = 0;
 
-    if (st->fmt.type == FMT_DOUBLE) {
+    if (st->fmt.type == FMT_DOUBLE && st->nb_parts == 0) {
         out[0] = PART_UPPER;
         out[1] = PART_LOWER;
         return st->rounds > 1 ? 2 : 0;
@@ -98,6 +101,10 @@ void stage_part_name(stage_t const *st, int part, char *buf)
     snprintf(buf, 64, "Tout");
     if (part <= 0)
         return;
+    if (st->nb_parts > 0) {
+        split_name(st, part - 1, buf);
+        return;
+    }
     if (st->fmt.type == FMT_DOUBLE || st->fmt.type == FMT_CUSTOM)
         snprintf(buf, 64, "%s", part == PART_UPPER ? "Haut" : "Bas");
     if (st->fmt.type == FMT_GROUPS) {

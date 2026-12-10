@@ -50,16 +50,15 @@ static void row(app_t *app, tplace_t const *p, int const *k_lit,
 }
 
 /*
-** at : first of its players in places, their number, those in white,
+** st : the phase, or a part of it; at : first of its players in places, their number, those in white,
 ** the line under them (none if 0); y : its top on the screen; the lines
 ** out of sight are not drawn
 */
-void tour_table(app_t *app, int const *at, float y)
+void tour_table(app_t *app, stage_t const *st, int const *at, float y)
 {
     tourscene_t *scene = app->tourscene;
-    stage_t const *st = &scene->stage;
     float x = tour_column_x(app, 0);
-    float width = 2 * tour_column_w(st) - 40;
+    float width = 2 * tour_column_w(&scene->stage) - 40;
     float rect[4] = {x, 0, width, 36};
     int seed = 0;
 
@@ -87,7 +86,7 @@ static void table(app_t *app, int g, float y)
     group_name(g, name);
     widget_text(app, name, (float [3]){tour_column_x(app, 0), y + 4, 24},
         &sfWhite);
-    tour_table(app, (int [4]){group->first, group->nb, st->fmt.advance,
+    tour_table(app, st, (int [4]){group->first, group->nb, st->fmt.advance,
         st->fmt.advance}, y + 40);
 }
 

@@ -311,22 +311,28 @@ static void launch(app_t *app)
 }
 
 /*
-** a swiss phase resolved for the players checked: when it starts to
-** qualify and to put out, right of "Sauvegarder le format"
+** for the players checked, right of "Sauvegarder le format": the parts the
+** phase is cut into, when a swiss starts to qualify and to put out
 */
-static void swiss_line(app_t *app, tourscene_t const *scene, float y)
+static void format_lines(app_t *app, tourscene_t const *scene, float y)
 {
     format_t fmt = scene->fmt;
-    char line[128];
+    int nb = tour_checked(scene);
+    char line[192];
+    char info[128];
 
-    if (fmt.type != FMT_SWISS || tour_checked(scene) < 2)
+    if (nb < 2)
         return;
-    format_resolve(&fmt, tour_checked(scene));
-    for (int part = 0; part < 2; part++) {
-        swiss_info(&fmt, part, line);
-        widget_fit(app, line, (float [4]){680, y + part * 28, 20, 730},
-            &gray);
+    split_text(&fmt, nb, line);
+    split_resolve(&fmt, nb);
+    if (fmt.type == FMT_SWISS) {
+        swiss_info(&fmt, 0, info);
+        strcat(line, line[0] != '\0' ? "   -   " : "");
+        strcat(line, info);
+        swiss_info(&fmt, 1, info);
+        widget_fit(app, info, (float [4]){680, y + 28, 20, 730}, &gray);
     }
+    widget_fit(app, line, (float [4]){680, y, 20, 730}, &gray);
 }
 
 static void bottom(app_t *app, tourscene_t *scene)
@@ -338,7 +344,7 @@ static void bottom(app_t *app, tourscene_t *scene)
 
     tour_format_save(app, &scene->fmt, (float [4]){130, y, 520, 56});
     if (app->wg->mode == WG_DRAW)
-        swiss_line(app, scene, y);
+        format_lines(app, scene, y);
     if (!ok)
         widget_fit(app, why, (float [4]){go[0], y - 36, 20, go[2]},
             &(sfColor){255, 110, 110, 255});

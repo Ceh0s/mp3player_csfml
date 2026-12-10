@@ -141,7 +141,7 @@ int format_same(format_t const *a, format_t const *b)
         return same_bracket(a, b);
     if (a->type == FMT_GROUPS)
         return same_rounds(a, b);
-    if (a->bo_final != b->bo_final)
+    if (a->bo_final != b->bo_final || a->split != b->split)
         return 0;
     if (a->type == FMT_SWISS)
         return same_rounds(a, b);

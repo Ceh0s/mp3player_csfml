@@ -170,6 +170,16 @@ void db_format_parse(format_t *fmt, char **fields, int nb)
     format_resolve(fmt, 0);
 }
 
+/*
+** players at most in a part of the phase, in the last field (at, absent
+** from the lines written before: no limit)
+*/
+void db_format_split(format_t *fmt, char **fields, int nb, int at)
+{
+    fmt->split = nb > at ? atoi(fields[at]) : 0;
+    format_resolve(fmt, 0);
+}
+
 static void write_side(FILE *file, bmatch_t const *m, int side)
 {
     char const keys[4] = {'-', 's', 'w', 'l'};
@@ -261,6 +271,7 @@ void db_parse_format(library_t *lib, char **fields, int nb)
     if (nb < 1 + FORMAT_FIELDS || atoi(fields[0]) <= 0)
         return;
     db_format_parse(&fmt, fields + 1, nb - 1);
+    db_format_split(&fmt, fields, nb, 1 + FORMAT_ALL_FIELDS);
     fmt.id = atoi(fields[0]);
     format_add(lib, &fmt);
     format_clear(&fmt);
@@ -275,7 +286,7 @@ int db_save_formats(library_t *lib)
     for (format_t const *fmt = lib->formats; fmt; fmt = fmt->next) {
         fprintf(file, "%d\t", fmt->id);
         db_format_write(file, fmt);
-        fprintf(file, "\n");
+        fprintf(file, "\t%d\n", fmt->split);
     }
     return tsv_commit(file, FORMATS_DB);
 }

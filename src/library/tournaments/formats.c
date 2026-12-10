@@ -12,15 +12,15 @@
 
 static const format_t builtins[] = {
     {0, "Élimination directe", FMT_SINGLE, 1, 1, 0, 0, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0},
     {-1, "Élimination directe + 3e place", FMT_SINGLE, 1, 1, 1, 0, 4, 2, 2,
-        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
+        3, 3, 0, {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0},
     {-2, "Double élimination", FMT_DOUBLE, 1, 1, 0, 1, 4, 2, 2, 3, 3, 0,
-        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
+        {TIE_NONE, TIE_NONE, TIE_NONE, TIE_NONE}, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0},
     {-3, "Groupes de 4, 2 qualifiés", FMT_GROUPS, 1, 1, 0, 0, 4, 2, 2, 3, 3,
-        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0},
+        1, {TIE_WINS, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0},
     {-4, "Ronde suisse", FMT_SWISS, 1, 3, 0, 0, 4, 2, 2, 3, 3, 1,
-        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0}
+        {TIE_BUCHHOLZ, TIE_H2H, TIE_GAMES, TIE_SEED}, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0}
 };
 
 static char const *const type_names[NB_FORMAT_TYPES] = {
@@ -216,13 +216,16 @@ void format_resolve(format_t *fmt, int nb)
         fmt->losses = SWISS_MAX;
     if (fmt->advance < 1)
         fmt->advance = 1;
+    if (fmt->split < SPLIT_MIN)
+        fmt->split = 0;
     resolve_qualify(fmt, nb);
     resolve_bracket(fmt);
 }
 
 /*
 ** 1 if a phase of nb players can be played with this format; else why
-** (96 bytes): a free bracket with a problem or less places
+** (96 bytes): a free bracket with a problem, or with one place only
+** (with more players than places it is played several times)
 */
 int format_playable(format_t const *fmt, int nb, char *why)
 {
@@ -233,7 +236,7 @@ int format_playable(format_t const *fmt, int nb, char *why)
     if (custom_problem(fmt, why))
         return 0;
     seeds = custom_seeds(fmt);
-    if (nb <= seeds)
+    if (nb <= seeds || seeds > 1)
         return 1;
     snprintf(why, 96, "Ce bracket a %d places.", seeds);
     return 0;

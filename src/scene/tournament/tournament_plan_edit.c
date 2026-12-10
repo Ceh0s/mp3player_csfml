@@ -205,12 +205,14 @@ static void count_text(int nb, int exact, char *buf)
 
 /*
 ** players of the phase (red under 2), what it sends to the next one: set
-** by - + for an elimination (its qualified ones doubled or halved)
+** by - + for an elimination (the qualified ones of each part doubled or
+** halved)
 */
 static void sizes(app_t *app, plan_phase_t *ph, int const *size, float y)
 {
     int exact = 1;
     int out = phase_outgoing(&ph->fmt, size[0], &exact);
+    int each = out / split_count(&ph->fmt, size[0]);
     sfColor red = {255, 110, 110, 255};
     char text[16];
 
@@ -225,10 +227,10 @@ static void sizes(app_t *app, plan_phase_t *ph, int const *size, float y)
         return;
     }
     if (widget_button(app, (float [4]){1700, y, 44, 52}, "-"))
-        ph->fmt.qualify = out > 2 ? out / 2 : 0;
+        ph->fmt.qualify = each > 2 ? each / 2 : 0;
     widget_text(app, text, (float [3]){1754, y + 12, 24}, &sfWhite);
     if (widget_button(app, (float [4]){1800, y, 44, 52}, "+"))
-        ph->fmt.qualify = out * 2 <= BRACKET_GEN_MAX / 2 ? out * 2
+        ph->fmt.qualify = each * 2 <= BRACKET_GEN_MAX / 2 ? each * 2
             : BRACKET_GEN_MAX / 2;
 }
 
@@ -340,16 +342,38 @@ static void phases(app_t *app, plan_edit_t const *edit)
 }
 
 /*
+** "   -   2 x 16 joueurs" if the phase opened is cut into parts and its
+** players are known (buf : 64 bytes), else ""
+*/
+static void parts_text(plan_edit_t const *edit, char *buf)
+{
+    tplan_t const *plan = edit->plan;
+    int *players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
+    char parts[48];
+
+    buf[0] = '\0';
+    if (!players)
+        return;
+    plan_sizes(plan, players, players + plan->nb_phases);
+    split_text(&plan->phases[*edit->open].fmt, players[*edit->open], parts);
+    if (parts[0] != '\0')
+        snprintf(buf, 64, "   -   %s", parts);
+    free(players);
+}
+
+/*
 ** the settings of the phase clicked, its copy of the format changed
 */
 static void phase_settings(app_t *app, plan_edit_t const *edit)
 {
     plan_phase_t *ph = &edit->plan->phases[*edit->open];
-    char text[TOURNEY_NAME + 16];
+    char text[TOURNEY_NAME + 80];
     char label[TOURNEY_NAME];
+    char parts[64];
 
-    snprintf(text, sizeof(text), "Phase %d : %s", *edit->open + 1,
-        format_label(app->lib, &ph->fmt, label));
+    parts_text(edit, parts);
+    snprintf(text, sizeof(text), "Phase %d : %s%s", *edit->open + 1,
+        format_label(app->lib, &ph->fmt, label), parts);
     widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
     if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
             "Fermer")) {

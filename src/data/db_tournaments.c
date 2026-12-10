@@ -123,6 +123,7 @@ void db_parse_tournament_phase(library_t *lib, char **fields, int nb)
     if (!tour || tour->legacy || atoi(fields[1]) != tour->nb_phases)
         return;
     db_format_parse(&fmt, fields + 2, nb - 2);
+    db_format_split(&fmt, fields, nb, 2 + FORMAT_ALL_FIELDS);
     tournament_phase_add(tour, &fmt, NULL, 0);
     format_clear(&fmt);
 }

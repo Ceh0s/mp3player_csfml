@@ -260,7 +260,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        formats (formats.c : ceux d'origine, ceux de l'auteur,
                        modulable), modèles de tournoi (plans.c ; phase suivante
                        prévue : tournament_plan.c), phase rejouée depuis ses joueurs et ses manches
-                       (stage.c, élimination directe : stage_single.c, double
+                       (stage.c, coupée en parties au-delà de sa taille
+                       max : stage_split.c, élimination directe : stage_single.c, double
                        élimination : stage_double.c, groupes : stage_groups.c,
                        bracket libre : stage_custom.c, ses matchs alloués
                        (format_copy.c : copie propre à chaque format qui
@@ -560,11 +561,11 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
-| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur) |
+| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur, puis `split` : joueurs au plus par partie, absente ou 0 = sans limite) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37, 4.38, 4.44 et 4.47) ; une phase garde sa copie |
-| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes)) |
-| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes) ; absent = celles du modèle `plan` |
+| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`) |
+| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split` ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
@@ -624,7 +625,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste)
+### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste, faite)
 Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
 - **Fait** : toutes les phases prévues sont en onglets dès le début, en gris tant qu'elles ne
   sont pas lancées (noms raccourcis en « Phase 3 » s'ils ne tiennent pas) ; un clic montre
@@ -644,6 +645,16 @@ Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
   (`focus_click`). Branché sur « Simuler » (ouverte sur « Lancer », donc S puis Entrée
   lance) et sur les manches d'un match. Listes de valeurs (`widget_pick.c`, toute l'appli) :
   ↑ / ↓, Début / Fin, Entrée.
+- **Fait** : taille maximale d'une ronde suisse ou d'une élimination (`format_t.split`,
+  « Taille max » à droite du type, 0 = sans limite) : au-delà, la phase est coupée en
+  N / taille parties jouées côte à côte (`stage_split.c`), joueurs répartis en serpentin
+  comme les groupes, mêmes réglages pour toutes. Un bracket libre est joué plusieurs fois
+  quand il a moins de places que de joueurs (avant : refusé). Chaque partie est construite
+  par le moteur de son type (`stage_t.parts`) puis copiée dans la phase (`tmatch_t.part`,
+  tours à la suite) : les manches gardent leurs colonnes. Classement une fois tout joué :
+  qualifiés, puis place dans la partie, partagée entre parties (1-2). Une dernière phase
+  coupée n'a pas de vainqueur unique. Simulation : « Partie » = une partie entière. Banc
+  d'essai : 3 à 310 joueurs, 1 320 phases jouées au hasard, tournois existants identiques.
 
 ### Phase 4.50 — `Features_and_bugs.md` du 2026-12-10 (quatrième liste)
 Plan : `docs/plans/phase_4.50_tirage_garde.md` :

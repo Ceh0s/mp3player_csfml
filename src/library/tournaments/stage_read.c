@@ -95,6 +95,8 @@ int stage_next(stage_t const *st)
 {
     int last = st->nb_rounds > 0 ? st->base[st->nb_rounds - 1] : 0;
 
+    if (st->nb_parts > 0)
+        return split_next(st);
     if (st->fmt.type != FMT_SINGLE)
         return next_by_column(st);
     for (int i = 0; i < last; i++)
@@ -117,6 +119,10 @@ void stage_round_name(stage_t const *st, int index, char *buf)
     if (index < 0 || index >= st->nb)
         return;
     m = &st->m[index];
+    if (st->nb_parts > 0) {
+        split_round_name(st, index, buf);
+        return;
+    }
     if (st->fmt.type == FMT_SINGLE)
         single_round_name(st, m->round, m->match, buf);
     if (st->fmt.type == FMT_DOUBLE)
@@ -138,6 +144,11 @@ void stage_tag_name(stage_t const *st, int index, char *buf)
 {
     tmatch_t const *m = &st->m[index];
 
+    if (st->nb_parts > 0) {
+        stage_tag_name(&st->parts[m->part], index - st->parts[m->part].offset,
+            buf);
+        return;
+    }
     if (st->fmt.type == FMT_SWISS)
         snprintf(buf, 64, "%d-%d", m->record[0], m->record[1]);
     else
@@ -146,13 +157,19 @@ void stage_tag_name(stage_t const *st, int index, char *buf)
 
 /*
 ** name of a column of the view, over its upper part or (lower = 1) over
-** its lower bracket (buf : 64 bytes)
+** its lower bracket (buf : 64 bytes); cut into parts: the first name
+** found in them
 */
 void stage_column_name(stage_t const *st, int col, int lower, char *buf)
 {
     int under = 0;
 
     snprintf(buf, 64, " ");
+    for (int p = 0; p < st->nb_parts && strcmp(buf, " ") == 0; p++)
+        if (col < st->parts[p].cols)
+            stage_column_name(&st->parts[p], col, lower, buf);
+    if (st->nb_parts > 0)
+        return;
     if (st->fmt.type == FMT_GROUPS) {
         if (col >= 2 && !lower)
             snprintf(buf, 64, "Journée %d", col - 1);

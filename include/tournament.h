@@ -19,6 +19,10 @@
     #define TOURNEY_BYE -2
     #define FORMAT_TIES 4
     #define GROUP_MAX 32
+    /* room over a part of a phase cut into several ones, and under it */
+    #define SPLIT_HEAD 84
+    #define SPLIT_MIN 4
+    #define SPLIT_GAP 40
     #define SWISS_MAX 16
     /* players of a bracket made by "Partir de..." */
     #define BRACKET_GEN_MAX 4096
@@ -150,6 +154,8 @@ typedef enum tiebreak_e {
 ** qualify : single or double elimination, the players it sends to the
 ** next phase (a power of 2, half by the upper bracket and half by the
 ** lower one); 0 or 1 : played until its winner
+** split : swiss and eliminations, players at most: beyond it the phase is
+** cut into several ones side by side (stage_split.c); 0 = no limit
 */
 typedef struct format_s {
     int id;
@@ -174,6 +180,7 @@ typedef struct format_s {
     int nb_names;
     int pairing;
     int qualify;
+    int split;
 } format_t;
 
 /*
@@ -306,7 +313,8 @@ typedef struct tour_tier_s {
 ** not played nor drawn; record : wins and losses of its first player
 ** before its round (swiss); lane : of the vertical of the line to each
 ** side, 0 the nearest to it (free bracket), crowded : 1 if that line
-** goes through the box of another match (free bracket)
+** goes through the box of another match (free bracket); part : its part
+** in a phase cut into several ones (stage_split.c)
 */
 typedef struct tmatch_s {
     int ids[2];
@@ -325,6 +333,7 @@ typedef struct tmatch_s {
     int record[2];
     int lane[2];
     int crowded[2];
+    int part;
 } tmatch_t;
 
 /*
@@ -383,6 +392,10 @@ typedef struct tgroup_s {
 ** rank : standings, in their order; done : 1 when every match is played
 ** met : match of each seed in each round (swiss: met[seed * rounds + r],
 ** -1 none)
+** parts / nb_parts : a phase cut into several ones (stage_split.c), each
+** built on its own then copied in m; in a part, offset / round0 /
+** first_seed : its first match, round and seed (in places) in the whole
+** phase, top : of its titles
 ** the arrays are kept from one build to the next (cap...)
 */
 typedef struct stage_s {
@@ -414,6 +427,13 @@ typedef struct stage_s {
     int *met;
     int cap_met;
     int done;
+    struct stage_s *parts;
+    int nb_parts;
+    int cap_parts;
+    int offset;
+    int round0;
+    int first_seed;
+    float top;
 } stage_t;
 
 /*

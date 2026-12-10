@@ -14,6 +14,9 @@ static const sfColor gray = {180, 180, 180, 255};
 
     #define PANEL_ROW 60
 
+static const int split_sizes[] = {0, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48, 64,
+    96, 128, 256};
+
 static void label(app_t *app, char const *text, float x, float y)
 {
     widget_text(app, text, (float [3]){x, y + 12, 24}, &gray);
@@ -71,6 +74,40 @@ static void set_type(format_t *fmt, int type)
     }
 }
 
+static void split_label(app_t *app, int index, char *buf)
+{
+    (void)app;
+    if (index == 0)
+        snprintf(buf, PICK_NAME, "Sans limite");
+    else
+        snprintf(buf, PICK_NAME, "%d", split_sizes[index]);
+}
+
+/*
+** the players at most of a swiss or an elimination, right of its type
+*/
+static void split_pick(app_t *app, format_t *fmt, float x, float y)
+{
+    float rect[4] = {x + 552, y, 208, 52};
+    pick_t pick = {sizeof(split_sizes) / sizeof(split_sizes[0]), 0,
+        &split_label};
+    char text[32] = "Taille max : -";
+    int chosen = 0;
+
+    for (int i = 0; i < pick.nb; i++)
+        if (split_sizes[i] <= fmt->split)
+            pick.current = i;
+    if (fmt->split > 0)
+        snprintf(text, sizeof(text), "Taille max : %d", fmt->split);
+    if (app->wg->mode == WG_DRAW)
+        widget_box(app, rect, 0);
+    chosen = widget_pick_list(app, rect, text, &pick);
+    if (chosen >= 0)
+        fmt->split = split_sizes[chosen];
+    widget_help(app, rect, "Au-delà, plusieurs parties sont jouées côte à "
+        "côte");
+}
+
 static void type_row(app_t *app, format_t *fmt, float x, float y)
 {
     pick_t pick = {0, 0, &type_name};
@@ -81,14 +118,16 @@ static void type_row(app_t *app, format_t *fmt, float x, float y)
     while (pick.current < pick.nb && type_at(pick.current) != (int)fmt->type)
         pick.current++;
     label(app, "Type", x, y);
-    if (widget_button(app, (float [4]){x + 200, y, 52, 52}, "<"))
+    if (widget_button(app, (float [4]){x + 200, y, 44, 52}, "<"))
         set_type(fmt, next_type(fmt->type, -1));
-    chosen = widget_pick_list(app, (float [4]){x + 260, y, 440, 52},
+    chosen = widget_pick_list(app, (float [4]){x + 248, y, 244, 52},
         format_type_name(fmt->type), &pick);
     if (chosen >= 0)
         set_type(fmt, type_at(chosen));
-    if (widget_button(app, (float [4]){x + 708, y, 52, 52}, ">"))
+    if (widget_button(app, (float [4]){x + 496, y, 44, 52}, ">"))
         set_type(fmt, next_type(fmt->type, 1));
+    if (fmt->type != FMT_GROUPS && fmt->type != FMT_CUSTOM)
+        split_pick(app, fmt, x, y);
 }
 
 /*

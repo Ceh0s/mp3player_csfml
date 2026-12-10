@@ -46,6 +46,16 @@ static void groups_label(format_t const *fmt, char *buf)
             many);
 }
 
+static void type_label(format_t const *fmt, char *buf)
+{
+    int len = snprintf(buf, TOURNEY_NAME, "%s%s", format_type_name(fmt->type),
+        fmt->type == FMT_SINGLE && fmt->third && fmt->qualify < 2
+        ? " + 3e place" : "");
+
+    if (fmt->split > 0 && fmt->type != FMT_CUSTOM && len < TOURNEY_NAME)
+        snprintf(buf + len, TOURNEY_NAME - len, ", %d max", fmt->split);
+}
+
 /*
 ** buf : TOURNEY_NAME bytes; returns buf. The name given by the author is
 ** kept, unless it is that of a format of another type
@@ -61,8 +71,6 @@ char const *format_label(library_t const *lib, format_t const *fmt,
     else if (fmt->type == FMT_GROUPS)
         groups_label(fmt, buf);
     else
-        snprintf(buf, TOURNEY_NAME, "%s%s", format_type_name(fmt->type),
-            fmt->type == FMT_SINGLE && fmt->third && fmt->qualify < 2
-            ? " + 3e place" : "");
+        type_label(fmt, buf);
     return buf;
 }

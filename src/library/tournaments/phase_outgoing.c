@@ -51,7 +51,7 @@ static int custom_outgoing(format_t const *fmt)
 ** exact : 1 if it is sure, 0 if only likely (may be NULL); -1 if it is
 ** not known (a swiss with more wins than losses or the other way)
 */
-int phase_outgoing(format_t const *fmt, int nb, int *exact)
+static int one_outgoing(format_t const *fmt, int nb, int *exact)
 {
     format_t copy = *fmt;
 
@@ -73,6 +73,34 @@ int phase_outgoing(format_t const *fmt, int nb, int *exact)
     if (exact)
         *exact = (nb & (nb - 1)) == 0;
     return nb / 2;
+}
+
+/*
+** the same for the whole phase: the sum of its parts if it is cut into
+** several ones (stage_split.c)
+*/
+int phase_outgoing(format_t const *fmt, int nb, int *exact)
+{
+    int count = split_count(fmt, nb);
+    format_t copy = *fmt;
+    int sure = 1;
+    int part = 0;
+    int out = 0;
+
+    if (count <= 1)
+        return one_outgoing(fmt, nb, exact);
+    split_resolve(&copy, nb);
+    if (exact)
+        *exact = 1;
+    for (int p = 0; p < count; p++) {
+        part = one_outgoing(&copy, nb / count + (p < nb % count), &sure);
+        if (part < 0)
+            return -1;
+        out += part;
+        if (exact)
+            *exact = *exact && sure;
+    }
+    return out;
 }
 
 /*

@@ -153,13 +153,16 @@
     #define FORMAT_COLS_1 "name\ttype\tbo\tbo_final\tthird\treset\tgroup_size"
     #define FORMAT_COLUMNS FORMAT_COLS_1 "\tnb_groups\tadvance\twins\tlosses" \
         "\tmodulable\ttiebreaks\tbracket\tcolumns\tpairing\tqualify"
-    #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS
-    #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS
+    /* split comes last (after the tier of a planned phase) */
+    #define FORMATS_COLUMNS "id\t" FORMAT_COLUMNS "\tsplit"
+    #define TOURNEY_PHASES_COLUMNS "tournament\tphase\t" FORMAT_COLUMNS \
+        "\tsplit"
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define PLANS_COLUMNS "id\tname"
-    #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS "\ttier"
+    #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS \
+        "\ttier\tsplit"
     #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS \
-        "\ttier"
+        "\ttier\tsplit"
     #define TSV_MAX_FIELDS 24
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -1267,6 +1270,7 @@ void db_parse_tournament_phase_player(library_t *lib, char **fields,
     int nb);
 void db_tournaments_loaded(library_t *lib);
 void db_format_parse(format_t *fmt, char **fields, int nb);
+void db_format_split(format_t *fmt, char **fields, int nb, int at);
 void db_format_write(FILE *file, format_t const *fmt);
 void db_parse_format(library_t *lib, char **fields, int nb);
 int db_save_formats(library_t *lib);
@@ -1355,6 +1359,15 @@ int stage_index(stage_t const *st, int round, int match);
 void stage_sort_games(tournament_t const *tour, stage_t *st);
 void stage_settle(tournament_t const *tour, stage_t *st, int index);
 int stage_build(tournament_t const *tour, int phase, stage_t *st);
+int stage_play(tournament_t const *tour, phase_t const *ph, stage_t *st);
+int split_count(format_t const *fmt, int nb);
+void split_resolve(format_t *fmt, int nb);
+void split_text(format_t const *fmt, int nb, char *buf);
+void split_name(stage_t const *st, int part, char *buf);
+void split_round_name(stage_t const *st, int index, char *buf);
+int split_next(stage_t const *st);
+int split_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
+int snake_group(int i, int groups);
 void stage_players(stage_t *st, phase_t const *ph);
 void stage_sort_rank(stage_t *st);
 int stage_playable(stage_t const *st, int index);
@@ -1410,7 +1423,7 @@ void stage_tally(stage_t *st, int from, int to);
 void stage_rank_block(stage_t *st, int *seeds, int nb, int const *range);
 void tour_groups_draw(app_t *app);
 void tour_swiss_draw(app_t *app);
-void tour_table(app_t *app, int const *at, float y);
+void tour_table(app_t *app, stage_t const *st, int const *at, float y);
 int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int swiss_pairs(stage_t const *st, int round, int *out);
 int swiss_standings(stage_t *st);

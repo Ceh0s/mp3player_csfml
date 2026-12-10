@@ -98,6 +98,11 @@ static void column_name(stage_t const *st, int col, int part, char *buf)
     int lower = (st->fmt.type == FMT_DOUBLE || st->fmt.type == FMT_CUSTOM)
         && part == PART_LOWER;
 
+    if (st->nb_parts > 0) {
+        if (part > 0 && part <= st->nb_parts)
+            st = &st->parts[part - 1];
+        lower = 0;
+    }
     stage_column_name(st, col, lower, buf);
     if (strcmp(buf, " ") == 0)
         stage_column_name(st, col, !lower, buf);

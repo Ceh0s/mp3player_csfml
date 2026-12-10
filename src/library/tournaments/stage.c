@@ -75,6 +75,9 @@ void stage_free(stage_t *st)
     free(st->places);
     free(st->groups);
     free(st->met);
+    for (int i = 0; i < st->cap_parts; i++)
+        stage_free(&st->parts[i]);
+    free(st->parts);
     memset(st, 0, sizeof(stage_t));
 }
 
@@ -94,7 +97,7 @@ static int game_index(stage_t const *st, tgame_t const *game)
 {
     if (game->phase != st->phase)
         return -1;
-    return stage_index(st, game->round, game->match);
+    return stage_index(st, game->round - st->round0, game->match);
 }
 
 /*
@@ -152,45 +155,68 @@ void stage_settle(tournament_t const *tour, stage_t *st, int index)
     }
 }
 
+static void empty(stage_t *st)
+{
+    st->nb = 0;
+    st->nb_rounds = 0;
+    st->nb_players = 0;
+    st->nb_parts = 0;
+    st->done = 0;
+}
+
+static int build_type(tournament_t const *tour, phase_t const *ph,
+    stage_t *st)
+{
+    if (split_count(&st->fmt, ph->nb_players) > 1)
+        return split_build(tour, ph, st);
+    if (st->fmt.type == FMT_SINGLE)
+        return single_build(tour, ph, st);
+    if (st->fmt.type == FMT_DOUBLE)
+        return double_build(tour, ph, st);
+    if (st->fmt.type == FMT_GROUPS)
+        return groups_build(tour, ph, st);
+    if (st->fmt.type == FMT_SWISS)
+        return swiss_build(tour, ph, st);
+    if (st->fmt.type == FMT_CUSTOM)
+        return custom_build(tour, ph, st);
+    return 84;
+}
+
+/*
+** the phase ph played again in st (whose phase and round0 tell its
+** games); ph may be a part of a phase (stage_split.c)
+*/
+int stage_play(tournament_t const *tour, phase_t const *ph, stage_t *st)
+{
+    empty(st);
+    st->cols = 1;
+    st->height = 0;
+    st->lower_y = 0;
+    st->nb_groups = 0;
+    st->fmt = ph->fmt;
+    split_resolve(&st->fmt, ph->nb_players);
+    if (stage_room_players(st, tour, ph->nb_players) == 84)
+        return 84;
+    st->nb_players = ph->nb_players;
+    if (build_type(tour, ph, st) != 84)
+        return 0;
+    empty(st);
+    return 84;
+}
+
 /*
 ** returns 84 if the memory is missing (the phase is then shown empty)
 */
 int stage_build(tournament_t const *tour, int phase, stage_t *st)
 {
-    phase_t const *ph = NULL;
-    int ret = 84;
-
-    st->nb = 0;
-    st->nb_rounds = 0;
-    st->nb_players = 0;
-    st->done = 0;
-    st->cols = 1;
-    st->height = 0;
-    st->lower_y = 0;
-    st->nb_groups = 0;
-    if (phase < 0 || phase >= tour->nb_phases)
+    if (phase < 0 || phase >= tour->nb_phases) {
+        empty(st);
+        st->cols = 1;
+        st->height = 0;
+        st->lower_y = 0;
+        st->nb_groups = 0;
         return 84;
-    ph = &tour->phases[phase];
-    st->phase = phase;
-    st->fmt = ph->fmt;
-    format_resolve(&st->fmt, ph->nb_players);
-    if (stage_room_players(st, tour, ph->nb_players) == 84)
-        return 84;
-    st->nb_players = ph->nb_players;
-    if (st->fmt.type == FMT_SINGLE)
-        ret = single_build(tour, ph, st);
-    if (st->fmt.type == FMT_DOUBLE)
-        ret = double_build(tour, ph, st);
-    if (st->fmt.type == FMT_GROUPS)
-        ret = groups_build(tour, ph, st);
-    if (st->fmt.type == FMT_SWISS)
-        ret = swiss_build(tour, ph, st);
-    if (st->fmt.type == FMT_CUSTOM)
-        ret = custom_build(tour, ph, st);
-    if (ret == 84) {
-        st->nb = 0;
-        st->nb_rounds = 0;
-        st->nb_players = 0;
     }
-    return ret;
+    st->phase = phase;
+    return stage_play(tour, &tour->phases[phase], st);
 }
