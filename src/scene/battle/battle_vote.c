@@ -63,7 +63,8 @@ static rank_t *pool_find(pool_t *pool, int id)
 
 /*
 ** back from the edit of a song of the pair (right click): the same pair,
-** unless one of them left the pool (removed, excluded or merged)
+** unless one of them left the pool (removed, excluded or merged); the
+** pool is scored again: battle_reload may have drawn another category
 */
 void battle_restore(app_t *app)
 {
@@ -73,6 +74,8 @@ void battle_restore(app_t *app)
 
     app->battle_keep[0] = 0;
     app->battle_keep[1] = 0;
+    for (int i = 0; i < battle->pool.nb; i++)
+        elo_score(app->lib, &app->arena, &battle->pool.items[i]);
     if (!left || !right)
         return;
     battle->pair[0] = *left;
