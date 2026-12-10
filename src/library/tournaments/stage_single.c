@@ -242,7 +242,7 @@ int elim_last_round(stage_t const *st)
     if (st->fmt.qualify < 2)
         return st->rounds - 1;
     if (st->fmt.type == FMT_DOUBLE)
-        target /= 2;
+        target /= double_both(st) ? 3 : 2;
     while (left > target) {
         left /= 2;
         r++;

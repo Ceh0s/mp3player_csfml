@@ -4,7 +4,8 @@
 ** File description:
 ** the matches of an elimination (or of a free bracket) whose winner goes
 ** to the next phase: each one gets the column of the box that shows this
-** winner alone (out_col), right after the bracket; none for a champion
+** winner alone (out_col), right after the bracket, with that of its loser
+** under it when both are qualified (out_both); none for a champion
 ** (one winner and no phase after), groups and swiss have their tables
 */
 
@@ -27,9 +28,18 @@ static int elimination_out(stage_t const *st, int i)
     if (st->fmt.type == FMT_SINGLE)
         return m->round == up && !m->tag;
     if (st->fmt.qualify >= 2)
-        return m->round == up || m->round == st->rounds + 2 * up - 1;
+        return m->round == up || m->round == st->rounds + 2 * up - 1
+            - double_both(st);
     return m->round >= 3 * st->rounds - 2 && (i == st->nb - 1
         || st->m[i + 1].skip);
+}
+
+/*
+** height of the box of m[i], or of its two ones
+*/
+static float out_height(tmatch_t const *m)
+{
+    return m->out_both == 1 ? 2 * QUALIFIED_H + QUALIFIED_GAP : QUALIFIED_H;
 }
 
 /*
@@ -38,35 +48,41 @@ static int elimination_out(stage_t const *st, int i)
 */
 static int is_free(stage_t const *st, int i, int col)
 {
+    float mine = out_height(&st->m[i]);
     float gap = 0;
 
     for (int k = 0; k < st->nb; k++) {
         gap = fabsf(st->m[k].y - st->m[i].y);
-        if (st->m[k].col == col && gap < (TOUR_BOX_H + QUALIFIED_H) / 2 + 4)
+        if (st->m[k].col == col && gap < (TOUR_BOX_H + mine) / 2 + 4)
             return 0;
-        if (k < i && st->m[k].out_col == col && gap < QUALIFIED_H + 4)
+        if (k < i && st->m[k].out_col == col
+            && gap < (out_height(&st->m[k]) + mine) / 2 + 4)
             return 0;
     }
     return 1;
 }
 
 /*
-** the winners going nowhere placed among the first ones, as many as there
-** are such winners (the same ones as its standings)
+** the same ones as its standings; a loser qualified alone has its box
+** too (out_both 2)
 */
 static void custom_out(stage_t *st)
 {
     int *place = custom_places_new(&st->fmt);
-    int winners = 0;
+    int first = 0;
     int col = 0;
+    int win = 0;
+    int lose = 0;
 
     if (!place)
         return;
-    for (int i = 0; i < st->nb; i++)
-        winners += place[2 * i] > 0;
+    first = custom_qualified_places(&st->fmt, place);
     for (int i = 0; i < st->nb; i++) {
-        if (place[2 * i] <= 0 || place[2 * i] > winners)
+        win = custom_qualifies(&st->fmt, place, 2 * i, first);
+        lose = custom_qualifies(&st->fmt, place, 2 * i + 1, first);
+        if (!win && !lose)
             continue;
+        st->m[i].out_both = lose ? 2 - win : 0;
         col = st->m[i].col + 1;
         while (!is_free(st, i, col))
             col++;
@@ -83,7 +99,7 @@ static void no_champion(stage_t *st)
     int nb = 0;
 
     for (int i = 0; i < st->nb; i++)
-        nb += st->m[i].out_col > 0;
+        nb += st->m[i].out_col > 0 ? 1 + (st->m[i].out_both == 1) : 0;
     for (int i = 0; i < st->nb && nb == 1 && !st->follows; i++)
         st->m[i].out_col = 0;
 }
@@ -99,8 +115,11 @@ void stage_qualified(stage_t *st)
     if (st->nb_parts == 0 && st->fmt.type == FMT_CUSTOM)
         custom_out(st);
     for (int i = 0; i < st->nb && st->nb_parts == 0 && elimination; i++)
-        if (elimination_out(st, i))
+        if (elimination_out(st, i)) {
             st->m[i].out_col = st->m[i].col + 1;
+            st->m[i].out_both = double_both(st) && st->m[i].round
+                < st->rounds;
+        }
     if (st->nb_parts == 0)
         no_champion(st);
     st->view_cols = st->cols;

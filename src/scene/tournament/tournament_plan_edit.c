@@ -207,8 +207,8 @@ static void count_text(int nb, int exact, char *buf)
 
 /*
 ** players of the phase (red under 2), what it sends to the next one: set
-** by - + for an elimination (the qualified ones of each part doubled or
-** halved)
+** by - + for an elimination (the qualified ones of each part,
+** qualify_step)
 */
 static void sizes(app_t *app, plan_phase_t *ph, int const *size, float y)
 {
@@ -229,11 +229,10 @@ static void sizes(app_t *app, plan_phase_t *ph, int const *size, float y)
         return;
     }
     if (widget_button(app, (float [4]){1700, y, 44, 52}, "-"))
-        ph->fmt.qualify = each > 2 ? each / 2 : 0;
+        ph->fmt.qualify = qualify_step(ph->fmt.type, each, -1);
     widget_text(app, text, (float [3]){1754, y + 12, 24}, &sfWhite);
     if (widget_button(app, (float [4]){1800, y, 44, 52}, "+"))
-        ph->fmt.qualify = each * 2 <= BRACKET_GEN_MAX / 2 ? each * 2
-            : BRACKET_GEN_MAX / 2;
+        ph->fmt.qualify = qualify_step(ph->fmt.type, each, 1);
 }
 
 /*

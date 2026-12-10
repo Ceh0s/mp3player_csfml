@@ -88,7 +88,8 @@ typedef enum source_kind_e {
 ** by the matches it comes from; counted from the top of its block);
 ** lower : 1 in the lower bracket, drawn under the upper one (in a column
 ** the upper matches come first); grouped : in the zone chosen in the
-** editor (custom_group.c, never saved)
+** editor (custom_group.c, never saved); pass : 1 if its loser, going
+** nowhere after it, is qualified for the next phase
 */
 typedef struct bmatch_s {
     int col;
@@ -100,6 +101,7 @@ typedef struct bmatch_s {
     int y;
     int lower;
     int grouped;
+    int pass;
 } bmatch_t;
 
 /*
@@ -155,7 +157,9 @@ typedef enum tiebreak_e {
 ** record paired as soon as its players are known (swiss_bilan.c)
 ** qualify : single or double elimination, the players it sends to the
 ** next phase (a power of 2, half by the upper bracket and half by the
-** lower one); 0 or 1 : played until its winner
+** lower one; in a double elimination also 3, 6, 12... : a third won its
+** last upper match, a third lost it, a third came by the lower bracket);
+** 0 or 1 : played until its winner
 ** split : swiss and eliminations, players at most: beyond it the phase is
 ** cut into several ones side by side (stage_split.c); 0 = no limit
 */
@@ -360,7 +364,8 @@ typedef struct tour_tier_s {
 ** goes through the box of another match (free bracket); part : its part
 ** in a phase cut into several ones (stage_split.c); out_col : column of
 ** the box of its winner when it goes to the next phase, 0 if none
-** (stage_qualified.c)
+** (stage_qualified.c), out_both : 1 if its loser goes there too, 2 if it is
+** its loser only
 */
 typedef struct tmatch_s {
     int ids[2];
@@ -381,6 +386,7 @@ typedef struct tmatch_s {
     int crowded[2];
     int part;
     int out_col;
+    int out_both;
 } tmatch_t;
 
 /*

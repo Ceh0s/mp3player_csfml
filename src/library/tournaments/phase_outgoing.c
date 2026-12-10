@@ -6,7 +6,8 @@
 ** its format: an elimination its winner or fmt.qualify, groups their
 ** first ones, a swiss with as many wins as losses half of its players
 ** (only likely when they are not a power of 2), a free bracket its
-** winners going nowhere placed in the first ones; and the players of
+** winners going nowhere placed in the first ones and the losers set as
+** qualified; and the players of
 ** each phase of a template: its entrants plus the qualified of the
 ** phase before
 */
@@ -34,15 +35,14 @@ static int groups_outgoing(format_t const *fmt, int nb)
 static int custom_outgoing(format_t const *fmt)
 {
     int *place = custom_places_new(fmt);
-    int winners = 0;
+    int first = 0;
     int out = 0;
 
     if (!place)
         return -1;
-    for (int i = 0; i < 2 * fmt->nb_matches; i += 2)
-        winners += place[i] > 0;
-    for (int i = 0; i < 2 * fmt->nb_matches; i += 2)
-        out += place[i] > 0 && place[i] <= winners;
+    first = custom_qualified_places(fmt, place);
+    for (int i = 0; i < 2 * fmt->nb_matches; i++)
+        out += custom_qualifies(fmt, place, i, first);
     free(place);
     return out;
 }

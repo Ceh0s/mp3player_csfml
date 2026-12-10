@@ -166,9 +166,34 @@ static void resolve_bracket(format_t *fmt)
 }
 
 /*
-** single or double elimination: players qualified, a power of 2, at
-** most half of the bracket of nb players (nb = 0 : not known yet); 0 if
-** it is played until its winner
+** the players an elimination can qualify, in their order: 0 (its winner),
+** 2, 4, 8... and in a double elimination 2, 3, 4, 6, 8, 12...; the one
+** after (step 1) or before (-1) this one
+*/
+int qualify_step(format_type_t type, int qualify, int step)
+{
+    int power = 2;
+
+    while (2 * power <= qualify)
+        power *= 2;
+    if (qualify < 2)
+        return step > 0 ? 2 : 0;
+    if (step > 0 && type == FMT_DOUBLE && qualify == power)
+        return power + power / 2;
+    if (step > 0)
+        return 2 * power <= BRACKET_GEN_MAX / 2 ? 2 * power : qualify;
+    if (qualify > power)
+        return power;
+    if (type == FMT_DOUBLE && power > 2)
+        return power / 2 + power / 4;
+    return power > 2 ? power / 2 : 0;
+}
+
+/*
+** single or double elimination: players qualified, a power of 2 at most
+** half of the bracket of nb players (nb = 0 : not known yet), or in a
+** double elimination 3, 6, 12... at most three quarters of it, with
+** someone left out; 0 if it is played until its winner
 */
 static void resolve_qualify(format_t *fmt, int nb)
 {
@@ -181,6 +206,11 @@ static void resolve_qualify(format_t *fmt, int nb)
         q *= 2;
     while (nb > 0 && most < nb)
         most *= 2;
+    if (fmt->type == FMT_DOUBLE && q >= 2 && fmt->qualify >= q + q / 2
+        && (nb == 0 || (2 * q <= most && q + q / 2 < nb))) {
+        fmt->qualify = q + q / 2;
+        return;
+    }
     if (nb > 0 && q > most / 2)
         q = most / 2;
     fmt->qualify = q >= 2 ? q : 0;

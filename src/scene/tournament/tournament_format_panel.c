@@ -189,7 +189,7 @@ static void stepper(app_t *app, char const *text, int *value,
 
 /*
 ** an elimination: played until its winner, or the players it sends to
-** the next phase (doubled or halved)
+** the next phase (qualify_step)
 */
 static void qualify_row(app_t *app, format_t *fmt, float x, float y)
 {
@@ -197,14 +197,14 @@ static void qualify_row(app_t *app, format_t *fmt, float x, float y)
 
     label(app, "Qualifiés", x, y);
     if (widget_button(app, (float [4]){x + 200, y, 52, 52}, "-"))
-        fmt->qualify = fmt->qualify > 2 ? fmt->qualify / 2 : 0;
+        fmt->qualify = qualify_step(fmt->type, fmt->qualify, -1);
     if (fmt->qualify > 1)
         snprintf(line, sizeof(line), "%d", fmt->qualify);
     else
         snprintf(line, sizeof(line), "le vainqueur");
     widget_text(app, line, (float [3]){x + 266, y + 12, 24}, &sfWhite);
     if (widget_button(app, (float [4]){x + 500, y, 52, 52}, "+"))
-        fmt->qualify = fmt->qualify > 1 ? fmt->qualify * 2 : 2;
+        fmt->qualify = qualify_step(fmt->type, fmt->qualify, 1);
     if (fmt->qualify > BRACKET_GEN_MAX / 2)
         fmt->qualify = BRACKET_GEN_MAX / 2;
 }

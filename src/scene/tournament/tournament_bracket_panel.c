@@ -178,12 +178,14 @@ static void side_row(app_t *app, bedit_t *be, int s, float x)
 
 /*
 ** place of the winner (out 0) or the loser (out 1) going nowhere: by
-** hand with - and +, "Auto" gives back the automatic one
+** hand with - and +, "Auto" gives back the automatic one; a loser can be
+** qualified for the next phase
 */
 static void place_row(app_t *app, int const *place, int out, float x)
 {
     bedit_t *be = &app->tourscene->bedit;
     int *manual = &be->fmt->matches[be->sel].place[out];
+    int *pass = &be->fmt->matches[be->sel].pass;
     float y = (BEDIT_PANEL + app->extra_h) + 128;
     int shown = place[2 * be->sel + out];
     char text[48];
@@ -204,6 +206,9 @@ static void place_row(app_t *app, int const *place, int out, float x)
     if (*manual > 0 && widget_button(app, (float [4]){x + 430, y, 120, 52},
             "Auto"))
         *manual = 0;
+    if (out == 1 && widget_button(app, (float [4]){x + 570, y, 240, 52},
+            *pass ? "Qualifié : oui" : "Qualifié : non"))
+        *pass = !*pass;
 }
 
 /*

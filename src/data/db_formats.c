@@ -10,7 +10,7 @@
 ** names of its columns, swiss pairing (1 by record; absent: 0),
 ** players qualified by an elimination (absent: 0):
 ** "columns/match;match..." , a match = "col,bo,side,side,place,place,
-** condition,height,block" with a side "s3" (seed 3), "w5" / "l5" (winner
+** condition,height,block,loser" with a side "s3" (seed 3), "w5" / "l5" (winner
 ** / loser of the match 5, from 0) or "-"
 */
 
@@ -48,22 +48,24 @@ static void parse_side(bmatch_t *m, int side, char const *text)
 }
 
 /*
-** one match "col,bo,side,side,place,place,condition,height" (condition
+** one match "col,bo,side,side,place,place,condition,height,block,loser"
+** (condition
 ** "c5" or "-", absent of the lines of before: always played; height
 ** "y120" placed by hand or "-", absent of the lines of before: given by
 ** its sources; block "b" in the lower bracket or "-", absent of the lines
-** of before: upper); returns 1 if it is read
+** of before: upper; loser "q" qualified or "-", absent of the lines of
+** before: out); returns 1 if it is read
 */
 static int parse_match(bmatch_t *m, char *text)
 {
-    char *parts[9] = {NULL};
+    char *parts[10] = {NULL};
     char *rest = NULL;
     int nb = 0;
 
     memset(m, 0, sizeof(bmatch_t));
     m->cond = -1;
     parts[0] = strtok_r(text, ",", &rest);
-    while (parts[nb] && nb < 8) {
+    while (parts[nb] && nb < 9) {
         nb++;
         parts[nb] = strtok_r(NULL, ",", &rest);
     }
@@ -80,6 +82,7 @@ static int parse_match(bmatch_t *m, char *text)
     if (parts[6] && parts[7] && parts[7][0] == 'y' && atoi(parts[7] + 1) > 0)
         m->y = atoi(parts[7] + 1);
     m->lower = parts[8] && parts[8][0] == 'b';
+    m->pass = parts[8] && parts[9] && parts[9][0] == 'q';
     return 1;
 }
 
@@ -215,6 +218,7 @@ static void write_bracket(FILE *file, format_t const *fmt)
         else
             fprintf(file, ",-");
         fprintf(file, m->lower ? ",b" : ",-");
+        fprintf(file, m->pass ? ",q" : ",-");
     }
 }
 

@@ -131,6 +131,37 @@ int custom_places(format_t const *fmt, int *place)
 }
 
 /*
+** the first places that qualify: as many as winners going nowhere and
+** losers qualified by hand
+*/
+int custom_qualified_places(format_t const *fmt, int const *place)
+{
+    int nb = 0;
+
+    for (int i = 0; i < fmt->nb_matches; i++)
+        nb += (place[2 * i] > 0) + (place[2 * i + 1] > 0
+            && fmt->matches[i].pass);
+    return nb;
+}
+
+/*
+** 1 if the one who goes out of place[out] (2 * match, + 1 for its loser)
+** is qualified for the next phase: a loser when it was set by hand, a
+** winner going nowhere if its place is among the first ones (first :
+** custom_qualified_places; a final: only the first; four brackets whose
+** winners are 1-4: the four of them)
+*/
+int custom_qualifies(format_t const *fmt, int const *place, int out,
+    int first)
+{
+    if (place[out] <= 0)
+        return 0;
+    if (out % 2 == 1)
+        return fmt->matches[out / 2].pass;
+    return place[out] <= first;
+}
+
+/*
 ** custom_places in an array of its own (to free), NULL if the memory is
 ** missing
 */
@@ -344,10 +375,7 @@ static void fill_side(stage_t *st, phase_t const *ph, int i, int s)
 
 /*
 ** a player going nowhere after its match gets its place, shared with
-** the others at the same one; a winner going nowhere is qualified (for
-** the next phase) if its place is among the first ones, as many as
-** there are such winners (a final: only the first; four brackets whose
-** winners are 1-4: the four of them)
+** the others at the same one; qualified or out: custom_qualifies
 */
 static int standings(stage_t *st)
 {
@@ -357,18 +385,17 @@ static int standings(stage_t *st)
     tmatch_t const *m = NULL;
     tplace_t *p = NULL;
     int seed = 0;
-    int winners = 0;
+    int first = 0;
 
     if (!place || !count) {
         free(place);
         free(count);
         return 84;
     }
-    for (int i = 0; i < 2 * st->nb; i++) {
+    first = custom_qualified_places(&st->fmt, place);
+    for (int i = 0; i < 2 * st->nb; i++)
         if (place[i] > 0 && place[i] <= top)
             count[place[i]]++;
-        winners += i % 2 == 0 && place[i] > 0;
-    }
     st->done = 1;
     for (int i = 0; i < 2 * st->nb; i++) {
         m = &st->m[i / 2];
@@ -383,7 +410,7 @@ static int standings(stage_t *st)
         p->last = place[i] + count[place[i]] - 1;
         if (p->last > st->nb_players)
             p->last = st->nb_players;
-        p->out = i % 2 == 0 && place[i] <= winners ? 2 : 1;
+        p->out = custom_qualifies(&st->fmt, place, i, first) ? 2 : 1;
     }
     free(place);
     free(count);

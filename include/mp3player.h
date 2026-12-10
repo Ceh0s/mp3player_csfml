@@ -228,6 +228,7 @@
     #define TOUR_BOX_H 64
     /* box of a player qualified by a bracket */
     #define QUALIFIED_H 34
+    #define QUALIFIED_GAP 6
     #define LINK_ENTRY(y, side) ((y) - TOUR_BOX_H / 4 + (side) * TOUR_BOX_H / 2)
     #define LINK_LANES 4
     #define LINK_LOOK 12
@@ -1407,6 +1408,10 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf);
 void place_text(tplace_t const *p, char *buf);
 void seed_places(int size, int *places);
 int elim_last_round(stage_t const *st);
+int qualify_step(format_type_t type, int qualify, int step);
+int custom_qualifies(format_t const *fmt, int const *place, int out,
+    int first);
+int custom_qualified_places(format_t const *fmt, int const *place);
 void stage_qualified(stage_t *st);
 float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
@@ -1418,6 +1423,7 @@ int custom_seeds(format_t const *fmt);
 void custom_round_name(format_t const *fmt, int col, int lower, char *buf);
 int custom_from_single(format_t *fmt, int size, int third);
 int custom_from_double(format_t *fmt, int size, int reset);
+int double_both(stage_t const *st);
 int double_upper_feed(int size, int j, int k);
 int custom_add(format_t *fmt, int col, int lower);
 int custom_set_lower(format_t *fmt, int i, int lower);

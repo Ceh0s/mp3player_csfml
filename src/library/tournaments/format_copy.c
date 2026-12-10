@@ -96,7 +96,7 @@ static int same_match(bmatch_t const *a, bmatch_t const *b)
             || (a->kind[s] != SRC_NONE && a->value[s] != b->value[s]))
             return 0;
     return a->col == b->col && a->bo == b->bo && a->cond == b->cond
-        && a->y == b->y && a->lower == b->lower;
+        && a->y == b->y && a->lower == b->lower && a->pass == b->pass;
 }
 
 static int same_bracket(format_t const *a, format_t const *b)

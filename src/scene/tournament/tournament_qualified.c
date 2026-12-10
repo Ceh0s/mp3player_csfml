@@ -9,6 +9,8 @@
 
 #include "mp3player.h"
 
+#include <math.h>
+
 static const sfColor gray = {180, 180, 180, 255};
 static const sfColor line_color = {120, 120, 120, 255};
 static const sfColor green = {90, 190, 110, 255};
@@ -29,7 +31,8 @@ int tour_qualified_column(stage_t const *st, int col, int lower)
 }
 
 /*
-** the line from the match m to its box; none from a match not drawn (a
+** the line from the match m to its box (two boxes: one to each, from a
+** vertical between them and the match); none from a match not drawn (a
 ** player qualified by a bye)
 */
 static void link_draw(app_t *app, int index, float const *box)
@@ -37,20 +40,21 @@ static void link_draw(app_t *app, int index, float const *box)
     stage_t const *st = &app->tourscene->stage;
     tmatch_t const *m = &st->m[index];
     float x = tour_column_x(app, m->col) + box[2];
+    float y = scroll_y(&app->tourscene->list, m->y) - 1;
+    float mid = box[1] + box[3] / 2 - 1;
+    float turn = box[0] - 20;
 
     if (stage_hidden(st, index) || (m->out_col > m->col + 1
             && !app->lib->settings.bracket_lines))
         return;
-    widget_rect(app, (float [4]){x, box[1] + box[3] / 2 - 1, box[0] - x, 2},
-        &line_color);
+    widget_rect(app, (float [4]){x, y, turn - x, 2}, &line_color);
+    widget_rect(app, (float [4]){turn, y < mid ? y : mid, 2, fabsf(mid - y)
+        + 2}, &line_color);
+    widget_rect(app, (float [4]){turn, mid, 20, 2}, &line_color);
 }
 
-static void box_draw(app_t *app, tmatch_t const *m, float const *box)
+static void box_draw(app_t *app, rank_t const *rank, float const *box)
 {
-    tourscene_t *scene = app->tourscene;
-    rank_t const *rank = m->winner >= 0
-        ? tour_rank(scene, m->ids[m->winner]) : NULL;
-
     widget_box(app, box, 0);
     widget_rect(app, (float [4]){box[0], box[1], 4, box[3]}, &green);
     if (!rank) {
@@ -63,7 +67,31 @@ static void box_draw(app_t *app, tmatch_t const *m, float const *box)
     widget_fit(app, rank_name(rank), (float [4]){box[0] + 46, box[1] + 3, 22,
         box[2] - 54}, &sfWhite);
     if (mouse_in_rect(app, box))
-        scene->hover = *rank;
+        app->tourscene->hover = *rank;
+}
+
+/*
+** the box of the winner of m[index] (out 0) or of its loser (out 1), or
+** its line
+*/
+static void one_draw(app_t *app, int index, int out, int links)
+{
+    tourscene_t *scene = app->tourscene;
+    tmatch_t const *m = &scene->stage.m[index];
+    float box[4] = {tour_column_x(app, m->out_col), scroll_y(&scene->list,
+        m->y) - QUALIFIED_H / 2, tour_column_w(&scene->stage) - 40,
+        QUALIFIED_H};
+    int id = m->winner < 0 ? TOURNEY_TBD : m->ids[out ? 1 - m->winner
+        : m->winner];
+
+    if (m->out_both == 1)
+        box[1] += (out ? 1 : -1) * (QUALIFIED_H + QUALIFIED_GAP) / 2;
+    if (id == TOURNEY_BYE || !scroll_seen(&scene->list, box[1], QUALIFIED_H))
+        return;
+    if (links)
+        link_draw(app, index, box);
+    else
+        box_draw(app, id >= 0 ? tour_rank(scene, id) : NULL, box);
 }
 
 /*
@@ -72,23 +100,14 @@ static void box_draw(app_t *app, tmatch_t const *m, float const *box)
 */
 void tour_qualified_draw(app_t *app, int links)
 {
-    tourscene_t *scene = app->tourscene;
-    stage_t const *st = &scene->stage;
-    tmatch_t const *m = NULL;
-    float box[4] = {0, 0, tour_column_w(st) - 40, QUALIFIED_H};
+    stage_t const *st = &app->tourscene->stage;
 
     for (int i = 0; i < st->nb && app->wg->mode == WG_DRAW; i++) {
-        m = &st->m[i];
-        if (m->out_col == 0 || (m->winner >= 0
-                && m->ids[m->winner] == TOURNEY_BYE))
+        if (st->m[i].out_col == 0)
             continue;
-        box[0] = tour_column_x(app, m->out_col);
-        box[1] = scroll_y(&scene->list, m->y) - QUALIFIED_H / 2;
-        if (!scroll_seen(&scene->list, box[1], QUALIFIED_H))
-            continue;
-        if (links)
-            link_draw(app, i, box);
-        else
-            box_draw(app, m, box);
+        if (st->m[i].out_both != 2)
+            one_draw(app, i, 0, links);
+        if (st->m[i].out_both != 0)
+            one_draw(app, i, 1, links);
     }
 }

@@ -12,7 +12,8 @@
 ** "+" over a column adds a match at its bottom; the lower bracket is
 ** under the upper one, with its own names and "+" over its columns, and
 ** "Tour du bas" adds its next round already linked (custom_lower.c);
-** the places are written "V 1" (its winner) and "P 5-8" (its loser);
+** the places are written "V 1" (its winner) and "P 5-8" (its loser,
+** in green if it is qualified);
 ** the pencil of a column names it; the panel under it:
 ** tournament_bracket_panel.c
 */
@@ -22,6 +23,7 @@
 static const sfColor gray = {180, 180, 180, 255};
 static const sfColor chosen = {60, 70, 140, 255};
 static const sfColor gold = {255, 200, 0, 255};
+static const sfColor green = {90, 190, 110, 255};
 
 void tour_bedit_open(app_t *app, format_t *fmt)
 {
@@ -190,7 +192,7 @@ static void draw_match(app_t *app, int i, float const *box,
         tour_bedit_place(place, be->fmt->nb_matches, place[2 * i + s], range);
         snprintf(text, sizeof(text), "%s %s", s == 0 ? "V" : "P", range);
         widget_text(app, text, (float [3]){box[0] + box[2] + 8,
-            box[1] + 5 + s * 30, 20}, &gold);
+            box[1] + 5 + s * 30, 20}, s == 1 && m->pass ? &green : &gold);
     }
     if (i == be->sel || m->grouped)
         frame(app, box);

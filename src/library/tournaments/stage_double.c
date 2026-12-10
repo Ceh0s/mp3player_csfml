@@ -10,7 +10,9 @@
 ** (reset, round 3R - 1) if the player from the lower bracket wins it;
 ** with fmt.qualify, the upper bracket stops when half of them are left
 ** (round u), the lower one at the round that takes its last losers
-** (2u - 1, the same column), no final: their winners are qualified
+** (2u - 1, the same column), no final: their winners are qualified;
+** with 3, 6, 12... of them, the losers of the last upper round are
+** qualified too, so the lower one stops a round before (2u - 2)
 */
 
 #include "mp3player.h"
@@ -259,12 +261,23 @@ static void set_place(tplace_t *p, int place, int last, int out)
 }
 
 /*
-** with fmt.qualify: the last lower round played (2u - 1)
+** 1 if both players of the last upper matches are qualified (3, 6, 12...)
+*/
+int double_both(stage_t const *st)
+{
+    return st->fmt.type == FMT_DOUBLE && st->fmt.qualify > 2
+        && st->fmt.qualify % 3 == 0;
+}
+
+/*
+** with fmt.qualify: the last lower round played
 */
 static int lower_last(stage_t const *st)
 {
     if (st->fmt.qualify < 2)
         return lower_rounds(st) - 1;
+    if (double_both(st))
+        return 2 * elim_last_round(st) - 2;
     return 2 * elim_last_round(st) - 1;
 }
 
@@ -284,31 +297,41 @@ static void qualify_cut(stage_t *st)
             || st->m[i].round > low)
             st->m[i].skip = 1;
     }
-    st->cols = lower_last(st) + 1;
+    st->cols = upper_col(up) + 1;
 }
 
 /*
 ** with fmt.qualify: the winners of the last upper round share the first
 ** half of the places, those of the last lower round the second half (a
-** player who lost once comes after, the seeds of the next phase follow)
+** player who lost once comes after, the seeds of the next phase follow);
+** thirds when the losers of the last upper round are qualified too: they
+** have the second one
 */
 static void qualified(stage_t *st)
 {
     int up = elim_last_round(st);
     int low = lower_last(st);
-    int half = st->fmt.qualify / 2;
+    int both = double_both(st);
+    int share = st->fmt.qualify / (both ? 3 : 2);
     tmatch_t *m = NULL;
+    int from = 0;
 
     st->done = 1;
     for (int i = 0; i < st->nb; i++) {
         m = &st->m[i];
         if (m->round != up && m->round != st->rounds + low)
             continue;
-        if (m->winner < 0)
+        if (m->winner < 0) {
             st->done = 0;
-        if (m->winner >= 0 && m->seeds[m->winner] >= 0)
-            set_place(&st->rank[m->seeds[m->winner]], m->round == up ? 1
-                : half + 1, m->round == up ? half : st->fmt.qualify, 2);
+            continue;
+        }
+        from = m->round == up ? 0 : (1 + both) * share;
+        if (m->seeds[m->winner] >= 0)
+            set_place(&st->rank[m->seeds[m->winner]], from + 1, from + share,
+                2);
+        if (both && m->round == up && m->seeds[1 - m->winner] >= 0)
+            set_place(&st->rank[m->seeds[1 - m->winner]], share + 1,
+                2 * share, 2);
     }
 }
 
