@@ -3,11 +3,10 @@
 ** mp3player
 ** File description:
 ** tier of a tournament (S, A, B, C, D) and who comes to it: each tier
-** invites a band of the ranking (parts of it, so it follows the size of
-** the list; D = the rest of it), widened around its middle when it is
-** too narrow for the players wanted; the players are drawn at random,
-** most of them in the band, a few just above it (a big name who comes
-** anyway) or just under it, less and less the further they are
+** aims at as many ranks as players wanted, around the middle of its band
+** of the ranking (parts of it, so it follows the size of the list); a
+** player in the middle of them almost always comes, one time out of two
+** at their edge, hardly ever further than a quarter of them outside
 */
 
 #include <math.h>
@@ -22,10 +21,13 @@ static const tour_tier_t tiers[NB_TOUR_TIERS + 1] = {
     {"D", 0.60, 1.00}
 };
 
-    /* the band holds at least TIER_ROOM times the players wanted */
-    #define TIER_ROOM 1.25
-    /* weight out of the band: e^(-TIER_FALL * distance / players wanted) */
-    #define TIER_FALL 5.0
+    /* how blurred the edges are, in parts of the players wanted */
+    #define TIER_BLUR 0.15
+
+typedef struct tier_draw_s {
+    double key;
+    int rank;
+} tier_draw_t;
 
 /*
 ** "S", "A"..., "" without a tier
@@ -48,93 +50,76 @@ char const *tier_prefix(int tier)
 }
 
 /*
-** band[0] .. band[1] - 1 : the ranks invited by the tier, out of nb,
-** widened around its middle to hold TIER_ROOM times wanted
+** the first rank aimed at: the best one for a band starting at the top
+** (S), else wanted ranks around the middle of the band
+** (wanted at most nb: they always fit in the list)
 */
-static void band_of(int tier, int nb, int wanted, int *band)
+static int first_rank(int tier, int nb, int wanted)
 {
     tour_tier_t const *t = &tiers[tier >= 0 && tier <= NB_TOUR_TIERS
         ? tier : 0];
-    double low = t->low * nb;
-    double high = t->high * nb;
-    double middle = (low + high) / 2;
-    double room = TIER_ROOM * wanted;
+    int first = lround((t->low + t->high) / 2 * nb - wanted / 2.0);
 
-    if (high - low < room) {
-        low = middle - room / 2;
-        high = middle + room / 2;
-    }
-    if (high > nb) {
-        low -= high - nb;
-        high = nb;
-    }
-    if (low < 0) {
-        high -= low;
-        low = 0;
-    }
-    band[0] = lround(low);
-    band[1] = high > nb ? nb : lround(high);
-}
-
-static double weight(int i, int const *band, int wanted)
-{
-    if (i < band[0])
-        return exp(-TIER_FALL * (band[0] - i) / wanted);
-    if (i >= band[1])
-        return exp(-TIER_FALL * (i - band[1] + 1) / wanted);
-    return 1.0;
+    if (first > nb - wanted)
+        first = nb - wanted;
+    return first < 0 || t->low <= 0 ? 0 : first;
 }
 
 /*
-** one player drawn among those not taken yet, by their weights
+** how far the rank i is out of the ranks aimed at (under 0 inside them);
+** an edge at the top or the bottom of the list puts nobody out
 */
-static int draw_one(double const *weights, char const *out, int nb)
+static double outside(int i, int first, int nb, int wanted)
 {
-    double total = 0;
-    double r = 0;
-    int last = -1;
+    double above = first > 0 ? first - i - 0.5 : -wanted;
+    double under = first + wanted < nb ? i + 0.5 - first - wanted : -wanted;
 
-    for (int i = 0; i < nb; i++)
-        total += out[i] ? 0 : weights[i];
-    r = rand() / (RAND_MAX + 1.0) * total;
-    for (int i = 0; i < nb; i++) {
-        if (out[i])
-            continue;
-        last = i;
-        r -= weights[i];
-        if (r < 0)
-            return i;
-    }
-    return last;
+    return above > under ? above : under;
 }
 
 /*
-** out[i] = 1 for the players who come, out of nb sorted from the best;
-** returns how many come
+** logistic noise: the chance to come falls smoothly around the edges
+*/
+static double noise(void)
+{
+    double r = (rand() + 0.5) / (RAND_MAX + 1.0);
+
+    return log(r / (1 - r));
+}
+
+static int by_key(void const *a, void const *b)
+{
+    double left = ((tier_draw_t const *)a)->key;
+    double right = ((tier_draw_t const *)b)->key;
+
+    return (left > right) - (left < right);
+}
+
+/*
+** out[i] = 1 for the players who come, out of nb sorted from the best:
+** the wanted ones least outside, with the noise; returns how many come
 */
 int tier_pick(int tier, int nb, int wanted, char *out)
 {
-    double *weights = malloc((nb + 1) * sizeof(double));
-    int band[2];
-    int got = 0;
-    int i = 0;
+    tier_draw_t *draws = malloc((nb + 1) * sizeof(tier_draw_t));
+    int first = 0;
 
     memset(out, 0, nb);
     if (wanted > nb)
         wanted = nb;
-    if (!weights || wanted <= 0) {
-        free(weights);
+    if (!draws || wanted <= 0) {
+        free(draws);
         return 0;
     }
-    band_of(tier, nb, wanted, band);
-    for (i = 0; i < nb; i++)
-        weights[i] = weight(i, band, wanted);
-    for (; got < wanted; got++) {
-        i = draw_one(weights, out, nb);
-        if (i < 0)
-            break;
-        out[i] = 1;
+    first = first_rank(tier, nb, wanted);
+    for (int i = 0; i < nb; i++) {
+        draws[i].rank = i;
+        draws[i].key = outside(i, first, nb, wanted)
+            + noise() * TIER_BLUR * wanted;
     }
-    free(weights);
-    return got;
+    qsort(draws, nb, sizeof(tier_draw_t), &by_key);
+    for (int i = 0; i < wanted; i++)
+        out[draws[i].rank] = 1;
+    free(draws);
+    return wanted;
 }

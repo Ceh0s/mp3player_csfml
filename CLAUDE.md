@@ -633,6 +633,11 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
 - **Fait** : sous chaque colonne de « Classement VRS », ce qu'elle compte (« Gains »,
   « Gains battus », « Adversaires » à la place de Prime, Collectée, Réseau ; 100 % = niveau
   du 5e) ; « Points VRS actuels » dans le classement final d'un tournoi.
+- **Fait** : tirage « Selon le tier » resserré (`tournament_tier.c`) : N rangs visés autour
+  du milieu de la bande du tier (S : depuis le premier), clé = écart au bord + bruit
+  logistique × 0,15 N, les N plus petites viennent. Chance d'environ 96 % au centre, 50 %
+  au bord, 16 % un quart de N plus loin. 32 joueurs sur 310 en tier B : rangs 64 à 123
+  (36 à 152 avant), 71 % d'invités communs entre deux tirages (28 % avant).
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
@@ -642,7 +647,7 @@ Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
   fin de chaque tournoi, du premier au dernier (`vrs_span_t.until`, `vrs_peak.c`) :
   meilleurs points et meilleure place atteints, avec le tournoi après lequel ce fut
   (`vrs_t.peak_tour` / `place_tour`). Rien n'est enregistré.
-- **Fait** : tier D et tirage par bandes (`tournament_tier.c`) : chaque tier invite une
+- **Fait** (tirage remplacé en 4.47) : tier D et tirage par bandes (`tournament_tier.c`) : chaque tier invite une
   bande du classement en % de la liste (S 0-10, A 5-25, B 15-45, C 35-70, D 60-100),
   élargie autour de son milieu à 1,25 × N joueurs au moins ; tirage pondéré sans
   remise (poids 1 dans la bande, e^(−5 × écart / N) au-dessus et en dessous).
