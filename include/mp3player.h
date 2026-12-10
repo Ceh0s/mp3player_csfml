@@ -1353,6 +1353,7 @@ void custom_remove(format_t *fmt, int i);
 int custom_move(format_t *fmt, int i, int step, int col);
 int custom_group_count(format_t const *fmt);
 void custom_group_clear(format_t *fmt);
+void custom_group_remove(format_t *fmt);
 int custom_group_shift(format_t *fmt, int step);
 void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
     int value);

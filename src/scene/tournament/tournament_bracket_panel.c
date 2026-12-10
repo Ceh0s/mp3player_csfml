@@ -346,11 +346,11 @@ static void generator(app_t *app, bedit_t *be)
 }
 
 /*
-** matches grouped: only their number (they are moved by the mouse or
-** the arrows); nothing chosen: how to group them; returns 1 if the panel
+** matches grouped: their number (they are moved by the mouse or the
+** arrows) and their removal in two clicks; nothing chosen: how to group them; returns 1 if the panel
 ** is done
 */
-static int group_row(app_t *app, bedit_t const *be)
+static int group_row(app_t *app, bedit_t *be)
 {
     float y = BEDIT_PANEL + app->extra_h;
     char text[48];
@@ -359,6 +359,9 @@ static int group_row(app_t *app, bedit_t const *be)
         snprintf(text, sizeof(text), "%d matchs groupés",
             custom_group_count(be->fmt));
         widget_text(app, text, (float [3]){130, y + 10, 28}, &sfWhite);
+        if (widget_icon_button(app, (float [4]){480, y, 420, 56}, ICON_TRASH,
+                be->del_ask ? "Confirmer la suppression" : "Supprimer"))
+            tour_bedit_delete(app);
         return 1;
     }
     if (be->sel < 0 || be->sel >= be->fmt->nb_matches) {

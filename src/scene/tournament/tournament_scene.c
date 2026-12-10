@@ -30,6 +30,7 @@ int tour_init(app_t *app)
     app->tourscene->focus = -1;
     app->tourscene->cursor = -1;
     app->tourscene->anchor = -1;
+    app->tourscene->info = -1;
     app->tourscene->champion = TOURNEY_TBD;
     tour = tournament_by_id(app->lib, app->tourney_open);
     if (tour)

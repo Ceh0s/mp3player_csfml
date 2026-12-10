@@ -6,7 +6,7 @@
 ** and moved follows the mouse (on a grid of half a box if it is on) and
 ** goes to the column it is dropped on; the arrows move the match chosen
 ** (up / down by a step, left / right to the next column); a zone drawn
-** from an empty place groups its matches, which then only move together
+** from an empty place groups its matches, moved or removed together
 ** (custom_group.c)
 */
 
@@ -254,6 +254,7 @@ static void press(app_t *app, bedit_t *be)
     if (be->drag >= 0) {
         if (!be->fmt->matches[be->drag].grouped)
             custom_group_clear(be->fmt);
+        be->del_ask = 0;
         be->drag_y = be->stage.m[be->drag].y;
         be->drag_col = be->fmt->matches[be->drag].col;
     } else if (in_preview(app))

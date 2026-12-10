@@ -638,6 +638,9 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
   logistique × 0,15 N, les N plus petites viennent. Chance d'environ 96 % au centre, 50 %
   au bord, 16 % un quart de N plus loin. 32 joueurs sur 310 en tier B : rangs 64 à 123
   (36 à 152 avant), 71 % d'invités communs entre deux tirages (28 % avant).
+- **Fait** : une zone sélectionnée se supprime (`custom_group_remove`) : Suppr ou le bouton
+  du panneau, deux fois. Suppr, les flèches et Échap ne faisaient rien dans l'éditeur tant
+  qu'aucun tournoi n'avait été ouvert (`tourscene_t.info` partait de 0).
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
@@ -684,7 +687,7 @@ Plan : `docs/plans/phase_4.45_seeding_qualifiers_zone.md`, un commit par point :
   `tour_cands_order`), donc chacun entre à sa phase. Onglet « Phase 1 (Tier C) : … ».
 - **Fait** : sélection de zone dans l'éditeur de bracket : glisser depuis un endroit vide
   de l'aperçu dessine un rectangle ; ses matchs sont groupés (`bmatch_t.grouped`, jamais
-  écrit ; un seul = simplement choisi). Un groupe ne fait que se déplacer : glissé
+  écrit ; un seul = simplement choisi). Un groupe se déplace (et se supprime, 4.47) : glissé
   (hauteurs gardées entre eux) ou flèches, colonnes changées tous ensemble ou pas du tout
   (`custom_group.c`) ; ni Suppr, ni Maj + clic, ni panneau du match (« N matchs
   groupés ») ; un clic hors du groupe ou Échap le défait.

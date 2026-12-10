@@ -7,8 +7,8 @@
 ** those who go nowhere at the right of their match; a click on a side
 ** chooses it, then Shift + click on an earlier match gives it its winner
 ** (Shift + right click: its loser); a click on the name of a column
-** chooses it; Delete takes away the match or the column chosen (a column
-** with matches asks twice); a match held moves (tournament_bracket_drag.c);
+** chooses it; Delete takes away the match, the column or the grouped
+** matches chosen (a column with matches and a group ask twice); a match held moves (tournament_bracket_drag.c);
 ** "+" over a column adds a match at its bottom;
 ** the places are written "V 1" (its winner) and "P 5-8" (its loser);
 ** the pencil of a column names it; the panel under it:
@@ -221,15 +221,21 @@ int tour_bedit_deselect(app_t *app)
 }
 
 /*
-** Delete: the match chosen, or the column chosen (asked twice if it has
-** matches)
+** Delete: the grouped matches (asked twice), the match chosen, or the
+** column chosen (asked twice if it has matches)
 */
 void tour_bedit_delete(app_t *app)
 {
     bedit_t *be = &app->tourscene->bedit;
 
-    if (!be->fmt || be->col_edit >= 0 || tour_bedit_grouping(be))
+    if (!be->fmt || be->col_edit >= 0)
         return;
+    if (tour_bedit_grouping(be)) {
+        if (be->del_ask)
+            custom_group_remove(be->fmt);
+        be->del_ask = !be->del_ask;
+        return;
+    }
     if (be->sel >= 0 && be->sel < be->fmt->nb_matches) {
         custom_remove(be->fmt, be->sel);
         tour_bedit_deselect(app);
@@ -462,9 +468,13 @@ static void top(app_t *app, bedit_t *be)
     widget_text(app, "Maj + clic : vainqueur d'un match d'avant, Maj + clic "
         "droit : son perdant, Suppr : retirer", (float [3]){130, 176, 20},
         &gray);
-    if (be->del_ask && be->col_sel >= 0) {
-        snprintf(text, sizeof(text), "Suppr encore : la colonne et ses %d "
-            "matchs", custom_column_size(be->fmt, be->col_sel));
+    if (be->del_ask && (be->col_sel >= 0 || tour_bedit_grouping(be))) {
+        if (tour_bedit_grouping(be))
+            snprintf(text, sizeof(text), "Suppr encore : les %d matchs "
+                "groupés", custom_group_count(be->fmt));
+        else
+            snprintf(text, sizeof(text), "Suppr encore : la colonne et ses "
+                "%d matchs", custom_column_size(be->fmt, be->col_sel));
         widget_fit(app, text, (float [4]){1080, 176, 20, 700},
             &(sfColor){255, 110, 110, 255});
     } else if (custom_problem(be->fmt, text))

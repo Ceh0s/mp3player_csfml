@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** matches of a free bracket grouped in its editor (a zone drawn with the
-** mouse): they can only be moved, together; bmatch_t.grouped follows
+** mouse): they are moved or removed together; bmatch_t.grouped follows
 ** each match when the matches are reordered, it is never saved
 */
 
@@ -22,6 +22,17 @@ void custom_group_clear(format_t *fmt)
 {
     for (int i = 0; i < fmt->nb_matches; i++)
         fmt->matches[i].grouped = 0;
+}
+
+/*
+** the grouped matches are taken away, the last one first (the others
+** keep their index)
+*/
+void custom_group_remove(format_t *fmt)
+{
+    for (int i = fmt->nb_matches - 1; i >= 0; i--)
+        if (fmt->matches[i].grouped)
+            custom_remove(fmt, i);
 }
 
 /*
