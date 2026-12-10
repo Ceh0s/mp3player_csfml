@@ -43,7 +43,7 @@ static void volume_set(app_t *app, int volume)
 static void cursor_drag(app_t *app, float const *zone, float const *bar)
 {
     player_t *player = app->player;
-    int down = sfMouse_isButtonPressed(sfMouseLeft);
+    int down = app->left_down;
 
     if (down && !player->vol_was_down && mouse_in_rect(app, zone))
         player->vol_drag = 1;

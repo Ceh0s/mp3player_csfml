@@ -243,6 +243,7 @@
     #define BEDIT_TOP 270
     #define BEDIT_BOTTOM 700
     #define BEDIT_PANEL 716
+    #define BEDIT_LAST_ROW 192
     #define DUP_TEXT_W 610
     #define DUP_SAME_H 56
     #define DLPOPUP_ROWS_Y 290
@@ -436,7 +437,10 @@ void tour_source_text(bedit_t const *be, source_kind_t kind, int value,
     char *buf);
 void tour_bedit_origins(app_t *app, origins_t const *origins);
 int tour_bedit_seeds(bedit_t const *be);
+int tour_bedit_has_starts(bedit_t const *be);
 void tour_bedit_starts(app_t *app, bedit_t *be);
+void tour_bedit_follow(app_t *app);
+float tour_bedit_bottom(app_t *app);
 void tour_bedit_planned(app_t *app, tplan_t *plan, int phase);
 void tour_bedit_placement(app_t *app, bedit_t *be);
 int tour_seed_text(origins_t const *origins, int seed, char *buf);

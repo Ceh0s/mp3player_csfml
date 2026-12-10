@@ -236,6 +236,7 @@ static void click_match(app_t *app, int i, int s)
     be->sel = i;
     be->side = s;
     be->col_sel = -1;
+    tour_bedit_follow(app);
 }
 
 /*
@@ -370,7 +371,7 @@ static float names_y(bedit_t const *be, int lower)
 static int name_field(app_t *app, bedit_t *be, float x)
 {
     float y = names_y(be, be->col_low);
-    float bottom = BEDIT_BOTTOM + app->extra_h - 44;
+    float bottom = tour_bedit_bottom(app) - 44;
 
     if (be->col_low && y < BEDIT_TOP)
         y = BEDIT_TOP;
@@ -557,7 +558,7 @@ static void zone_draw(app_t *app, bedit_t const *be)
 
 static void canvas(app_t *app, bedit_t *be, int const *place)
 {
-    float area[4] = {120, BEDIT_TOP, 1690, BEDIT_BOTTOM + app->extra_h
+    float area[4] = {120, BEDIT_TOP, 1690, tour_bedit_bottom(app)
         - BEDIT_TOP};
 
     scroll_frame(&be->list, area, be->stage.height);
@@ -626,7 +627,7 @@ static void top(app_t *app, bedit_t *be)
             "Colonne"))
         be->fmt->nb_cols++;
     widget_text(app, "Maj + clic : vainqueur d'un match d'avant, Maj + clic "
-        "droit : son perdant, Suppr : retirer", (float [3]){130, 176, 20},
+        "droit : son perdant, Suppr : retirer, glisser dans le vide : grouper", (float [3]){130, 176, 20},
         &gray);
     if (be->del_ask && (be->col_sel >= 0 || tour_bedit_grouping(be))) {
         if (tour_bedit_grouping(be))

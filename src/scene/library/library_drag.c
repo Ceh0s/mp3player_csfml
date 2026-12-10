@@ -92,7 +92,7 @@ void drag_update(app_t *app)
 
     if (scene->drag_row < 0)
         return;
-    if (!sfMouse_isButtonPressed(sfMouseLeft)) {
+    if (!app->left_down) {
         scene->drag_row = -1;
         scene->dragging = 0;
         return;

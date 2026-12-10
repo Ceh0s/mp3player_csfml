@@ -631,6 +631,23 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.56 — `Features_and_bugs.md` du 2026-12-10 (huitième liste, faite)
+Un commit par bug :
+- **Page d'une musique** : la pochette couvrait l'icône du volume ; boutons du haut et barre
+  remontés, tag et fichier sur deux lignes coupées avant la barre.
+- **Battle** : au retour d'une page, les deux musiques étaient « 1er » : la poule gardait les
+  scores d'une catégorie tirée entre-temps (`battle_reload`) ; `battle_restore` la recalcule.
+- **« Matchs » d'un bracket libre** ne valait que pour les matchs ajoutés ensuite : il change
+  maintenant tous ses matchs, sauf ceux réglés autrement (une finale en BO5) ; valeur
+  affichée = celle de la plupart (`custom_bo`, `custom_set_bo`).
+- **Bouton gauche tenu** (`app->left_down`, loop.c) : suivi par les événements, plus demandé
+  au système (`sfMouse_isButtonPressed`, à ne plus utiliser). Le système pouvait annoncer le
+  relâchement avant son événement, qui comptait alors comme un clic : la zone de l'éditeur
+  de bracket était défaite. Vaut pour tous les glisser (barres, listes, volume).
+- **Éditeur de bracket** : l'aperçu va jusqu'en bas quand aucun match n'est choisi
+  (`tour_bedit_bottom`), une zone peut y commencer, même avec Maj ; un match choisi que son
+  panneau cacherait est ramené en vue (`tour_bedit_follow`).
+
 ### Phase 4.55 — Remplir les départs d'un bracket libre (faite)
 Plan : `docs/plans/phase_4.55_departs_bracket.md` (l'auteur bloquait sur les playoffs des
 RLCS Worlds 2026 : matchs reliés, mais aucun moyen visible d'y mettre les équipes) :

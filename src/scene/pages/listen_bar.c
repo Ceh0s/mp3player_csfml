@@ -76,7 +76,7 @@ static float cursor_drag(app_t *app, float const *zone, float const *bar,
     float ratio)
 {
     player_t *player = app->player;
-    int down = sfMouse_isButtonPressed(sfMouseLeft);
+    int down = app->left_down;
 
     if (down && !player->was_down && mouse_in_rect(app, zone))
         player->drag = 1;

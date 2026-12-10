@@ -137,7 +137,7 @@ int scroll_handle(scroll_t const *s, float *rect)
 */
 void scroll_grab(app_t *app, scroll_t *s)
 {
-    int down = sfMouse_isButtonPressed(sfMouseLeft);
+    int down = app->left_down;
     float handle[4];
     float track[4] = {0, s->area[1], SLIDER_W + 16, s->area[3]};
 
@@ -158,7 +158,7 @@ static void slider_move(app_t *app, scroll_t *s)
     float handle[4];
     float room = 0;
 
-    if (!sfMouse_isButtonPressed(sfMouseLeft) || !scroll_handle(s, handle)) {
+    if (!app->left_down || !scroll_handle(s, handle)) {
         s->held = 0;
         return;
     }

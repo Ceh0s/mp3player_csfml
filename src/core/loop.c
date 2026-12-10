@@ -127,11 +127,27 @@ static int released_slider(app_t *app, sfEvent const *event)
         && event->mouseButton.button == sfMouseLeft;
 }
 
+/*
+** kept from the events and not asked to the system, which can know of a
+** release before its event comes: what was held would be let go, then
+** the release would be taken as a click
+*/
+static void left_button(app_t *app, sfEvent const *event)
+{
+    if (event->type == sfEvtLostFocus)
+        app->left_down = 0;
+    if ((event->type == sfEvtMouseButtonPressed
+            || event->type == sfEvtMouseButtonReleased)
+        && event->mouseButton.button == sfMouseLeft)
+        app->left_down = event->type == sfEvtMouseButtonPressed;
+}
+
 static void poll_events(app_t *app)
 {
     sfEvent event;
 
     while (sfRenderWindow_pollEvent(app->window, &event)) {
+        left_button(app, &event);
         if (key_repeated(app, &event))
             continue;
         if (event.type == sfEvtMouseButtonPressed

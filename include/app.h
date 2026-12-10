@@ -68,6 +68,8 @@ struct app_s {
     long save_us;
     long tick_loop;
     int scroll_held;
+    /* left button held, as the events say (loop.c) */
+    int left_down;
     int arrow_key;
     scene_id_t scene;
     scene_id_t next_scene;

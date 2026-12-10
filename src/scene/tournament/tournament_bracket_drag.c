@@ -49,7 +49,7 @@ static int match_at(app_t *app, bedit_t const *be)
     float box[4] = {0, 0, BEDIT_BOX_W, TOUR_BOX_H};
 
     if (app->mouse.y < BEDIT_TOP
-        || app->mouse.y > BEDIT_BOTTOM + app->extra_h)
+        || app->mouse.y > tour_bedit_bottom(app))
         return -1;
     for (int i = 0; i < st->nb && i < be->fmt->nb_matches; i++) {
         box[0] = tour_bedit_col_x(be, st->m[i].col);
@@ -231,7 +231,7 @@ static int in_preview(app_t *app)
 {
     return app->mouse.x >= 120 && app->mouse.x <= 1810
         && app->mouse.y >= BEDIT_TOP
-        && app->mouse.y <= BEDIT_BOTTOM + app->extra_h;
+        && app->mouse.y <= tour_bedit_bottom(app);
 }
 
 static void zone_hold(app_t *app, bedit_t *be, int down)
@@ -300,12 +300,17 @@ static void hold(app_t *app, bedit_t *be)
 /*
 ** a press on a match holds it (with its group if it is grouped; a match
 ** out of the group leaves it), not with Shift, which links; a press on an
-** empty place draws a zone; their release after a move is not a click
+** empty place (even with Shift) draws a zone; their release after a move is not a click
 ** (app->scroll_held)
 */
 static void press(app_t *app, bedit_t *be)
 {
     be->drag = match_at(app, be);
+    if (be->drag >= 0 && (sfKeyboard_isKeyPressed(sfKeyLShift)
+            || sfKeyboard_isKeyPressed(sfKeyRShift))) {
+        be->drag = -1;
+        return;
+    }
     be->drag_moved = 0;
     be->press[0] = app->mouse.x;
     be->press[1] = app->mouse.y;
@@ -324,14 +329,13 @@ static void press(app_t *app, bedit_t *be)
 void tour_bedit_drag(app_t *app)
 {
     bedit_t *be = &app->tourscene->bedit;
-    int down = sfMouse_isButtonPressed(sfMouseLeft);
+    int down = app->left_down;
 
     if (!be->fmt || be->col_edit >= 0) {
         be->was_down = down;
         return;
     }
-    if (down && !be->was_down && !sfKeyboard_isKeyPressed(sfKeyLShift)
-        && !sfKeyboard_isKeyPressed(sfKeyRShift))
+    if (down && !be->was_down)
         press(app, be);
     be->was_down = down;
     if (be->zone) {

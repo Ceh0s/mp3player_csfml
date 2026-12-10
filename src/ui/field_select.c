@@ -98,7 +98,7 @@ void field_select_drag(app_t *app, float const *rect, char *value)
 {
     caret_t *caret = caret_of(app, value);
 
-    if (!sfMouse_isButtonPressed(sfMouseLeft)
+    if (!app->left_down
         || !point_in(rect, app->wg->press)) {
         caret->drag = 0;
         return;

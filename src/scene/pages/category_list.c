@@ -204,7 +204,7 @@ static void drop_line(app_t *app)
 
     if (app->wg->mode != WG_DRAW || from < 0 || to < 0
         || to >= app->lib->nb_cats || to == from
-        || !sfMouse_isButtonPressed(sfMouseLeft))
+        || !app->left_down)
         return;
     row_rect(to, rect);
     if (to > from)

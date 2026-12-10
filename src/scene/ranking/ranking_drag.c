@@ -93,7 +93,7 @@ void ranking_drag_draw(app_t *app)
     float dy = app->mouse.y - ranking->press.y;
 
     if (ranking->drag_row < 0 || dx * dx + dy * dy <= 100
-        || !sfMouse_isButtonPressed(sfMouseLeft))
+        || !app->left_down)
         return;
     widget_rect(app, rect, &held);
     rect[1] = top + drop_place(app) * BOARD_STEP - 8;
@@ -112,7 +112,7 @@ void ranking_drag_scroll(app_t *app)
     float const *area = ranking->list.area;
 
     if (ranking->tab != TAB_TIES || ranking->drag_row < 0
-        || !sfMouse_isButtonPressed(sfMouseLeft))
+        || !app->left_down)
         return;
     if (app->mouse.y < area[1])
         scroll_by(&ranking->list, -pixels);

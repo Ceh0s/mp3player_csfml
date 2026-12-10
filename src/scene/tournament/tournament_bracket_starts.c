@@ -52,25 +52,39 @@ static int empty_side(format_t const *fmt, int from)
 }
 
 /*
-** the match chosen is brought in sight
+** 1 if the row under the preview is used while no match is chosen:
+** players to place, or what gives them
 */
-static void follow(bedit_t *be)
+int tour_bedit_has_starts(bedit_t const *be)
 {
+    return empty_side(be->fmt, 0) >= 0 || (be->plan
+        && be->origins.blocks > 1);
+}
+
+/*
+** the match chosen is brought in sight (its panel makes the preview
+** smaller)
+*/
+void tour_bedit_follow(app_t *app)
+{
+    bedit_t *be = &app->tourscene->bedit;
     float x = be->fmt->matches[be->sel].col * BEDIT_COL_W;
-    float y = scroll_y(&be->list, be->stage.m[be->sel].y);
+    float height = tour_bedit_bottom(app) - BEDIT_TOP;
+    float y = be->stage.m[be->sel].y - be->list.pos;
 
     if (x < be->x)
         be->x = x;
     if (x + BEDIT_COL_W - 1660 > be->x)
         be->x = x + BEDIT_COL_W - 1660;
-    if (y - TOUR_BOX_H / 2 < be->list.area[1]
-        || y + TOUR_BOX_H / 2 > be->list.area[1] + be->list.area[3])
-        scroll_jump(&be->list, be->stage.m[be->sel].y
-            - be->list.area[3] / 2);
+    if (y >= TOUR_BOX_H / 2 && y <= height - TOUR_BOX_H / 2)
+        return;
+    be->list.area[3] = height;
+    scroll_jump(&be->list, be->stage.m[be->sel].y - height / 2);
 }
 
-static void put(bedit_t *be, int seed)
+static void put(app_t *app, int seed)
 {
+    bedit_t *be = &app->tourscene->bedit;
     int at = be->sel >= 0 && be->side >= 0 ? 2 * be->sel + be->side
         : empty_side(be->fmt, 0);
 
@@ -86,7 +100,7 @@ static void put(bedit_t *be, int seed)
         be->sel = at / 2;
         be->side = at % 2;
     }
-    follow(be);
+    tour_bedit_follow(app);
 }
 
 /*
@@ -110,7 +124,8 @@ static char *taken_seeds(format_t const *fmt, int seeds)
 */
 void tour_bedit_starts(app_t *app, bedit_t *be)
 {
-    float rect[4] = {START_X + 120, BEDIT_PANEL + app->extra_h + 192, 0, 52};
+    float rect[4] = {START_X + 120, BEDIT_PANEL + app->extra_h
+        + BEDIT_LAST_ROW, 0, 52};
     int seeds = be->origins.nb > 0 ? be->origins.nb : tour_bedit_seeds(be);
     char *taken = NULL;
     char text[32];
@@ -128,7 +143,7 @@ void tour_bedit_starts(app_t *app, bedit_t *be)
         if (rect[0] + rect[2] > START_END)
             break;
         if (widget_button(app, rect, text)) {
-            put(be, seed);
+            put(app, seed);
             break;
         }
         rect[0] += rect[2] + 8;
@@ -174,19 +189,19 @@ void tour_bedit_planned(app_t *app, tplan_t *plan, int phase)
 
 void tour_bedit_placement(app_t *app, bedit_t *be)
 {
-    float y = BEDIT_PANEL + app->extra_h + 64;
+    float y = BEDIT_PANEL + app->extra_h + BEDIT_LAST_ROW;
     placement_t *placement = NULL;
 
     if (!be->plan || be->origins.blocks < 2)
         return;
     placement = &be->plan->phases[be->plan_phase].placement;
     widget_text(app, "Placement", (float [3]){130, y + 12, 22}, &gray);
-    if (tour_choice(app, (float [4]){290, y, 190, 52}, "Classement",
+    if (tour_choice(app, (float [4]){260, y, 190, 52}, "Classement",
             *placement == PLACE_RANK)) {
         *placement = PLACE_RANK;
         read_origins(app, be);
     }
-    if (tour_choice(app, (float [4]){500, y, 190, 52}, "Par groupe",
+    if (tour_choice(app, (float [4]){460, y, 190, 52}, "Par groupe",
             *placement == PLACE_GROUP)) {
         *placement = PLACE_GROUP;
         read_origins(app, be);

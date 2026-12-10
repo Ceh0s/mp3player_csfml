@@ -228,7 +228,7 @@ static void cond_name(app_t *app, int index, char *buf)
 static void cond_row(app_t *app, bedit_t *be)
 {
     int *cond = &be->fmt->matches[be->sel].cond;
-    float y = (BEDIT_PANEL + app->extra_h) + 192;
+    float y = BEDIT_PANEL + app->extra_h + BEDIT_LAST_ROW;
     char text[48];
     pick_t pick;
     int chosen = 0;
@@ -405,32 +405,37 @@ static void generator(app_t *app, bedit_t *be)
 }
 
 /*
-** matches grouped: their number (they are moved by the mouse or the
-** arrows) and their removal in two clicks; nothing chosen: how to group them; returns 1 if the panel
-** is done
+** bottom of the preview: over the panel of the match chosen or of
+** "Partir de...", over a single row (matches grouped, players to place),
+** or that of the screen when there is nothing to show under it
 */
-static int group_row(app_t *app, bedit_t *be)
+float tour_bedit_bottom(app_t *app)
 {
-    float y = BEDIT_PANEL + app->extra_h;
+    bedit_t const *be = &app->tourscene->bedit;
+    float bottom = BEDIT_BOTTOM + app->extra_h;
+
+    if (be->gen || (be->sel >= 0 && !tour_bedit_grouping(be)))
+        return bottom;
+    if (tour_bedit_grouping(be) || tour_bedit_has_starts(be))
+        return bottom + BEDIT_LAST_ROW;
+    return bottom + BEDIT_LAST_ROW + 68;
+}
+
+/*
+** matches grouped: their number (they are moved by the mouse or the
+** arrows) and their removal in two clicks
+*/
+static void group_row(app_t *app, bedit_t *be)
+{
+    float y = BEDIT_PANEL + app->extra_h + BEDIT_LAST_ROW;
     char text[48];
 
-    if (tour_bedit_grouping(be)) {
-        snprintf(text, sizeof(text), "%d matchs groupés",
-            custom_group_count(be->fmt));
-        widget_text(app, text, (float [3]){130, y + 10, 28}, &sfWhite);
-        if (widget_icon_button(app, (float [4]){480, y, 420, 56}, ICON_TRASH,
-                be->del_ask ? "Confirmer la suppression" : "Supprimer"))
-            tour_bedit_delete(app);
-        return 1;
-    }
-    if (be->sel < 0 || be->sel >= be->fmt->nb_matches) {
-        widget_text(app, "Glisser dans le vide : grouper des matchs",
-            (float [3]){130, y + 14, 20}, &gray);
-        tour_bedit_placement(app, be);
-        tour_bedit_starts(app, be);
-        return 1;
-    }
-    return 0;
+    snprintf(text, sizeof(text), "%d matchs groupés",
+        custom_group_count(be->fmt));
+    widget_text(app, text, (float [3]){130, y + 10, 28}, &sfWhite);
+    if (widget_icon_button(app, (float [4]){480, y, 420, 52}, ICON_TRASH,
+            be->del_ask ? "Confirmer la suppression" : "Supprimer"))
+        tour_bedit_delete(app);
 }
 
 void tour_bedit_panel(app_t *app, int const *place)
@@ -441,10 +446,16 @@ void tour_bedit_panel(app_t *app, int const *place)
         generator(app, be);
         return;
     }
-    if (group_row(app, be))
+    if (tour_bedit_grouping(be)) {
+        group_row(app, be);
         return;
-    if (be->sel < 0 || be->sel >= be->fmt->nb_matches
-        || match_row(app, be))
+    }
+    if (be->sel < 0 || be->sel >= be->fmt->nb_matches) {
+        tour_bedit_placement(app, be);
+        tour_bedit_starts(app, be);
+        return;
+    }
+    if (match_row(app, be))
         return;
     side_row(app, be, 0, 130);
     side_row(app, be, 1, 820);
