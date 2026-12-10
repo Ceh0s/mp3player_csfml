@@ -698,6 +698,9 @@ typedef struct bedit_s {
     int gen_size;
     int gen_third;
     int gen_reset;
+    /* players who start in the lower bracket, crossed semi-finals */
+    int gen_low;
+    int gen_cross;
     int gen_ask;
     int col_edit;
     char col_text[COLUMN_NAME];

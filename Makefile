@@ -219,6 +219,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/phase_outgoing.c\
 		src/library/tournaments/swiss_bilan.c\
 		src/library/tournaments/custom_from.c\
+		src/library/tournaments/custom_hybrid.c\
 		src/library/tournaments/custom_edit.c\
 		src/library/tournaments/custom_group.c\
 		src/library/tournaments/custom_lower.c\

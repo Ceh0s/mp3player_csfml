@@ -1423,6 +1423,8 @@ int custom_seeds(format_t const *fmt);
 void custom_round_name(format_t const *fmt, int col, int lower, char *buf);
 int custom_from_single(format_t *fmt, int size, int third);
 int custom_from_double(format_t *fmt, int size, int reset);
+int custom_hybrid_ok(int upper, int low, int cross);
+int custom_from_hybrid(format_t *fmt, int upper, int low, int const *end);
 int double_both(stage_t const *st);
 int double_upper_feed(int size, int j, int k);
 int custom_add(format_t *fmt, int col, int lower);

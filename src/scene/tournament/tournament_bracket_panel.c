@@ -6,7 +6,8 @@
 ** games, moved up / down or to another column, removed, the source of
 ** each side by < >, the places of those who go nowhere after it), or
 ** "Partir de..." : a single or double elimination of N players made in
-** its place (in two clicks when it is not empty); a match can be played
+** its place (in two clicks when it is not empty), some of them starting
+** in the lower bracket if wanted; a match can be played
 ** only if the side 2 of an earlier one wins it
 */
 
@@ -299,42 +300,90 @@ static int match_row(app_t *app, bedit_t *be)
 }
 
 /*
-** single or double elimination, players (a power of 2), third place
+** the players who start in the lower bracket: none, or half of those of
+** the upper one, doubled by +
+*/
+static void gen_lower(app_t *app, bedit_t *be, float y)
+{
+    int half = be->gen_size / 2;
+    char text[48];
+
+    if (be->gen_low > 0 && !custom_hybrid_ok(be->gen_size, be->gen_low, 0))
+        be->gen_low = half;
+    if (widget_button(app, (float [4]){530, y, 52, 52}, "-"))
+        be->gen_low = be->gen_low > half ? be->gen_low / 2 : 0;
+    snprintf(text, sizeof(text), "%d en bas au départ", be->gen_low);
+    widget_text(app, text, (float [3]){600, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){858, y, 52, 52}, "+")
+        && custom_hybrid_ok(be->gen_size, be->gen_low > 0 ? 2 * be->gen_low
+            : half, 0))
+        be->gen_low = be->gen_low > 0 ? 2 * be->gen_low : half;
+}
+
+/*
+** a double elimination: its end (crossed semi-finals need two winners in
+** the lower bracket: 8 players if nobody starts there)
+*/
+static void gen_end(app_t *app, bedit_t *be, float y)
+{
+    char text[48];
+
+    if (tour_choice(app, (float [4]){930, y, 300, 52}, "Grande finale",
+            !be->gen_cross))
+        be->gen_cross = 0;
+    if (custom_hybrid_ok(be->gen_size, be->gen_low, 1)) {
+        if (tour_choice(app, (float [4]){1250, y, 420, 52},
+                "Demi-finales croisées", be->gen_cross))
+            be->gen_cross = 1;
+    } else
+        be->gen_cross = 0;
+    snprintf(text, sizeof(text), "Reset : %s", be->gen_reset ? "oui"
+        : "non");
+    if (!be->gen_cross && widget_button(app, (float [4]){930, y + 64, 300,
+            52}, text))
+        be->gen_reset = !be->gen_reset;
+}
+
+static void gen_size(app_t *app, bedit_t *be, float y)
+{
+    int least = be->gen_double ? 4 : 2;
+    char text[48];
+
+    if (be->gen_size > BRACKET_GEN_MAX)
+        be->gen_size = BRACKET_GEN_MAX;
+    if (be->gen_size < least)
+        be->gen_size = least;
+    if (widget_button(app, (float [4]){130, y, 52, 52}, "-")
+        && be->gen_size > least)
+        be->gen_size /= 2;
+    snprintf(text, sizeof(text), be->gen_double && be->gen_low > 0
+        ? "%d en haut" : "%d joueurs", be->gen_size);
+    widget_text(app, text, (float [3]){200, y + 12, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){458, y, 52, 52}, "+")
+        && be->gen_size < BRACKET_GEN_MAX)
+        be->gen_size *= 2;
+}
+
+/*
+** single or double elimination, players (a power of 2), third place; those
+** who start in the lower bracket and the end of a double elimination
 */
 static void gen_choices(app_t *app, bedit_t *be)
 {
-    int most = BRACKET_GEN_MAX;
-    char text[48];
+    float y = BEDIT_PANEL + app->extra_h;
 
-    if (tour_choice(app, (float [4]){130, (BEDIT_PANEL + app->extra_h), 380, 52},
+    if (tour_choice(app, (float [4]){130, y, 380, 52},
             "Élimination directe", !be->gen_double))
         be->gen_double = 0;
-    if (tour_choice(app, (float [4]){530, (BEDIT_PANEL + app->extra_h), 380, 52},
+    if (tour_choice(app, (float [4]){530, y, 380, 52},
             "Double élimination", be->gen_double))
         be->gen_double = 1;
-    if (be->gen_size > most)
-        be->gen_size = most;
-    if (be->gen_double && be->gen_size < 4)
-        be->gen_size = 4;
-    if (widget_button(app, (float [4]){130, (BEDIT_PANEL + app->extra_h) + 64, 52, 52}, "-")
-        && be->gen_size > (be->gen_double ? 4 : 2))
-        be->gen_size /= 2;
-    snprintf(text, sizeof(text), "%d joueurs", be->gen_size);
-    widget_text(app, text, (float [3]){200, (BEDIT_PANEL + app->extra_h) + 76, 24}, &sfWhite);
-    if (widget_button(app, (float [4]){360, (BEDIT_PANEL + app->extra_h) + 64, 52, 52}, "+")
-        && be->gen_size < most)
-        be->gen_size *= 2;
-    snprintf(text, sizeof(text), "3e place : %s", be->gen_third ? "oui"
-        : "non");
-    if (be->gen_double)
-        snprintf(text, sizeof(text), "Reset de la grande finale : %s",
-            be->gen_reset ? "oui" : "non");
-    if (!widget_button(app, (float [4]){530, (BEDIT_PANEL + app->extra_h)
-            + 64, 460, 52}, text))
-        return;
-    if (be->gen_double)
-        be->gen_reset = !be->gen_reset;
-    else
+    gen_size(app, be, y + 64);
+    if (be->gen_double) {
+        gen_lower(app, be, y + 64);
+        gen_end(app, be, y);
+    } else if (widget_button(app, (float [4]){530, y + 64, 380, 52},
+            be->gen_third ? "3e place : oui" : "3e place : non"))
         be->gen_third = !be->gen_third;
 }
 
@@ -351,7 +400,10 @@ static void generator(app_t *app, bedit_t *be)
         be->gen_ask = 1;
         return;
     }
-    if (be->gen_double)
+    if (be->gen_double && (be->gen_low > 0 || be->gen_cross))
+        custom_from_hybrid(be->fmt, be->gen_size, be->gen_low,
+            (int [2]){be->gen_cross, be->gen_reset});
+    else if (be->gen_double)
         custom_from_double(be->fmt, be->gen_size, be->gen_reset);
     else
         custom_from_single(be->fmt, be->gen_size, be->gen_third);

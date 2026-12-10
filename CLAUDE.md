@@ -113,7 +113,8 @@ src/scene/             table des scènes
                        page « Formats » : _format_page, ouverte depuis la liste
                        des tournois ou le crayon d'un format, modèles de tournoi :
                        _plan_edit, aussi phases prévues à la création :
-                       _create_phases ; joueurs : qualifiés
+                       _create_phases, têtes de série d'une phase :
+                       _placement ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
                        derniers), onglets des phases (_tabs, prévues comprises : aperçu
                        vide _preview ; « + » quand la dernière est finie), tableaux des groupes (_groups, aussi
@@ -260,7 +261,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (tournament_phase.c : ajout, retrait, joueurs en attente),
                        formats (formats.c : ceux d'origine, ceux de l'auteur,
                        modulable), modèles de tournoi (plans.c ; phase suivante
-                       prévue : tournament_plan.c), phase rejouée depuis ses joueurs et ses manches
+                       prévue : tournament_plan.c ; ses têtes de série tirées
+                       des résultats : placement.c), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, coupée en parties au-delà de sa taille
                        max : stage_split.c, matchs qui qualifient :
                        stage_qualified.c, élimination directe : stage_single.c, double
@@ -269,7 +271,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        (format_copy.c : copie propre à chaque format qui
                        les garde ; nom affiché d'une phase :
                        format_label.c), fait d'une élimination
-                       d'origine : custom_from.c, modifié : custom_edit.c,
+                       d'origine : custom_from.c (départs en bas, demi-finales
+                       croisées : custom_hybrid.c), modifié : custom_edit.c,
                        matchs groupés déplacés ensemble : custom_group.c,
                        tour suivant du bracket du bas : custom_lower.c,
                        ronde suisse : stage_swiss.c, appariements :
@@ -563,11 +566,11 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `suggestions.tsv` | suggestions de titre cachées ou supprimées : id brut, règle (par nom, dont `artist_first` / `title_first` = suppositions « X - Y »), texte retiré, état |
 | `artist_splits.tsv` | noms d'artistes écrits en liste (« A, B ») : nom, `split` ou `keep` (garder entier ; aussi quand un nom à virgule est enregistré dans l'édition) |
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
-| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur, puis `split` : joueurs au plus par partie, absente ou 0 = sans limite) |
+| `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, aussi 3, 6, 12… en double élimination, absente ou 0 = jusqu'au vainqueur, puis `split` : joueurs au plus par partie, absente ou 0 = sans limite) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
 | `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37, 4.38, 4.44 et 4.47) ; une phase garde sa copie |
-| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`) |
-| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split` ; absent = celles du modèle `plan` |
+| `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` : `rank`, `group` ou la liste faite à la main `bloc:rang,…`, bloc -1 = entrant ; absente = `rank`) |
+| `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` (comme les modèles) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
 | `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
@@ -627,6 +630,31 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.54 — Placement selon les résultats de la phase d'avant (faite)
+Plan : `docs/plans/phase_4.54_placement_resultats.md`, trois commits :
+- **Placement** d'une phase prévue (à partir de la 2e, `plan_phase_t.placement`, sous ses
+  réglages) : ce qui donne ses têtes de série. « Classement » (par défaut, comme avant),
+  « Par groupe » (entrants, puis A1 B1 C1 A2 B2…), « À la main » (liste « 1 ← A1 », un
+  résultat choisi échange les deux lignes, premier match écrit à droite :
+  `tournament_placement.c`). Un résultat (`origin_t`) = bloc de la phase d'avant (groupe, ou
+  partie d'une phase découpée) et rang dans ce bloc ; « 3e » d'une phase d'un seul bloc,
+  « Entrant 1 ». Moteur commun `placement.c` : résultats réels (`placement_real`) ou
+  attendus d'après le format (`placement_expected`). À la main, un résultat qui n'existe
+  pas est sauté, un résultat non prévu va à la fin. Les moteurs des formats ne changent
+  pas : une phase lancée garde ses joueurs dans l'ordre. Origines écrites dans l'aperçu
+  d'une phase prévue et dans l'éditeur de bracket libre ouvert depuis elle (« A2 » au lieu
+  de « Tête de série 5 ») ; ajout d'une phase : ordre « Classement » / « Par groupe ».
+- **Perdants qualifiés** : double élimination à 3, 6, 12… qualifiés (`double_both` :
+  vainqueurs et perdants du dernier tour du haut, puis vainqueurs du bas, arrêté au tour
+  2u − 2) ; bracket libre : « Qualifié : oui » sur un perdant sans suite (`bmatch_t.pass`,
+  10e champ d'un match : `q` ou `-`, absent = non), règle unique `custom_qualifies` ; deux
+  boîtes « Qualifiés » pour un même match (`tmatch_t.out_both`).
+- **« Partir de… » double élimination** (`custom_hybrid.c`) : joueurs qui commencent en bas
+  (moitié de ceux du haut, doublée par « + ») et fin en « Demi-finales croisées ».
+- Non fait : croisement automatique des groupes, avance au départ d'une suisse, éliminés
+  envoyés dans un second tableau. Une ronde suisse à 64 qualifie parfois 33 joueurs au lieu
+  des 32 annoncés (déjà avant).
+
 ### Phase 4.53 — `Features_and_bugs.md` du 2026-12-10 (septième liste, faite)
 Plan : `docs/plans/phase_4.53_boites_qualifies.md` :
 - **Fait** : à droite de chaque match d'un bracket qui envoie à la phase suivante, son
@@ -636,8 +664,7 @@ Plan : `docs/plans/phase_4.53_boites_qualifies.md` :
   vues par la simulation et le clavier), `stage_t.follows` (une phase suit). Éliminations
   avec qualifiés, bracket libre (vainqueurs sans suite qualifiés, première colonne libre à
   cette hauteur) ; un vainqueur unique seulement si une phase suit. Dessin :
-  `tournament_qualified.c`. Seuls des vainqueurs se qualifient : un match de seeding dont le
-  perdant passe aussi (GSL à 3 qualifiés) demanderait un réglage de format.
+  `tournament_qualified.c`. Un perdant peut aussi se qualifier depuis la 4.54.
   Banc d'essai : 2 112 phases au hasard, boîtes = qualifiés du classement.
 
 ### Phase 4.52 — `Features_and_bugs.md` du 2026-12-10 (sixième liste, faite)
