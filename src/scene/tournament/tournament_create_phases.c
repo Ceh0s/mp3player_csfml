@@ -43,6 +43,7 @@ static void save_plan(app_t *app, tourscene_t *scene)
 void tour_create_phases_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
+    int before = plan_total(&scene->draft_plan);
 
     if (scene->draft_plan.nb_phases > 0 && scene->draft_phase < 0
         && widget_icon_button(app, (float [4]){1000, 180, 460, 56},
@@ -50,4 +51,7 @@ void tour_create_phases_view(app_t *app)
         save_plan(app, scene);
     tour_plan_phases(app, &(plan_edit_t){&scene->draft_plan,
         &scene->draft_phase, 0, tour_checked(scene)});
+    if (scene->draft.board == BOARD_VRS
+        && plan_total(&scene->draft_plan) != before)
+        tour_plan_checks(app);
 }

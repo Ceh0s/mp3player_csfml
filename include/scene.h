@@ -872,7 +872,6 @@ typedef struct tourscene_s {
     int vrs_view;
     int *vrs_rows;
     int nb_vrs_rows;
-    int invites;
     int regions[MAX_REGIONS];
     int quotas[MAX_REGIONS];
     int nb_regions;

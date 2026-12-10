@@ -38,9 +38,10 @@ void tour_create_start(app_t *app)
         scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
             && category_rated(app->lib, i);
     scene->mode = TOUR_CREATE;
+    scene->quick = TIER_QUICK;
     tour_candidates(app);
-    scene->quick = scene->nb_cands < TIER_QUICK ? scene->nb_cands
-        : TIER_QUICK;
+    if (scene->quick > scene->nb_cands)
+        scene->quick = scene->nb_cands;
 }
 
 /*
@@ -62,15 +63,16 @@ static void label(app_t *app, char const *text, float y)
 /*
 ** phases planned check the first seeds, as many as they have players
 */
-static void plan_checks(app_t *app, tourscene_t *scene)
+void tour_plan_checks(app_t *app)
 {
+    tourscene_t *scene = app->tourscene;
     tplan_t const *plan = &scene->draft_plan;
 
     if (plan->nb_phases == 0)
         return;
+    scene->quick = plan_total(plan);
     tour_cands_no_entry(scene);
     if (scene->draft.board == BOARD_VRS) {
-        scene->invites = plan_total(plan);
         tour_vrs_invite(app);
         return;
     }
@@ -94,32 +96,14 @@ static int next_source(library_t *lib, int id, int step)
 }
 
 /*
-** from the VRS: how many invited (the players checked, also by hand),
+** from the VRS: how many invited (the same number as over the list),
 ** the regions shown on the right
 */
 static void vrs_row(app_t *app, tourscene_t *scene)
 {
     char text[32];
 
-    int typed = 0;
-
-    scene->invites = tour_checked(scene);
-    if (widget_button(app, (float [4]){290, 422, 48, 52}, "-")
-        && scene->invites > 2) {
-        scene->invites--;
-        tour_vrs_invite(app);
-    }
-    typed = widget_pick_number(app, (float [4]){340, 422, 66, 52},
-        scene->invites, 2, scene->nb_cands);
-    if (typed >= 0) {
-        scene->invites = typed;
-        tour_vrs_invite(app);
-    }
-    if (widget_button(app, (float [4]){410, 422, 48, 52}, "+")
-        && scene->invites < scene->nb_cands) {
-        scene->invites++;
-        tour_vrs_invite(app);
-    }
+    tour_count_row(app, (float [4]){290, 422, 48, 52});
     if (scene->nb_regions > 0)
         snprintf(text, sizeof(text), "Régions : %d", scene->nb_regions);
     else
@@ -199,7 +183,7 @@ static void players(app_t *app, tournament_t *draft)
     if (old[0] != (int)draft->kind || old[1] != draft->board) {
         source_seeding(app, app->tourscene);
         tour_candidates(app);
-        plan_checks(app, app->tourscene);
+        tour_plan_checks(app);
     }
 }
 
@@ -321,7 +305,7 @@ static void seeding(app_t *app, tourscene_t *scene)
     }
     if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat) {
         tour_candidates(app);
-        plan_checks(app, scene);
+        tour_plan_checks(app);
     }
 }
 
@@ -410,7 +394,7 @@ static void plan_row(app_t *app, tourscene_t *scene)
     if (old == scene->draft.plan)
         return;
     tour_draft_plan_set(scene, plan_by_id(app->lib, scene->draft.plan));
-    plan_checks(app, scene);
+    tour_plan_checks(app);
 }
 
 /*

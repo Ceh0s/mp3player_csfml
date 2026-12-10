@@ -619,6 +619,14 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10
+Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point :
+- **Fait** : un seul nombre de participants à la création d'un tournoi (`tour_count`,
+  `tour_count_row`) : « - N + » à côté du VRS et au-dessus de la liste montrent et changent
+  le même ; avec des phases prévues, c'est leur total, la phase 1 prend la différence, et
+  changer des entrants réinvite les joueurs du VRS. Un nombre tapé remplace bien l'ancien :
+  le champ « Nom » reprenait le curseur (`widget_field`), « 40 » donnait « 1640 ».
+
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :
 - **Fait** : classements historique et peak (écran « Classement VRS » : VRS / Mixte /

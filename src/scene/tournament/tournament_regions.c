@@ -22,10 +22,8 @@ void tour_vrs_invite(app_t *app)
 
     if (!scene->invited || !scene->region_of)
         return;
-    if (scene->invites > scene->nb_cands)
-        scene->invites = scene->nb_cands;
     inv = (vrs_invite_t){scene->draft.kind, scene->vrs, scene->nb_vrs,
-        scene->invites, app->lib->settings.vrs_mixed, scene->regions,
+        tour_count(scene), app->lib->settings.vrs_mixed, scene->regions,
         scene->nb_regions, {0}, scene->invited, scene->region_of};
     if (vrs_invite(app->lib, &inv) == 84)
         return;
@@ -37,13 +35,11 @@ void tour_vrs_invite(app_t *app)
 
 /*
 ** the players of the VRS of the kind chosen, by their points (or their
-** mixed scores, Elo in the general ranking); as many invited as the
-** template has players (16 without one)
+** mixed scores, Elo in the general ranking); tour_count of them invited
 */
 void tour_vrs_candidates(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    tplan_t const *plan = &scene->draft_plan;
     tour_cand_t *cand = NULL;
 
     tour_vrs_load(app, scene->draft.kind);
@@ -67,7 +63,6 @@ void tour_vrs_candidates(app_t *app)
         cand->vrs = i;
         scene->nb_cands++;
     }
-    scene->invites = plan->nb_phases > 0 ? plan_total(plan) : 16;
     tour_vrs_invite(app);
     tour_cands_order(scene, scene->draft.seeding);
 }

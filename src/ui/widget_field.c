@@ -124,13 +124,16 @@ static size_t focused_part(app_t *app, float const *rect, char *value,
 
 /*
 ** rect = {x, y, w, h}; returns 1 if this field was clicked; the text
-** after the right of the box is not drawn
+** after the right of the box is not drawn; while a number is typed in the
+** picker (widget_pick.c), the other fields leave it the cursor
 */
 int widget_field(app_t *app, float const *rect, char *value, int focused)
 {
     size_t first = 0;
     float x = 0;
 
+    if (app->picker.open == PICK_NUMBER && value != app->picker.text)
+        focused = 0;
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, rect)) {
         field_select_click(app, rect, value, focused);
         app->wg->mode = WG_IDLE;

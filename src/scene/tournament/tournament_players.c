@@ -132,6 +132,61 @@ int tour_checked(tourscene_t const *scene)
     return nb;
 }
 
+/*
+** players wanted in the tournament being created: those of its phases
+** planned, else scene->quick (from the VRS it follows the players checked
+** by hand, not when "Aucun" was clicked)
+*/
+int tour_count(tourscene_t const *scene)
+{
+    int nb = scene->draft_plan.nb_phases > 0
+        ? plan_total(&scene->draft_plan) : scene->quick;
+
+    return nb > scene->nb_cands ? scene->nb_cands : nb;
+}
+
+/*
+** the only way to change it: the first phase planned takes the
+** difference, the players are invited or checked again
+*/
+static void count_set(app_t *app, int nb)
+{
+    tourscene_t *scene = app->tourscene;
+    tplan_t *plan = &scene->draft_plan;
+
+    scene->quick = nb;
+    if (plan->nb_phases > 0) {
+        plan->phases[0].entrants += nb - plan_total(plan);
+        tour_plan_checks(app);
+    } else if (scene->draft.board == BOARD_VRS) {
+        tour_cands_no_entry(scene);
+        tour_vrs_invite(app);
+    }
+}
+
+/*
+** "- N +" from rect (the place of "-"), next to the VRS and over the list
+*/
+void tour_count_row(app_t *app, float const *rect)
+{
+    tourscene_t *scene = app->tourscene;
+    tplan_t const *plan = &scene->draft_plan;
+    int least = plan->nb_phases > 0 ? plan_total(plan)
+        - plan->phases[0].entrants + 2 : 2;
+    int nb = tour_count(scene);
+    int typed = 0;
+
+    if (widget_button(app, rect, "-") && nb > least)
+        count_set(app, nb - 1);
+    typed = widget_pick_number(app, (float [4]){rect[0] + 50, rect[1], 66,
+        rect[3]}, nb, least, scene->nb_cands);
+    if (typed >= least)
+        count_set(app, typed);
+    if (widget_button(app, (float [4]){rect[0] + 120, rect[1], rect[2],
+            rect[3]}, "+") && nb < scene->nb_cands)
+        count_set(app, nb + 1);
+}
+
 static int shown(app_t *app, rank_t const *rank)
 {
     if (rank->song)
@@ -176,6 +231,9 @@ static void check_click(tourscene_t *scene, int i)
         scene->cands[k].checked = on;
     scene->anchor = i;
     scene->swap = -1;
+    if (scene->mode == TOUR_CREATE && scene->draft.board == BOARD_VRS
+        && tour_checked(scene) >= 2)
+        scene->quick = tour_checked(scene);
 }
 
 static void row(app_t *app, int i, int seed, float y)
@@ -236,6 +294,8 @@ static void check_all(tourscene_t *scene, int on)
     tour_cands_no_entry(scene);
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = on;
+    if (on && scene->mode == TOUR_CREATE && scene->draft.board == BOARD_VRS)
+        scene->quick = scene->nb_cands;
 }
 
 /*
@@ -318,7 +378,8 @@ void tour_check_tier(app_t *app, tourscene_t *scene)
         tour_cands_no_entry(scene);
         strength_order(app, scene);
         if (scene->draft_plan.nb_phases == 0)
-            tier_pick(scene->draft.tier, scene->nb_cands, scene->quick, come);
+            tier_pick(scene->draft.tier, scene->nb_cands, tour_count(scene),
+                come);
         for (int k = scene->draft_plan.nb_phases - 1; k >= 0; k--)
             draw_phase(scene, k, come, left);
         for (int i = 0; i < scene->nb_cands; i++)
@@ -344,6 +405,9 @@ static int has_tier(tourscene_t const *scene)
     return 0;
 }
 
+/*
+** N of a phase being added
+*/
 static void quick_count(app_t *app, tourscene_t *scene, float y)
 {
     int typed = 0;
@@ -369,7 +433,7 @@ static void tier_rows(app_t *app, tourscene_t *scene)
 {
     float rect[4] = {1145, 236, 300, 48};
 
-    quick_count(app, scene, 236);
+    tour_count_row(app, (float [4]){960, 236, 48, 48});
     if (!has_tier(scene)) {
         if (app->wg->mode == WG_DRAW)
             widget_box(app, rect, 0);
