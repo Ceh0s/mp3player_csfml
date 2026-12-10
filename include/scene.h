@@ -792,7 +792,9 @@ typedef struct tour_cand_s {
 ** phase whose settings are shown, -1 = its list, plan_ask : template
 ** whose removal was asked), flist : scroll of the list of the formats,
 ** fmt_pick : id of the format of the list it comes from, fmt_saving :
-** 1 while its name is typed to keep it in the list, fmt_ask : format
+** format whose name is typed to keep it in the list (NULL = none),
+** save_name : this name, save_rect : where it is typed
+** (tournament_format_save.c), fmt_ask : format
 ** whose removal was asked (two clicks), quick : N of "Les N premiers",
 ** anchor : last row checked (Shift + click checks the rows between)
 ** page : phase, players or final standings under the tabs; final : the
@@ -857,7 +859,9 @@ typedef struct tourscene_s {
     bedit_t bedit;
     scroll_t flist;
     int fmt_pick;
-    int fmt_saving;
+    format_t *fmt_saving;
+    char save_name[TOURNEY_NAME];
+    float save_rect[4];
     int fmt_ask;
     int quick;
     int anchor;

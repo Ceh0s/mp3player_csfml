@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** a phase added to a tournament: its format chosen in the list (built-in
-** ones then those of the author, kept with a name), its settings for
+** ones then those of the author: tournament_format_save.c), its settings for
 ** this phase, and on the right its players: those qualified at once
 ** (in no phase yet), then the standings of the phase before
 */
@@ -162,7 +162,6 @@ void tour_phase_start(app_t *app)
     format_set(&scene->fmt, format_builtin(0));
     if (tour->nb_phases > 0)
         format_set(&scene->fmt, &tour->phases[tour->nb_phases - 1].fmt);
-    scene->fmt_saving = 0;
     scene->fmt_ask = 0;
     scene->swap = -1;
     scene->anchor = -1;
@@ -256,7 +255,6 @@ static int format_row(app_t *app, format_t const *fmt, int nb)
         format_set(&scene->fmt, fmt);
         scene->fmt_pick = fmt->id;
         scene->fmt_ask = 0;
-        scene->fmt_saving = 0;
     }
     return fmt->id > 0 && custom_icons(app, fmt, y);
 }
@@ -286,37 +284,6 @@ static void formats(app_t *app)
 }
 
 /*
-** its format kept in the list under the name typed
-*/
-static void save_format(app_t *app, float y)
-{
-    tourscene_t *scene = app->tourscene;
-    format_t *added = NULL;
-
-    if (!scene->fmt_saving) {
-        if (widget_icon_button(app, (float [4]){130, y, 520, 56}, ICON_SAVE,
-                "Enregistrer comme format")) {
-            scene->fmt_saving = 1;
-            scene->fmt.name[0] = '\0';
-        }
-        return;
-    }
-    widget_field(app, (float [4]){130, y, 640, 56}, scene->fmt.name,
-        !app->search.focus);
-    if (!widget_icon_tip(app, (float [4]){790, y + 6, 44, 44}, ICON_CHECK,
-            "Enregistrer") || scene->fmt.name[0] == '\0')
-        return;
-    scene->fmt.id = 0;
-    added = format_add(app->lib, &scene->fmt);
-    if (added) {
-        format_set(&scene->fmt, added);
-        scene->fmt_pick = added->id;
-        db_save_formats(app->lib);
-    }
-    scene->fmt_saving = 0;
-}
-
-/*
 ** the checked players become those of the phase, in their order
 */
 static void launch(app_t *app)
@@ -343,15 +310,14 @@ static void launch(app_t *app)
 
 /*
 ** a swiss phase resolved for the players checked: when it starts to
-** qualify and to put out, right of "Enregistrer comme format"
+** qualify and to put out, right of "Sauvegarder le format"
 */
 static void swiss_line(app_t *app, tourscene_t const *scene, float y)
 {
     format_t fmt = scene->fmt;
     char line[128];
 
-    if (fmt.type != FMT_SWISS || tour_checked(scene) < 2
-        || scene->fmt_saving)
+    if (fmt.type != FMT_SWISS || tour_checked(scene) < 2)
         return;
     format_resolve(&fmt, tour_checked(scene));
     for (int part = 0; part < 2; part++) {
@@ -368,7 +334,7 @@ static void bottom(app_t *app, tourscene_t *scene)
     char why[96];
     int ok = format_playable(&scene->fmt, tour_checked(scene), why);
 
-    save_format(app, y);
+    tour_format_save(app, &scene->fmt, (float [4]){130, y, 520, 56});
     if (app->wg->mode == WG_DRAW)
         swiss_line(app, scene, y);
     if (!ok)

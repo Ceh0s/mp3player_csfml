@@ -614,6 +614,7 @@ void tour_bedit_view(app_t *app)
         free(place);
         return;
     }
+    tour_format_save(app, be->fmt, (float [4]){1360, 36, 420, 56});
     top(app, be);
     columns(app, be);
     tour_bedit_panel(app, place);

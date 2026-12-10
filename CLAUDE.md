@@ -107,7 +107,8 @@ src/scene/             table des scènes
                        participants à droite (_players : cases, Maj + clic = plage,
                        deux clics sur des numéros = échange de têtes de série) ou
                        pool des catégories des manches (_pool), nouvelle phase
-                       (_phase_new : liste des formats, réglages _format_panel ;
+                       (_phase_new : liste des formats, réglages _format_panel,
+                       « Sauvegarder le format » : _format_save ;
                        page « Formats » : _format_page, ouverte depuis la liste
                        des tournois ou le crayon d'un format, modèles de tournoi :
                        _plan_edit, aussi phases prévues à la création :
@@ -620,7 +621,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10
+### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10 (faite)
 Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point :
 - **Fait** : un seul nombre de participants à la création d'un tournoi (`tour_count`,
   `tour_count_row`) : « - N + » à côté du VRS et au-dessus de la liste montrent et changent
@@ -655,6 +656,16 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
   vainqueurs sans suite du haut avant ceux du bas. « Partir de… » double élimination et la
   simulation par partie s'en servent. Banc d'essai : élimination directe + « Tour du bas »
   répété = la double élimination d'origine (3 à 64 joueurs), tournois existants identiques.
+
+### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10
+Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point :
+- **Fait** : « Sauvegarder le format » (`tournament_format_save.c`), dans l'éditeur de bracket
+  et sous les réglages d'une phase (ajoutée, prévue, d'un modèle), à la place d'« Enregistrer
+  comme format » : un format de l'auteur (retrouvé par son id, sinon son nom) est mis à jour
+  dans la liste ; un format d'origine ou inconnu demande un nom (Entrée ou la coche ; Échap ou
+  un clic ailleurs annule ; nom déjà pris refusé). « Format sauvegardé » estompé si la liste a
+  déjà les mêmes réglages (`format_same`) ; estompé aussi si le bracket a un problème. Sans
+  lui, les changements ne valent que pour le tournoi ou le modèle en cours.
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :

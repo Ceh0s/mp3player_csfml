@@ -38,8 +38,7 @@ static int typing(app_t *app)
             || (app->tourscene->mode == TOUR_FORMAT
                 && (app->tourscene->fmt_open
                     || app->tourscene->plan_open))
-            || (app->tourscene->mode == TOUR_PHASE
-                && app->tourscene->fmt_saving)
+            || app->tourscene->fmt_saving
             || app->tourscene->renaming
             || (app->tourscene->mode == TOUR_BEDIT
                 && app->tourscene->bedit.col_edit >= 0));

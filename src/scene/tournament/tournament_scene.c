@@ -57,6 +57,8 @@ static void escape(app_t *app)
         scene->sim_open = 0;
     else if (scene->info >= 0)
         scene->info = -1;
+    else if (scene->fmt_saving)
+        scene->fmt_saving = NULL;
     else if (scene->renaming)
         tour_rename_end(app, 0);
     else if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0)
@@ -69,8 +71,6 @@ static void escape(app_t *app)
         tour_format_close(app, 0);
     else if (scene->mode == TOUR_FORMAT)
         tour_formats_leave(app);
-    else if (scene->mode == TOUR_PHASE && scene->fmt_saving)
-        scene->fmt_saving = 0;
     else if (scene->mode == TOUR_PHASE)
         tour_phase_leave(app);
     else if (scene->mode == TOUR_CREATE && scene->draft_phase >= 0)
@@ -133,6 +133,11 @@ static void key(app_t *app, sfKeyCode code)
     }
     if (scene->sim_open || scene->sim_running || scene->info >= 0)
         return;
+    if (scene->fmt_saving) {
+        if (code == sfKeyEnter)
+            tour_format_save_end(app);
+        return;
+    }
     if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0
         && code == sfKeyEnter)
         tour_bedit_name_end(app, 1);
@@ -181,15 +186,17 @@ void tour_event(app_t *app, sfEvent *event)
 {
     tourscene_t *scene = app->tourscene;
 
+    if (event->type == sfEvtTextEntered && scene->fmt_saving) {
+        text_input_n(app, scene->save_name, TOURNEY_NAME,
+            event->text.unicode);
+        return;
+    }
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_CREATE)
         tour_create_text(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_BEDIT)
         tour_bedit_type(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->renaming)
         text_input_n(app, scene->rename, TOURNEY_NAME, event->text.unicode);
-    if (event->type == sfEvtTextEntered && scene->mode == TOUR_PHASE
-        && scene->fmt_saving)
-        text_input_n(app, scene->fmt.name, TOURNEY_NAME, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_FORMAT
         && scene->plan_open)
         text_input_n(app, scene->plan_edit.name, TOURNEY_NAME,
@@ -218,6 +225,7 @@ void tour_event(app_t *app, sfEvent *event)
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;
+    tour_format_save_click(app);
     app->wg->mode = WG_CLICK;
     build(app);
     app->wg->mode = WG_DRAW;

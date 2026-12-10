@@ -471,6 +471,9 @@ int tour_plan_launch(app_t *app);
 int tour_plan_left(app_t *app);
 int tour_phase_follow(app_t *app);
 void tour_phase_leave(app_t *app);
+void tour_format_save(app_t *app, format_t *fmt, float const *rect);
+void tour_format_save_end(app_t *app);
+void tour_format_save_click(app_t *app);
 void tour_phase_candidates(app_t *app);
 void tour_format_settings(app_t *app, format_t *fmt, float x, float y);
 int tour_choice(app_t *app, float const *rect, char const *name, int on);
@@ -1286,6 +1289,7 @@ int format_set(format_t *dst, format_t const *src);
 int bracket_resize(format_t *fmt, int nb);
 char const *custom_column_name(format_t const *fmt, int col, int lower);
 int custom_name_column(format_t *fmt, int col, int lower, char const *name);
+int format_same(format_t const *a, format_t const *b);
 void plan_phases_free(tplan_t *plan);
 phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
     int const *players, int nb);

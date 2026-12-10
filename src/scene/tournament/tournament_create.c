@@ -423,7 +423,7 @@ static int count_ok(app_t *app, tourscene_t *scene, int nb, float y)
     if (plan->nb_phases == 0 || plan_total(plan) == nb)
         return 1;
     snprintf(line, sizeof(line), "%d / %d joueurs", nb, plan_total(plan));
-    widget_text(app, line, (float [3]){1150, y + 16, 22}, &gray);
+    widget_text(app, line, (float [3]){1430, y - 34, 20}, &gray);
     return 0;
 }
 
@@ -476,7 +476,7 @@ static void tier_row(app_t *app, tournament_t *draft)
 */
 static void fields(app_t *app, tourscene_t *scene)
 {
-    int free_keys = !app->search.focus;
+    int free_keys = !app->search.focus && !scene->fmt_saving;
 
     if (!scene->prize_typed)
         snprintf(scene->prize, sizeof(scene->prize), "%ld",

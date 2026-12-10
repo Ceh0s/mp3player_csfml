@@ -352,6 +352,9 @@ static void phase_settings(app_t *app, plan_edit_t const *edit)
         return;
     }
     tour_format_settings(app, &ph->fmt, EDIT_X, 350);
+    if (app->tourscene->mode != TOUR_BEDIT)
+        tour_format_save(app, &ph->fmt, (float [4]){EDIT_X,
+            840 + app->extra_h, 410, 56});
 }
 
 /*
@@ -372,7 +375,7 @@ void tour_plan_view(app_t *app)
 
     widget_text(app, "Nom", (float [3]){EDIT_X, 176, 24}, &sfWhite);
     widget_field(app, (float [4]){EDIT_X, 212, 760, 52},
-        scene->plan_edit.name, !app->search.focus);
+        scene->plan_edit.name, !app->search.focus && !scene->fmt_saving);
     tour_plan_phases(app, &(plan_edit_t){&scene->plan_edit,
         &scene->plan_phase, 1, 0});
     if (scene->plan_open && widget_icon_button(app, (float [4]){1430,

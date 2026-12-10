@@ -89,6 +89,68 @@ int format_set(format_t *dst, format_t const *src)
     return 0;
 }
 
+static int same_match(bmatch_t const *a, bmatch_t const *b)
+{
+    for (int s = 0; s < 2; s++)
+        if (a->kind[s] != b->kind[s] || a->place[s] != b->place[s]
+            || (a->kind[s] != SRC_NONE && a->value[s] != b->value[s]))
+            return 0;
+    return a->col == b->col && a->bo == b->bo && a->cond == b->cond
+        && a->y == b->y && a->lower == b->lower;
+}
+
+static int same_bracket(format_t const *a, format_t const *b)
+{
+    if (a->nb_cols != b->nb_cols || a->nb_matches != b->nb_matches)
+        return 0;
+    for (int i = 0; i < a->nb_matches; i++)
+        if (!same_match(&a->matches[i], &b->matches[i]))
+            return 0;
+    for (int c = 0; c < 2 * a->nb_cols; c++)
+        if (strcmp(custom_column_name(a, c / 2, c % 2),
+                custom_column_name(b, c / 2, c % 2)) != 0)
+            return 0;
+    return 1;
+}
+
+/*
+** groups and swiss: the sizes given by the number of players (modulable)
+** do not count
+*/
+static int same_rounds(format_t const *a, format_t const *b)
+{
+    if (a->modulable != b->modulable
+        || memcmp(a->ties, b->ties, sizeof(a->ties)) != 0)
+        return 0;
+    if (a->type == FMT_SWISS)
+        return a->pairing == b->pairing && (a->modulable
+            || (a->wins == b->wins && a->losses == b->losses));
+    return a->advance == b->advance && (a->modulable
+        ? a->group_size == b->group_size : a->nb_groups == b->nb_groups);
+}
+
+/*
+** 1 if both are played the same way (only the settings of their type
+** count, not their names)
+*/
+int format_same(format_t const *a, format_t const *b)
+{
+    if (a->type != b->type || a->bo != b->bo)
+        return 0;
+    if (a->type == FMT_CUSTOM)
+        return same_bracket(a, b);
+    if (a->type == FMT_GROUPS)
+        return same_rounds(a, b);
+    if (a->bo_final != b->bo_final)
+        return 0;
+    if (a->type == FMT_SWISS)
+        return same_rounds(a, b);
+    if ((a->qualify > 1 || b->qualify > 1) && a->qualify != b->qualify)
+        return 0;
+    return a->type == FMT_SINGLE ? a->third == b->third
+        : a->reset == b->reset;
+}
+
 /*
 ** room for nb matches (nb_matches does not change); returns 84 if the
 ** memory is missing (the matches are kept)
