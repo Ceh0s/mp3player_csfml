@@ -34,16 +34,16 @@ static void save(app_t *app)
 static void listen(app_t *app, song_t *song)
 {
     player_t *player = app->player;
-    float rect[4] = {1520, 130, 260, 56};
+    float rect[4] = {1520, 116, 260, 54};
     int playing = player->song == song && player->music
         && sfMusic_getStatus(player->music) == sfPlaying;
 
     if (!song->present) {
-        widget_text(app, "Fichier absent", (float [3]){1540, 145, 22},
+        widget_text(app, "Fichier absent", (float [3]){1540, 131, 22},
             &gray);
         return;
     }
-    volume_bar(app, (float [4]){1260, 196, 520, 48});
+    volume_bar(app, (float [4]){1260, 174, 520, 48});
     if (!widget_icon_button(app, rect, playing ? ICON_PAUSE : ICON_PLAY,
             playing ? "Pause" : "Écouter"))
         return;
@@ -60,7 +60,7 @@ static void listen(app_t *app, song_t *song)
 */
 static void notes_button(app_t *app)
 {
-    float rect[4] = {1240, 130, 260, 56};
+    float rect[4] = {1240, 116, 260, 54};
 
     if (widget_icon_button(app, rect, ICON_CLOCK, "Découverte"))
         edit_notes_open(app);
@@ -73,25 +73,35 @@ static void stats_button(app_t *app, edit_t *edit)
 {
     rank_t rank = {edit->song, NULL, 0, 0, 0, 0, 0};
 
-    if (widget_icon_button(app, (float [4]){960, 130, 260, 56}, ICON_CHART,
+    if (widget_icon_button(app, (float [4]){960, 116, 260, 54}, ICON_CHART,
             "Stats"))
         stat_panel_open(app, &edit->stats, &rank);
 }
 
-static void header(app_t *app, edit_t *edit)
+/*
+** the tag and the file, a line each, left of the volume bar
+*/
+static void source_lines(app_t *app, song_t const *song)
 {
     char info[NAME_LEN * 3];
 
-    snprintf(info, sizeof(info), "Tag ID3 : %s - %s    |    Fichier : %s",
-        edit->song->src_artists ? edit->song->src_artists : "?",
-        edit->song->src_title ? edit->song->src_title : "?",
-        edit->song->file ? edit->song->file : "?");
+    snprintf(info, sizeof(info), "Tag ID3 : %s - %s",
+        song->src_artists ? song->src_artists : "?",
+        song->src_title ? song->src_title : "?");
+    widget_fit(app, info, (float [4]){130, 174, 20, 1100}, &gray);
+    snprintf(info, sizeof(info), "Fichier : %s", song->file ? song->file
+        : "?");
+    widget_fit(app, info, (float [4]){130, 200, 20, 1100}, &gray);
+}
+
+static void header(app_t *app, edit_t *edit)
+{
     widget_text(app, "Modifier la musique", (float [3]){130, 125, 40},
         &sfWhite);
     listen(app, edit->song);
     notes_button(app);
     stats_button(app, edit);
-    widget_text(app, info, (float [3]){130, 180, 22}, &gray);
+    source_lines(app, edit->song);
     widget_text(app, "Titre", (float [3]){130, 228, 26}, &sfWhite);
     if (widget_field(app, (float [4]){130, 265, 1100, 56}, edit->title,
             edit->focus == FOCUS_TITLE))
