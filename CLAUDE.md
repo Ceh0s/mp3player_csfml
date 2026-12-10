@@ -621,6 +621,12 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.49 — `Features_and_bugs.md` du 2026-12-10 (troisième liste)
+Plan : `docs/plans/phase_4.49_bo_3e_place_noms_phases.md`, un commit par bug :
+- **Fait** : le match pour la 3e place se joue dans le BO des matchs (`bo`), plus dans celui
+  de la finale. Une 3e place d'avant qui a plus de victoires que ce BO n'en permet garde
+  celui de la finale, donc son résultat (`third_games`, `stage_single.c`).
+
 ### Phase 4.48 — `Features_and_bugs.md` du 2026-12-10 (deuxième liste)
 Plan : `docs/plans/phase_4.48_simulation_raccourci.md`, un commit par point :
 - **Fait** : la fenêtre « Simuler » garde ses réglages : « Jusqu'où » dans `settings.tsv`

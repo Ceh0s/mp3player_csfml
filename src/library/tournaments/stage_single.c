@@ -5,7 +5,8 @@
 ** single elimination phase, played again from its seeds and its games:
 ** the winner of a match goes up to the next round, a player alone (bye)
 ** goes up at once; the round r starts at m[size - (size >> r)], the
-** match for the third place is the second match of the last round; with
+** match for the third place is the second match of the last round, with
+** as many games as the matches before the final; with
 ** fmt.qualify, it stops at the round that leaves as many players (the
 ** rounds after it are hidden), its winners are qualified
 */
@@ -75,6 +76,7 @@ static void layout(stage_t *st, int third)
     m->from[0] = -1;
     m->from[1] = -1;
     m->tag = 1;
+    m->need = st->fmt.bo / 2 + 1;
     if (m->y + TOUR_BOX_H + 8 > st->height)
         st->height = m->y + TOUR_BOX_H + 8;
 }
@@ -170,6 +172,24 @@ static void standings(stage_t *st, int third)
     st->done = m->winner >= 0 && (!third || st->m[st->size - 1].winner >= 0);
 }
 
+/*
+** before 2026-12-10 the match for the third place had the games of the
+** final: more wins than it can have now tell one played then, its result
+** is kept
+*/
+static void third_games(tournament_t const *tour, stage_t *st)
+{
+    int index = st->size - 1;
+    tmatch_t *m = &st->m[index];
+    int wins[2] = {0, 0};
+
+    for (int i = st->first[index]; i < st->first[index + 1]; i++)
+        for (int side = 0; side < 2; side++)
+            wins[side] += tour->games[st->order[i]].winner == m->ids[side];
+    if (wins[0] > m->need || wins[1] > m->need)
+        m->need = st->fmt.bo_final / 2 + 1;
+}
+
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
 {
     int third = 0;
@@ -199,8 +219,10 @@ int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
             stage_settle(tour, st, st->base[r] + k);
             advance(st, r, k, third);
         }
-    if (third)
+    if (third) {
+        third_games(tour, st);
         stage_settle(tour, st, st->size - 1);
+    }
     stage_players(st, ph);
     standings(st, third);
     stage_sort_rank(st);
