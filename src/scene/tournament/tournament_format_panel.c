@@ -275,14 +275,18 @@ static void swiss_switches(app_t *app, format_t *fmt, float x, float y)
 }
 
 /*
-** a free bracket: the games of a new match, its players and matches,
-** its editor
+** a free bracket: the games of its matches (those set apart in its
+** editor keep theirs), its players and matches, its editor
 */
 static void custom_rows(app_t *app, format_t *fmt, float x, float y)
 {
     char text[64];
+    int shown = custom_bo(fmt);
+    int bo = shown;
 
-    bo_row(app, "Matchs", &fmt->bo, (float [2]){x, y});
+    bo_row(app, "Matchs", &bo, (float [2]){x, y});
+    if (bo != shown)
+        custom_set_bo(fmt, bo);
     snprintf(text, sizeof(text), "%d joueurs  -  %d matchs",
         custom_seeds(fmt), fmt->nb_matches);
     widget_text(app, text, (float [3]){x, y + PANEL_ROW + 12, 24}, &gray);

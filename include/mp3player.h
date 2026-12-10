@@ -1432,6 +1432,8 @@ int custom_from_hybrid(format_t *fmt, int upper, int low, int const *end);
 int double_both(stage_t const *st);
 int double_upper_feed(int size, int j, int k);
 int custom_add(format_t *fmt, int col, int lower);
+int custom_bo(format_t const *fmt);
+void custom_set_bo(format_t *fmt, int bo);
 int custom_set_lower(format_t *fmt, int i, int lower);
 int custom_has_lower(format_t const *fmt);
 void custom_used(format_t const *fmt, char *used);

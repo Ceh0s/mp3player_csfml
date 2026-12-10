@@ -387,6 +387,7 @@ static void generator(app_t *app, bedit_t *be)
         be->gen_ask = 1;
         return;
     }
+    be->fmt->bo = custom_bo(be->fmt);
     if (be->gen_double && (be->gen_low > 0 || be->gen_cross))
         custom_from_hybrid(be->fmt, be->gen_size, be->gen_low,
             (int [2]){be->gen_cross, be->gen_reset});

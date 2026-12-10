@@ -106,11 +106,46 @@ static int column_end(format_t const *fmt, int col)
 }
 
 /*
-** a match at the bottom of a block of the column col (bo of the format, its
+** the games of most of its matches (those of the format if none has more)
+*/
+int custom_bo(format_t const *fmt)
+{
+    int values[3] = {1, 3, 5};
+    int count[3] = {0, 0, 0};
+    int best = fmt->bo;
+    int most = 0;
+
+    for (int i = 0; i < fmt->nb_matches; i++)
+        for (int k = 0; k < 3; k++)
+            count[k] += fmt->matches[i].bo == values[k];
+    for (int k = 0; k < 3; k++)
+        if (count[k] > most || (count[k] == most && values[k] == fmt->bo)) {
+            most = count[k];
+            best = values[k];
+        }
+    return most > 0 ? best : fmt->bo;
+}
+
+/*
+** other games for all of them, but the matches set apart (a final)
+*/
+void custom_set_bo(format_t *fmt, int bo)
+{
+    int before = custom_bo(fmt);
+
+    for (int i = 0; i < fmt->nb_matches; i++)
+        if (fmt->matches[i].bo == before)
+            fmt->matches[i].bo = bo;
+    fmt->bo = bo;
+}
+
+/*
+** a match at the bottom of a block of the column col (games of most of them, its
 ** sides empty); returns its index, -1 if the memory is missing
 */
 int custom_add(format_t *fmt, int col, int lower)
 {
+    int bo = custom_bo(fmt);
     int at = block_end(fmt, col, lower);
     bmatch_t *m = NULL;
 
@@ -119,7 +154,7 @@ int custom_add(format_t *fmt, int col, int lower)
     m = &fmt->matches[fmt->nb_matches];
     memset(m, 0, sizeof(bmatch_t));
     m->col = col;
-    m->bo = fmt->bo;
+    m->bo = bo;
     m->cond = -1;
     m->lower = lower;
     fmt->nb_matches++;
