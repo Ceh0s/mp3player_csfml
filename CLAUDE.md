@@ -629,6 +629,11 @@ Plan : `docs/plans/phase_4.48_simulation_raccourci.md`, un commit par point :
   partie sans match à jouer : la suivante qui en a un (`stage_part_follow` : Groupe A →
   Groupe B, Haut → Bas), sinon « Tout ». Le match choisi au clavier reste celui de « Ce
   match » (la fenêtre ne réaffiche plus la phase si elle l'est déjà).
+- **Fait** : raccourci « Tournois : simuler » (`SC_SIMULATE`, S par défaut, réglable, écrit
+  dans le bouton) : sur la page d'un tournoi, S ouvre ou ferme la fenêtre, Entrée lance
+  (`tour_sim_key`). S reste « Lecture aléatoire » partout ailleurs, match compris : cette
+  touche seule peut être partagée avec un raccourci du lecteur (`shortcut_taken`), et le
+  lecteur l'ignore sur la page d'un tournoi (`shortcut_run`).
 
 ### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10 (faite)
 Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point :

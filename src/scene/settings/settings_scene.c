@@ -9,7 +9,7 @@
 #include "mp3player.h"
 
 #define SHORTCUT_TOP 185
-#define SHORTCUT_H 46
+#define SHORTCUT_H 43
 
 static const sfColor gray = {180, 180, 180, 255};
 
@@ -107,7 +107,7 @@ static void shortcuts(app_t *app)
 
 /*
 ** the keys that already do something are not taken, nor one of another
-** shortcut (named)
+** shortcut (named, see shortcut_taken)
 */
 static void take_key(app_t *app, sfKeyCode code)
 {
@@ -115,7 +115,7 @@ static void take_key(app_t *app, sfKeyCode code)
         sfKeyLeft, sfKeyRight, sfKeyF11, sfKeyBackspace, sfKeyUnknown};
     setscene_t *scene = app->settings;
     int i = scene->wait_key - 1;
-    int other = shortcut_of(app, code);
+    int other = shortcut_taken(app, i, code);
 
     if (code == sfKeyEscape) {
         scene->wait_key = 0;
@@ -124,7 +124,7 @@ static void take_key(app_t *app, sfKeyCode code)
     for (size_t k = 0; k < sizeof(used) / sizeof(used[0]); k++)
         if (code == used[k])
             return;
-    if (other >= 0 && other != i) {
+    if (other >= 0) {
         scene->taken = other;
         return;
     }

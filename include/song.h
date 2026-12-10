@@ -581,6 +581,7 @@ typedef enum shortcut_id_e {
     SC_NOW,
     SC_ACTION,
     SC_DELETE,
+    SC_SIMULATE,
     NB_SHORTCUTS
 } shortcut_id_t;
 

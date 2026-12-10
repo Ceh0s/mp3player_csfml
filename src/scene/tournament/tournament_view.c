@@ -200,6 +200,7 @@ static int take_back(app_t *app, tourscene_t *scene, float y)
 static void simulate(app_t *app, tourscene_t *scene, float y)
 {
     char line[48];
+    char key[32];
 
     if (scene->sim_running) {
         snprintf(line, sizeof(line), "Simulation : %d manches",
@@ -207,9 +208,10 @@ static void simulate(app_t *app, tourscene_t *scene, float y)
         widget_text(app, line, (float [3]){1020, y + 14, 24}, &sfWhite);
         return;
     }
-    if (scene->tour->nb_phases > 0 && !scene->last_done
-        && widget_icon_button(app, (float [4]){1040, y, 320, 56},
-            ICON_DICE, "Simuler"))
+    snprintf(line, sizeof(line), "Simuler (%s)",
+        key_name(app->lib->settings.keys[SC_SIMULATE], key));
+    if (tour_sim_ready(scene) && widget_icon_button(app,
+            (float [4]){1040, y, 320, 56}, ICON_DICE, line))
         tour_sim_open(app);
 }
 

@@ -131,6 +131,8 @@ static void key(app_t *app, sfKeyCode code)
         escape(app);
         return;
     }
+    if (scene->mode == TOUR_BRACKET && tour_sim_key(app, code))
+        return;
     if (scene->sim_open || scene->sim_running || scene->info >= 0)
         return;
     if (scene->fmt_saving) {

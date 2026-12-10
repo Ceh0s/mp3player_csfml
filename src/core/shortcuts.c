@@ -4,8 +4,9 @@
 ** File description:
 ** keyboard shortcuts, each one changed in the settings (settings.tsv):
 ** those of the player work on every screen where nothing is typed (keys
-** of YouTube Music by default); the action key and Delete only in the
-** tournaments
+** of YouTube Music by default); the action key, Delete and the simulation
+** only in the tournaments. The key of the simulation may be one of the
+** player too (S): on the page of a tournament, it only simulates
 */
 
 #include "mp3player.h"
@@ -24,7 +25,8 @@ static const shortcut_t table[NB_SHORTCUTS] = {
     {"key_repeat", "Boucle", sfKeyR, 1},
     {"key_now", "En écoute", sfKeyQ, 1},
     {"action_key", "Tournois : choisir un match", sfKeyTab, 0},
-    {"key_delete", "Bracket libre : retirer", sfKeyDelete, 0}
+    {"key_delete", "Bracket libre : retirer", sfKeyDelete, 0},
+    {"key_simulate", "Tournois : simuler", sfKeyS, 0}
 };
 
 shortcut_t const *shortcut_get(int index)
@@ -35,13 +37,31 @@ shortcut_t const *shortcut_get(int index)
 }
 
 /*
-** the shortcut of the key code, -1 if none
+** the shortcut of the key code (the one of the player if it has two), -1
+** if none
 */
 int shortcut_of(app_t *app, int code)
 {
     for (int i = 0; i < NB_SHORTCUTS; i++)
         if (app->lib->settings.keys[i] == code)
             return i;
+    return -1;
+}
+
+/*
+** another shortcut that keeps the key code from being given to this one,
+** -1 if none
+*/
+int shortcut_taken(app_t *app, int index, int code)
+{
+    for (int i = 0; i < NB_SHORTCUTS; i++) {
+        if (i == index || app->lib->settings.keys[i] != code)
+            continue;
+        if ((index == SC_SIMULATE && table[i].global)
+            || (i == SC_SIMULATE && table[index].global))
+            continue;
+        return i;
+    }
     return -1;
 }
 
@@ -97,6 +117,10 @@ void shortcut_run(app_t *app, int code)
 {
     int shortcut = shortcut_of(app, code);
 
+    if (app->scene == TOURNAMENT && app->tourscene
+        && app->tourscene->mode == TOUR_BRACKET
+        && code == app->lib->settings.keys[SC_SIMULATE])
+        return;
     if (shortcut >= 0 && table[shortcut].global)
         player_shortcut(app, shortcut);
 }

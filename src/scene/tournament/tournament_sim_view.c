@@ -57,6 +57,15 @@ static void set_scope(app_t *app, int scope)
 }
 
 /*
+** a match is left to play in the last phase
+*/
+int tour_sim_ready(tourscene_t const *scene)
+{
+    return scene->tour->nb_phases > 0 && !scene->last_done
+        && !scene->sim_running;
+}
+
+/*
 ** the window opens on the last phase with the choices made before (the
 ** keyboard cursor stays on its match); a part or a column already played
 ** gives way to the next one, "Fin du tournoi" to the end of the phase
@@ -291,6 +300,29 @@ static void start(app_t *app)
     scene->sim_open = 0;
     scene->navigate = 0;
     scene->sim_running = 1;
+}
+
+/*
+** on the page of a tournament: the key of the simulation opens the window
+** or closes it, Enter starts; returns 1 if the key was used
+*/
+int tour_sim_key(app_t *app, sfKeyCode code)
+{
+    tourscene_t *scene = app->tourscene;
+    int simulate = (int)code == app->lib->settings.keys[SC_SIMULATE];
+
+    if (scene->sim_open) {
+        if (code == sfKeyEnter)
+            start(app);
+        else if (simulate)
+            scene->sim_open = 0;
+        return 1;
+    }
+    if (!simulate || scene->renaming || scene->info >= 0)
+        return 0;
+    if (tour_sim_ready(scene))
+        tour_sim_open(app);
+    return 1;
 }
 
 /*
