@@ -4,7 +4,8 @@
 ** File description:
 ** matches of a free bracket placed by hand in its editor: a match held
 ** and moved follows the mouse (on a grid of half a box if it is on) and
-** goes to the column it is dropped on; the arrows move the match chosen
+** goes to the column and the block (upper or lower bracket) it is dropped
+** on; the arrows move the match chosen
 ** (up / down by a step, left / right to the next column); a zone drawn
 ** from an empty place groups its matches, moved or removed together
 ** (custom_group.c)
@@ -18,7 +19,7 @@
 #define GRID_STEP (TOUR_UNIT / 2)
 
 /*
-** a height on the grid (if it is on), never over the top of the bracket
+** a height in a block, on the grid (if it is on), never over its top
 */
 static int snap(app_t *app, float y)
 {
@@ -87,22 +88,79 @@ int tour_bedit_drawn_col(bedit_t const *be, int i)
 }
 
 /*
-** the grouped matches go d pixels lower (higher if d < 0), never over
-** the top of the bracket
+** top of a block in the preview
 */
-static void group_lift(bedit_t *be, float d)
+static int block_top(bedit_t const *be, int lower)
 {
-    stage_t const *st = &be->stage;
-    float top = -1;
+    return lower ? roundf(be->stage.lower_y) : 0;
+}
 
-    for (int i = 0; i < st->nb && i < be->fmt->nb_matches; i++)
-        if (be->fmt->matches[i].grouped && (top < 0 || st->m[i].y < top))
-            top = st->m[i].y;
-    if (top >= 0 && top + d < GRID_STEP)
-        d = GRID_STEP - top;
-    for (int i = 0; i < st->nb && i < be->fmt->nb_matches; i++)
-        if (be->fmt->matches[i].grouped)
-            be->fmt->matches[i].y = roundf(st->m[i].y + d);
+/*
+** the block of the grouped matches, -1 if they are in both
+*/
+static int group_block(format_t const *fmt)
+{
+    int block = -2;
+
+    for (int i = 0; i < fmt->nb_matches; i++) {
+        if (!fmt->matches[i].grouped)
+            continue;
+        if (block != -2 && block != fmt->matches[i].lower)
+            return -1;
+        block = fmt->matches[i].lower;
+    }
+    return block;
+}
+
+/*
+** the matches held are drawn where the mouse brings them
+*/
+void tour_bedit_held(bedit_t *be)
+{
+    stage_t *st = &be->stage;
+
+    if (be->drag < 0 || !be->drag_moved || be->drag >= be->fmt->nb_matches)
+        return;
+    for (int i = 0; i < st->nb && i < be->fmt->nb_matches; i++) {
+        if (i != be->drag && !(be->fmt->matches[i].grouped
+                && be->fmt->matches[be->drag].grouped))
+            continue;
+        st->m[i].y += be->drag_dy;
+        if (st->m[i].y + TOUR_UNIT / 2 + 8 > st->height)
+            st->height = st->m[i].y + TOUR_UNIT / 2 + 8;
+    }
+}
+
+/*
+** the grouped matches stay where they are drawn, d pixels lower (higher
+** if d < 0) but never over the top of their block; lower : block they go
+** to (-1 = each keeps its own), all of them or they do not move
+*/
+static void group_place(bedit_t *be, float d, int lower)
+{
+    format_t *fmt = be->fmt;
+    size_t size = fmt->nb_matches * sizeof(bmatch_t);
+    bmatch_t *before = malloc(size + 1);
+    int least = GRID_STEP;
+    bmatch_t *m = NULL;
+
+    if (!before)
+        return;
+    memcpy(before, fmt->matches, size);
+    for (int i = 0; i < be->stage.nb && i < fmt->nb_matches; i++) {
+        m = &fmt->matches[i];
+        if (!m->grouped)
+            continue;
+        m->y = roundf(be->stage.m[i].y + d) - block_top(be, lower < 0
+            ? m->lower : lower);
+        least = m->y < least ? m->y : least;
+    }
+    for (int i = 0; i < fmt->nb_matches; i++)
+        if (fmt->matches[i].grouped)
+            fmt->matches[i].y += GRID_STEP - least;
+    if (lower >= 0 && custom_group_lower(fmt, lower) == 84)
+        memcpy(fmt->matches, before, size);
+    free(before);
 }
 
 /*
@@ -194,48 +252,48 @@ static void zone_hold(app_t *app, bedit_t *be, int down)
 }
 
 /*
-** the match i goes to the column col, one column at a time; stops where
-** a move is refused (a source would come after it); returns its index
+** let go: a match alone is moved as a group of one, then chosen
 */
-static int to_column(format_t *fmt, int i, int col)
-{
-    int step = col > fmt->matches[i].col ? 1 : -1;
-    int before = 0;
-
-    while (fmt->matches[i].col != col) {
-        before = fmt->matches[i].col;
-        i = custom_move(fmt, i, step, 1);
-        if (fmt->matches[i].col == before)
-            break;
-    }
-    return i;
-}
-
 static void drop(bedit_t *be)
 {
-    if (be->fmt->matches[be->drag].grouped)
-        group_shift(be, be->drag_col - be->fmt->matches[be->drag].col);
-    else
-        be->sel = to_column(be->fmt, be->drag, be->drag_col);
+    format_t *fmt = be->fmt;
+    int alone = !fmt->matches[be->drag].grouped;
+    int cols = be->drag_col - fmt->matches[be->drag].col;
+
+    fmt->matches[be->drag].grouped = 1;
+    group_place(be, 0, group_block(fmt) < 0 ? -1 : be->drag_low);
+    group_shift(be, cols);
+    for (int i = 0; alone && i < fmt->nb_matches; i++)
+        if (fmt->matches[i].grouped)
+            be->sel = i;
+    if (alone)
+        custom_group_clear(fmt);
     be->side = -1;
     be->drag = -1;
 }
 
+/*
+** the match held follows the mouse: on the grid of the block under it (a
+** group in both blocks does not change of block)
+*/
 static void hold(app_t *app, bedit_t *be)
 {
+    bmatch_t const *m = &be->fmt->matches[be->drag];
+    float y = be->drag_y + app->mouse.y - be->press[1];
     float moved = fabsf(app->mouse.y - be->press[1])
         + fabsf(app->mouse.x - be->press[0]);
+    int top = 0;
 
     if (!be->drag_moved && moved < DRAG_START)
         return;
     be->drag_moved = 1;
     app->scroll_held = 1;
-    if (be->fmt->matches[be->drag].grouped)
-        group_lift(be, snap(app, be->drag_y + app->mouse.y - be->press[1])
-            - be->stage.m[be->drag].y);
-    else
-        be->fmt->matches[be->drag].y = snap(app, be->drag_y
-            + app->mouse.y - be->press[1]);
+    be->drag_low = be->stage.lower_y > 0
+        && y >= be->stage.lower_y - CUSTOM_LOWER_GAP / 2;
+    if (m->grouped && group_block(be->fmt) < 0)
+        be->drag_low = m->lower;
+    top = block_top(be, be->drag_low);
+    be->drag_dy = top + snap(app, y - top) - be->drag_y;
     be->drag_col = column_at(app, be);
 }
 
@@ -256,7 +314,9 @@ static void press(app_t *app, bedit_t *be)
             custom_group_clear(be->fmt);
         be->del_ask = 0;
         be->drag_y = be->stage.m[be->drag].y;
+        be->drag_dy = 0;
         be->drag_col = be->fmt->matches[be->drag].col;
+        be->drag_low = be->fmt->matches[be->drag].lower;
     } else if (in_preview(app))
         be->zone = 1;
 }
@@ -297,7 +357,7 @@ void tour_bedit_drag(app_t *app)
 static int group_arrow(bedit_t *be, sfKeyCode code)
 {
     if (code == sfKeyUp || code == sfKeyDown) {
-        group_lift(be, code == sfKeyUp ? -GRID_STEP : GRID_STEP);
+        group_place(be, code == sfKeyUp ? -GRID_STEP : GRID_STEP, -1);
         return 1;
     }
     if (code == sfKeyLeft || code == sfKeyRight) {
@@ -323,7 +383,7 @@ int tour_bedit_arrow(app_t *app, sfKeyCode code)
         || be->sel >= be->fmt->nb_matches || be->sel >= be->stage.nb)
         return 0;
     m = &be->fmt->matches[be->sel];
-    y = be->stage.m[be->sel].y;
+    y = be->stage.m[be->sel].y - block_top(be, m->lower);
     if (code == sfKeyUp || code == sfKeyDown) {
         m->y = snap(app, y + (code == sfKeyUp ? -GRID_STEP : GRID_STEP));
         return 1;

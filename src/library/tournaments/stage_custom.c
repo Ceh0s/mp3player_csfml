@@ -7,7 +7,8 @@
 ** past the players of the phase) or the winner / loser of an earlier
 ** match; a winner or loser who goes nowhere after its match gets its
 ** place (given by hand, else the automatic one); the drawing follows the
-** columns, a match at the height of the matches whose winners it takes
+** columns, a match at the height of the matches whose winners it takes,
+** the lower bracket (if it has one) under the upper one
 */
 
 #include "mp3player.h"
@@ -18,7 +19,7 @@
 ** used[2 * i + out] = 1 if the winner (out 0) or the loser (out 1) of
 ** the match i goes to another match
 */
-static void outputs_used(format_t const *fmt, char *used)
+void custom_used(format_t const *fmt, char *used)
 {
     bmatch_t const *m = NULL;
 
@@ -32,6 +33,49 @@ static void outputs_used(format_t const *fmt, char *used)
     }
 }
 
+int custom_has_lower(format_t const *fmt)
+{
+    for (int i = 0; i < fmt->nb_matches; i++)
+        if (fmt->matches[i].lower)
+            return 1;
+    return 0;
+}
+
+/*
+** "Tour 2", "Bas : Tour 2" or the name given (buf : 64 bytes)
+*/
+void custom_round_name(format_t const *fmt, int col, int lower, char *buf)
+{
+    char const *name = custom_column_name(fmt, col, lower);
+
+    if (name[0] != '\0')
+        snprintf(buf, 64, "%s", name);
+    else
+        snprintf(buf, 64, "%sTour %d", lower ? "Bas : " : "", col + 1);
+}
+
+/*
+** with a lower bracket, the upper winners going nowhere are placed before
+** everyone else (as in a double elimination that qualifies players)
+*/
+static int upper_places(format_t const *fmt, char const *used, int *place)
+{
+    int next = 1;
+
+    if (!custom_has_lower(fmt))
+        return next;
+    for (int col = fmt->nb_cols - 1; col >= 0; col--)
+        for (int i = 0; i < fmt->nb_matches; i++) {
+            if (fmt->matches[i].col != col || fmt->matches[i].lower
+                || used[2 * i])
+                continue;
+            place[2 * i] = next++;
+            if (!used[2 * i + 1])
+                place[2 * i + 1] = next++;
+        }
+    return next;
+}
+
 /*
 ** in a column: the winner then the loser of a match whose winner goes
 ** nowhere each get the next place (final 1, 2, match for the third place
@@ -43,7 +87,7 @@ static int column_places(format_t const *fmt, char const *used, int col,
     int out = 0;
 
     for (int i = 0; i < fmt->nb_matches; i++) {
-        if (fmt->matches[i].col != col || used[2 * i])
+        if (fmt->matches[i].col != col || used[2 * i] || place[2 * i] > 0)
             continue;
         place[2 * i] = next++;
         if (!used[2 * i + 1])
@@ -73,7 +117,8 @@ int custom_places(format_t const *fmt, int *place)
     memset(place, 0, (2 * fmt->nb_matches + 1) * sizeof(int));
     if (!used)
         return 84;
-    outputs_used(fmt, used);
+    custom_used(fmt, used);
+    next = upper_places(fmt, used, place);
     for (int col = fmt->nb_cols - 1; col >= 0; col--)
         next = column_places(fmt, used, col, place, next);
     for (int i = 0; i < 2 * fmt->nb_matches; i++) {
@@ -118,24 +163,27 @@ int custom_seeds(format_t const *fmt)
 }
 
 /*
-** height of m[i]: the one placed by hand, else the mean of the matches
-** whose winners it takes, never over the match above it in its column
-** (with room over it for its condition, if any)
+** height of m[i]: the one placed by hand, else the mean of the matches of
+** its block whose winners it takes, never over the match above it in its
+** column (with room over it for its condition, if any)
 */
 static float match_y(stage_t const *st, int i)
 {
     tmatch_t const *m = &st->m[i];
-    int first = i == 0 || st->m[i - 1].col != m->col;
-    float lowest = first ? TOUR_UNIT / 2 : st->m[i - 1].y + TOUR_UNIT;
+    bmatch_t const *b = &st->fmt.matches[i];
+    int first = i == 0 || b[-1].col != b->col || b[-1].lower != b->lower;
+    float top = b->lower ? st->lower_y : 0;
+    float lowest = first ? top + TOUR_UNIT / 2 : st->m[i - 1].y + TOUR_UNIT;
     float sum = 0;
     int nb = 0;
 
-    if (st->fmt.matches[i].y > 0)
-        return st->fmt.matches[i].y;
-    if (st->fmt.matches[i].cond >= 0)
+    if (b->y > 0)
+        return top + b->y;
+    if (b->cond >= 0)
         lowest += CUSTOM_COND_H;
     for (int s = 0; s < 2; s++)
-        if (m->from[s] >= 0) {
+        if (m->from[s] >= 0
+            && st->fmt.matches[m->from[s]].lower == b->lower) {
             sum += st->m[m->from[s]].y;
             nb++;
         }
@@ -213,6 +261,23 @@ static void lines(stage_t *st, int i)
 }
 
 /*
+** heights of the matches of a block (lower : 1 for the lower bracket)
+*/
+static void block_heights(stage_t *st, int lower)
+{
+    tmatch_t *m = NULL;
+
+    for (int i = 0; i < st->fmt.nb_matches; i++) {
+        if (st->fmt.matches[i].lower != lower)
+            continue;
+        m = &st->m[i];
+        m->y = match_y(st, i);
+        if (m->y + TOUR_UNIT / 2 + 8 > st->height)
+            st->height = m->y + TOUR_UNIT / 2 + 8;
+    }
+}
+
+/*
 ** rounds = columns, places of the matches on the screen, lines from the
 ** matches of a column before whose winners they take (their lanes); the
 ** matches are already empty (stage_room)
@@ -240,11 +305,12 @@ void custom_layout(stage_t *st)
             m->from[s] = b->kind[s] == SRC_WIN && b->value[s] >= 0
                 && b->value[s] < i && fmt->matches[b->value[s]].col < b->col
                 ? b->value[s] : -1;
-        m->y = match_y(st, i);
-        lines(st, i);
-        if (m->y + TOUR_UNIT / 2 + 8 > st->height)
-            st->height = m->y + TOUR_UNIT / 2 + 8;
     }
+    block_heights(st, 0);
+    st->lower_y = custom_has_lower(fmt) ? st->height + CUSTOM_LOWER_GAP : 0;
+    block_heights(st, 1);
+    for (int i = 0; i < fmt->nb_matches; i++)
+        lines(st, i);
     st->cols = fmt->nb_cols > 0 ? fmt->nb_cols : 1;
 }
 

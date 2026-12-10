@@ -264,6 +264,7 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        les garde), fait d'une élimination
                        d'origine : custom_from.c, modifié : custom_edit.c,
                        matchs groupés déplacés ensemble : custom_group.c,
+                       tour suivant du bracket du bas : custom_lower.c,
                        ronde suisse : stage_swiss.c, appariements :
                        swiss_pairs.c (par bilan : swiss_bilan.c), classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
@@ -557,7 +558,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, absente ou 0 = jusqu'au vainqueur) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
-| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37 et 4.38) ; une phase garde sa copie |
+| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37, 4.38, 4.44 et 4.47) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes)) |
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
@@ -641,6 +642,19 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
 - **Fait** : une zone sélectionnée se supprime (`custom_group_remove`) : Suppr ou le bouton
   du panneau, deux fois. Suppr, les flèches et Échap ne faisaient rien dans l'éditeur tant
   qu'aucun tournoi n'avait été ouvert (`tourscene_t.info` partait de 0).
+- **Fait** : bracket du bas d'un bracket libre (`bmatch_t.lower`, 9ᵉ champ d'un match : `b` ou
+  `-`, absent des lignes d'avant = haut), dessiné sous celui du haut, dans l'éditeur comme
+  dans un tournoi. Dans une colonne, les matchs du haut sont avant ceux du bas ; une hauteur
+  à la main est comptée depuis le haut de son bloc. « Tour du bas » (`custom_lower.c`)
+  ajoute le tour suivant déjà relié : perdants libres de la première colonne du haut, entre
+  eux puis contre les vainqueurs du bas (croisés comme une double élimination), sinon les
+  vainqueurs du bas entre eux ; plus personne à relier = la zone du bas, puis une colonne
+  vide. La zone du bas a ses noms (`colname_t.low`, écrits après ceux du haut dans
+  `columns`) et un « + » par colonne ; Suppr sur un de ces noms ne retire que ce tour. Un
+  match ou un groupe glissé d'une zone à l'autre change de bloc. Places automatiques : les
+  vainqueurs sans suite du haut avant ceux du bas. « Partir de… » double élimination et la
+  simulation par partie s'en servent. Banc d'essai : élimination directe + « Tour du bas »
+  répété = la double élimination d'origine (3 à 64 joueurs), tournois existants identiques.
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :

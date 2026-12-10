@@ -4,8 +4,8 @@
 ** File description:
 ** the matches of a free bracket and the names of its columns are
 ** allocated: a format that keeps them (in the list of formats, a phase,
-** a phase of a template, the formats of the screen) has its own copy, given by format_copy / format_set and
-** freed by format_clear; a stage and the preview of the editor only
+** a phase of a template, the formats of the screen) has its own copy,
+** given by format_copy / format_set and freed by format_clear; a stage and the preview of the editor only
 ** borrow them while they are built
 */
 
@@ -104,20 +104,21 @@ int bracket_resize(format_t *fmt, int nb)
 }
 
 /*
-** the name given to the column col, "" if none
+** the name given to the column col (over its lower bracket if lower is
+** 1), "" if none
 */
-char const *custom_column_name(format_t const *fmt, int col)
+char const *custom_column_name(format_t const *fmt, int col, int lower)
 {
     if (col < 0 || col >= fmt->nb_names || !fmt->names)
         return "";
-    return fmt->names[col].text;
+    return lower ? fmt->names[col].low : fmt->names[col].text;
 }
 
 /*
 ** the column col is named (name "" = "Tour n"); returns 84 if the memory
 ** is missing
 */
-int custom_name_column(format_t *fmt, int col, char const *name)
+int custom_name_column(format_t *fmt, int col, int lower, char const *name)
 {
     colname_t *names = NULL;
 
@@ -134,6 +135,7 @@ int custom_name_column(format_t *fmt, int col, char const *name)
         fmt->names = names;
         fmt->nb_names = col + 1;
     }
-    snprintf(fmt->names[col].text, COLUMN_NAME, "%s", name);
+    snprintf(lower ? fmt->names[col].low : fmt->names[col].text, COLUMN_NAME,
+        "%s", name);
     return 0;
 }

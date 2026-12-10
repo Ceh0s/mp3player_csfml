@@ -4,8 +4,8 @@
 ** File description:
 ** parts of a phase that may be simulated on their own: the upper or the
 ** lower bracket of a double elimination (its finals in neither), a
-** group, a record of a swiss round (the ones playable now); none in a
-** single elimination or a free bracket
+** group, a record of a swiss round (the ones playable now), both brackets
+** of a free one that has a lower one; none in a single elimination
 */
 
 #include "mp3player.h"
@@ -23,6 +23,8 @@ int stage_part(stage_t const *st, int index)
             return PART_UPPER;
         return m->round < 3 * st->rounds - 2 ? PART_LOWER : 0;
     }
+    if (st->fmt.type == FMT_CUSTOM && st->lower_y > 0)
+        return st->fmt.matches[index].lower ? PART_LOWER : PART_UPPER;
     if (st->fmt.type == FMT_GROUPS)
         return m->round + 1;
     if (st->fmt.type == FMT_SWISS)
@@ -96,7 +98,7 @@ void stage_part_name(stage_t const *st, int part, char *buf)
     snprintf(buf, 64, "Tout");
     if (part <= 0)
         return;
-    if (st->fmt.type == FMT_DOUBLE)
+    if (st->fmt.type == FMT_DOUBLE || st->fmt.type == FMT_CUSTOM)
         snprintf(buf, 64, "%s", part == PART_UPPER ? "Haut" : "Bas");
     if (st->fmt.type == FMT_GROUPS) {
         group_name(part - 1, group);

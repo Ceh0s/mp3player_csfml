@@ -78,6 +78,33 @@ static int shift_all(format_t *fmt, int step)
 }
 
 /*
+** the grouped matches go to the lower bracket (lower 1) or the upper one,
+** all of them or none; returns 84 if refused
+*/
+int custom_group_lower(format_t *fmt, int lower)
+{
+    int nb = fmt->nb_matches;
+    bmatch_t *before = malloc((nb + 1) * sizeof(bmatch_t));
+    int refused = 0;
+    int i = 0;
+
+    if (!before)
+        return 84;
+    memcpy(before, fmt->matches, nb * sizeof(bmatch_t));
+    for (int k = 0; k < nb && !refused; k++) {
+        i = lower ? nb - 1 - k : k;
+        if (!fmt->matches[i].grouped || fmt->matches[i].lower == lower)
+            continue;
+        i = custom_set_lower(fmt, i, lower);
+        refused = fmt->matches[i].lower != lower;
+    }
+    if (refused)
+        memcpy(fmt->matches, before, nb * sizeof(bmatch_t));
+    free(before);
+    return refused ? 84 : 0;
+}
+
+/*
 ** the grouped matches go one column to the left (step -1) or to the
 ** right (1), all of them or none (a source would come after its match,
 ** or the first column is passed); returns 84 if refused

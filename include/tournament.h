@@ -79,7 +79,9 @@ typedef enum source_kind_e {
 ** an earlier match, it is played only if the side 2 of that one wins it
 ** (a reset of the grand final), else it counts as won by its side 1;
 ** -1 = always played; y : middle of its box placed by hand (0 = given
-** by the matches it comes from); grouped : in the zone chosen in the
+** by the matches it comes from; counted from the top of its block);
+** lower : 1 in the lower bracket, drawn under the upper one (in a column
+** the upper matches come first); grouped : in the zone chosen in the
 ** editor (custom_group.c, never saved)
 */
 typedef struct bmatch_s {
@@ -90,14 +92,17 @@ typedef struct bmatch_s {
     int place[2];
     int cond;
     int y;
+    int lower;
     int grouped;
 } bmatch_t;
 
 /*
-** name given to a column of a free bracket ("" = "Tour n")
+** names given to a column of a free bracket: text over its upper part
+** ("" = "Tour n"), low over its lower bracket ("" = "Bas : Tour n")
 */
 typedef struct colname_s {
     char text[COLUMN_NAME];
+    char low[COLUMN_NAME];
 } colname_t;
 
 /*

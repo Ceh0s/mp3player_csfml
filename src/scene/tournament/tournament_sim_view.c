@@ -50,7 +50,8 @@ void tour_sim_open(app_t *app)
 */
 static void column_name(stage_t const *st, int col, int part, char *buf)
 {
-    int lower = st->fmt.type == FMT_DOUBLE && part == PART_LOWER;
+    int lower = (st->fmt.type == FMT_DOUBLE || st->fmt.type == FMT_CUSTOM)
+        && part == PART_LOWER;
 
     stage_column_name(st, col, lower, buf);
     if (strcmp(buf, " ") == 0)

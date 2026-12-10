@@ -659,10 +659,14 @@ typedef enum tour_mode_e {
 ** is shown, gen_double / gen_size / gen_third / gen_reset : its choices,
 ** gen_ask : 1 once "Remplacer" was clicked; col_edit : column being
 ** named (-1 = none), col_text : the name typed; col_sel : column chosen
-** by a click on its name (-1 = none), del_ask : 1 once Delete was
+** by a click on its name (-1 = none), col_low : 1 if it is (or the one
+** named) the lower part of the column; low : 1 if the lower bracket is
+** shown, even empty; del_ask : 1 once Delete was
 ** pressed on a column that has matches; drag : match held (-1 = none),
 ** drag_moved : 1 once it moved, press : where the mouse was pressed,
-** drag_y : its height then, drag_col : column under the mouse;
+** drag_y : its height then, drag_dy : how far it is drawn from it,
+** drag_col / drag_low : column and block under the mouse (nothing changes
+** in the format until it is let go);
 ** was_down : the left button was down at the last tick; zone : 1 while
 ** a zone is drawn from an empty place of the preview (from press), 2
 ** once it is big enough to be drawn (its matches are grouped when it is
@@ -698,12 +702,16 @@ typedef struct bedit_s {
     int col_edit;
     char col_text[COLUMN_NAME];
     int col_sel;
+    int col_low;
+    int low;
     int del_ask;
     int drag;
     int drag_moved;
     float press[2];
     float drag_y;
+    float drag_dy;
     int drag_col;
+    int drag_low;
     int was_down;
     int pick_side;
     int zone;

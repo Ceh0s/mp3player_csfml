@@ -126,7 +126,7 @@ int custom_from_single(format_t *fmt, int size, int third)
         set_side(fmt, i, 1, SRC_LOSE, up[(rounds - 2) * size + 1]);
     }
     for (int r = 0; r < rounds && r < 4; r++)
-        custom_name_column(fmt, rounds - 1 - r, single_names[r]);
+        custom_name_column(fmt, rounds - 1 - r, 0, single_names[r]);
     free(up);
     free(places);
     return 0;
@@ -147,6 +147,7 @@ static void lower_round(format_t *fmt, int const *up, int *low, int size,
 
     for (int k = 0; k < nb; k++) {
         i = add_match(fmt, j);
+        fmt->matches[i].lower = 1;
         row[k] = i;
         if (j == 0) {
             set_side(fmt, i, 0, SRC_LOSE, up[2 * k]);
@@ -190,10 +191,10 @@ static void double_columns(format_t *fmt, int **rows, int size,
     i = add_match(fmt, last);
     set_side(fmt, i, 0, SRC_WIN, up[(rounds - 1) * size]);
     set_side(fmt, i, 1, SRC_WIN, low[(lower - 1) * size]);
-    custom_name_column(fmt, last, "Grande finale");
+    custom_name_column(fmt, last, 0, "Grande finale");
     if (!reset)
         return;
-    custom_name_column(fmt, last + 1, "Reset");
+    custom_name_column(fmt, last + 1, 0, "Reset");
     reset = add_match(fmt, last + 1);
     set_side(fmt, reset, 0, SRC_WIN, i);
     set_side(fmt, reset, 1, SRC_LOSE, i);

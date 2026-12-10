@@ -338,6 +338,7 @@ static void generator(app_t *app, bedit_t *be)
     else
         custom_from_single(be->fmt, be->gen_size, be->gen_third);
     be->gen = 0;
+    be->low = custom_has_lower(be->fmt);
     be->gen_ask = 0;
     be->sel = -1;
     be->side = -1;

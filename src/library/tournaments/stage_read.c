@@ -125,11 +125,9 @@ void stage_round_name(stage_t const *st, int index, char *buf)
         groups_round_name(st, index, buf);
     if (st->fmt.type == FMT_SWISS)
         swiss_round_name(st, index, buf);
-    if (st->fmt.type == FMT_CUSTOM && custom_column_name(&st->fmt,
-            m->col)[0] != '\0')
-        snprintf(buf, 64, "%s", custom_column_name(&st->fmt, m->col));
-    else if (st->fmt.type == FMT_CUSTOM)
-        snprintf(buf, 64, "Tour %d", m->round + 1);
+    if (st->fmt.type == FMT_CUSTOM)
+        custom_round_name(&st->fmt, m->col, st->fmt.matches[index].lower,
+            buf);
 }
 
 /*

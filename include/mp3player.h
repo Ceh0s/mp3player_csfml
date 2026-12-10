@@ -226,6 +226,8 @@
     #define LINK_LOOK 12
     /* room over a match played only on a result (its condition) */
     #define CUSTOM_COND_H 26
+    /* room between the two brackets of a free one, for the names */
+    #define CUSTOM_LOWER_GAP 70
     /* editor of a free bracket: columns, boxes, top and bottom of its
     preview, top of its panel */
     #define BEDIT_COL_W 340
@@ -418,6 +420,7 @@ float tour_bedit_col_x(bedit_t const *be, int col);
 void tour_bedit_drag(app_t *app);
 int tour_bedit_arrow(app_t *app, sfKeyCode code);
 int tour_bedit_grouping(bedit_t const *be);
+void tour_bedit_held(bedit_t *be);
 int tour_bedit_drawn_col(bedit_t const *be, int i);
 void tour_bedit_zone_rect(app_t *app, bedit_t const *be, float *rect);
 void tour_links_draw(app_t *app, link_geo_t const *g);
@@ -1281,8 +1284,8 @@ int format_copy(format_t *dst, format_t const *src);
 void format_clear(format_t *fmt);
 int format_set(format_t *dst, format_t const *src);
 int bracket_resize(format_t *fmt, int nb);
-char const *custom_column_name(format_t const *fmt, int col);
-int custom_name_column(format_t *fmt, int col, char const *name);
+char const *custom_column_name(format_t const *fmt, int col, int lower);
+int custom_name_column(format_t *fmt, int col, int lower, char const *name);
 void plan_phases_free(tplan_t *plan);
 phase_t *tournament_phase_add(tournament_t *tour, format_t const *fmt,
     int const *players, int nb);
@@ -1345,10 +1348,17 @@ void custom_layout(stage_t *st);
 int custom_places(format_t const *fmt, int *place);
 int *custom_places_new(format_t const *fmt);
 int custom_seeds(format_t const *fmt);
+void custom_round_name(format_t const *fmt, int col, int lower, char *buf);
 int custom_from_single(format_t *fmt, int size, int third);
 int custom_from_double(format_t *fmt, int size, int reset);
 int double_upper_feed(int size, int j, int k);
-int custom_add(format_t *fmt, int col);
+int custom_add(format_t *fmt, int col, int lower);
+int custom_set_lower(format_t *fmt, int i, int lower);
+int custom_has_lower(format_t const *fmt);
+void custom_used(format_t const *fmt, char *used);
+int custom_lower_round(format_t *fmt);
+int custom_group_lower(format_t *fmt, int lower);
+void custom_drop_lower(format_t *fmt, int col);
 void custom_remove(format_t *fmt, int i);
 int custom_move(format_t *fmt, int i, int step, int col);
 int custom_group_count(format_t const *fmt);
@@ -1359,6 +1369,7 @@ void custom_link(format_t *fmt, int i, int s, source_kind_t kind,
     int value);
 void custom_drop_column(format_t *fmt, int col);
 int custom_column_size(format_t const *fmt, int col);
+int custom_lower_size(format_t const *fmt, int col);
 int custom_problem(format_t const *fmt, char *buf);
 void single_round_name(stage_t const *st, int round, int match, char *buf);
 int double_build(tournament_t const *tour, phase_t const *ph, stage_t *st);

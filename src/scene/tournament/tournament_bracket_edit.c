@@ -9,7 +9,9 @@
 ** (Shift + right click: its loser); a click on the name of a column
 ** chooses it; Delete takes away the match, the column or the grouped
 ** matches chosen (a column with matches and a group ask twice); a match held moves (tournament_bracket_drag.c);
-** "+" over a column adds a match at its bottom;
+** "+" over a column adds a match at its bottom; the lower bracket is
+** under the upper one, with its own names and "+" over its columns, and
+** "Tour du bas" adds its next round already linked (custom_lower.c);
 ** the places are written "V 1" (its winner) and "P 5-8" (its loser);
 ** the pencil of a column names it; the panel under it:
 ** tournament_bracket_panel.c
@@ -35,6 +37,8 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->gen_ask = 0;
     be->col_edit = -1;
     be->col_sel = -1;
+    be->col_low = 0;
+    be->low = custom_has_lower(fmt);
     be->del_ask = 0;
     be->drag = -1;
     be->zone = 0;
@@ -221,8 +225,18 @@ int tour_bedit_deselect(app_t *app)
 }
 
 /*
+** matches of the column chosen (or of its lower part)
+*/
+static int chosen_size(bedit_t const *be)
+{
+    return be->col_low ? custom_lower_size(be->fmt, be->col_sel)
+        : custom_column_size(be->fmt, be->col_sel);
+}
+
+/*
 ** Delete: the grouped matches (asked twice), the match chosen, or the
-** column chosen (asked twice if it has matches)
+** column chosen (asked twice if it has matches; only its lower matches
+** when its lower part is chosen)
 */
 void tour_bedit_delete(app_t *app)
 {
@@ -241,13 +255,16 @@ void tour_bedit_delete(app_t *app)
         tour_bedit_deselect(app);
         return;
     }
-    if (be->col_sel < 0 || be->fmt->nb_cols < 2)
+    if (be->col_sel < 0 || (be->fmt->nb_cols < 2 && !be->col_low))
         return;
-    if (custom_column_size(be->fmt, be->col_sel) > 0 && !be->del_ask) {
+    if (chosen_size(be) > 0 && !be->del_ask) {
         be->del_ask = 1;
         return;
     }
-    custom_drop_column(be->fmt, be->col_sel);
+    if (be->col_low)
+        custom_drop_lower(be->fmt, be->col_sel);
+    else
+        custom_drop_column(be->fmt, be->col_sel);
     tour_bedit_deselect(app);
 }
 
@@ -289,7 +306,7 @@ void tour_bedit_name_end(app_t *app, int save)
     while (*name == ' ')
         name++;
     if (save && be->fmt && be->col_edit >= 0)
-        custom_name_column(be->fmt, be->col_edit, name);
+        custom_name_column(be->fmt, be->col_edit, be->col_low, name);
     be->col_edit = -1;
 }
 
@@ -305,15 +322,30 @@ void tour_bedit_type(app_t *app, sfUint32 code)
 }
 
 /*
-** the field of the column being named; returns 1 if a click is used
+** top of the names over the columns, or over those of the lower bracket
+** (they scroll with it)
+*/
+static float names_y(bedit_t const *be, int lower)
+{
+    return lower ? scroll_y(&be->list, be->stage.lower_y) - 54
+        : BEDIT_TOP - 54;
+}
+
+/*
+** the field of the column being named (kept in sight); returns 1 if a click is used
 ** (a click elsewhere leaves it and is swallowed)
 */
 static int name_field(app_t *app, bedit_t *be, float x)
 {
-    widget_field(app, (float [4]){x, BEDIT_TOP - 56, BEDIT_BOX_W, 44},
-        be->col_text, 1);
-    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10,
-            BEDIT_TOP - 54, 40, 40}, ICON_CHECK, "Enregistrer")) {
+    float y = names_y(be, be->col_low);
+    float bottom = BEDIT_BOTTOM + app->extra_h - 44;
+
+    if (be->col_low && y < BEDIT_TOP)
+        y = BEDIT_TOP;
+    if (y > bottom)
+        y = bottom;
+    widget_field(app, (float [4]){x, y - 2, BEDIT_BOX_W, 44}, be->col_text, 1);
+    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10, y, 40, 40}, ICON_CHECK, "Enregistrer")) {
         tour_bedit_name_end(app, 1);
         return 1;
     }
@@ -328,31 +360,49 @@ static int name_field(app_t *app, bedit_t *be, float x)
 ** its name ("Tour n" if it has none, framed when the column is chosen,
 ** a click on it chooses it), its pencil
 */
-static void column_title(app_t *app, bedit_t *be, int c, float x)
+static void column_title(app_t *app, bedit_t *be, int c, int lower)
 {
-    char text[COLUMN_NAME + 16];
-    float name[4] = {x - 4, BEDIT_TOP - 54, BEDIT_BOX_W - 140, 48};
+    char text[64];
+    float x = col_x(be, c);
+    float y = names_y(be, lower);
+    float name[4] = {x - 4, y, BEDIT_BOX_W - 100, 48};
+    int on = be->col_sel == c && be->col_low == lower;
 
-    snprintf(text, sizeof(text), "%s", custom_column_name(be->fmt, c));
-    if (text[0] == '\0')
-        snprintf(text, sizeof(text), "Tour %d", c + 1);
+    custom_round_name(be->fmt, c, lower, text);
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, name)) {
         tour_bedit_deselect(app);
         be->col_sel = c;
+        be->col_low = lower;
         app->wg->mode = WG_IDLE;
         return;
     }
-    if (app->wg->mode == WG_DRAW && be->col_sel == c)
+    if (app->wg->mode == WG_DRAW && on)
         frame(app, (float [4]){name[0] + 6, name[1] + 6, name[2] - 12,
             name[3] - 12});
-    widget_fit(app, text, (float [4]){x, BEDIT_TOP - 44, 20,
-        BEDIT_BOX_W - 140}, be->col_sel == c ? &sfWhite : &gray);
-    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10,
-            BEDIT_TOP - 50, 40, 40}, ICON_EDIT, "Renommer")) {
+    widget_fit(app, text, (float [4]){x, y + 10, 20, BEDIT_BOX_W - 110},
+        on ? &sfWhite : &gray);
+    if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W + 10, y + 4, 40,
+            40}, ICON_EDIT, "Renommer")) {
         be->col_edit = c;
+        be->col_low = lower;
+        be->col_sel = -1;
         snprintf(be->col_text, COLUMN_NAME, "%s",
-            custom_column_name(be->fmt, c));
+            custom_column_name(be->fmt, c, lower));
     }
+}
+
+/*
+** "+" over a column: a match at its bottom; returns 1 if it was added
+*/
+static int column_plus(app_t *app, bedit_t *be, int c, int lower)
+{
+    if (!widget_icon_tip(app, (float [4]){col_x(be, c) + BEDIT_BOX_W - 40,
+            names_y(be, lower) + 4, 40, 40}, ICON_PLUS, "Ajouter un match"))
+        return 0;
+    be->sel = custom_add(be->fmt, c, lower);
+    be->side = be->sel >= 0 ? 0 : -1;
+    be->col_sel = -1;
+    return 1;
 }
 
 /*
@@ -368,15 +418,11 @@ static void columns(app_t *app, bedit_t *be)
         x = col_x(be, c);
         if (x < 120 || x + BEDIT_BOX_W > 1810)
             continue;
-        if (c == be->col_edit)
+        if (c == be->col_edit && !be->col_low)
             continue;
-        column_title(app, be, c, x);
-        if (widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 40,
-                BEDIT_TOP - 50, 40, 40}, ICON_PLUS, "Ajouter un match")) {
-            be->sel = custom_add(fmt, c);
-            be->side = be->sel >= 0 ? 0 : -1;
+        column_title(app, be, c, 0);
+        if (column_plus(app, be, c, 0))
             return;
-        }
         if (c == fmt->nb_cols - 1 && c > 0 && be->stage.base[c] == fmt->nb_matches
             && widget_icon_tip(app, (float [4]){x + BEDIT_BOX_W - 90,
                 BEDIT_TOP - 50, 40, 40}, ICON_TRASH, "Retirer la colonne")) {
@@ -387,8 +433,32 @@ static void columns(app_t *app, bedit_t *be)
 }
 
 /*
+** the lower bracket: a line over it, the names of its columns
+*/
+static void lower_columns(app_t *app, bedit_t *be)
+{
+    float x = 0;
+
+    if (be->stage.lower_y <= 0
+        || !scroll_seen(&be->list, names_y(be, 1) - 6, 60))
+        return;
+    if (app->wg->mode == WG_DRAW)
+        widget_rect(app, (float [4]){120, names_y(be, 1) - 8, 1690, 2},
+            &(sfColor){90, 90, 90, 255});
+    for (int c = 0; c < be->fmt->nb_cols && app->wg->mode != WG_IDLE; c++) {
+        x = col_x(be, c);
+        if (x < 120 || x + BEDIT_BOX_W > 1810
+            || (c == be->col_edit && be->col_low))
+            continue;
+        column_title(app, be, c, 1);
+        column_plus(app, be, c, 1);
+    }
+}
+
+/*
 ** the preview: the engine without players, laid out again (its format
-** borrows the matches of the one edited)
+** borrows the matches of the one edited); the matches held are drawn
+** under the mouse
 */
 static void preview(bedit_t *be)
 {
@@ -400,6 +470,40 @@ static void preview(bedit_t *be)
         return;
     }
     custom_layout(st);
+    if (be->low && st->lower_y <= 0) {
+        st->lower_y = st->height + CUSTOM_LOWER_GAP;
+        st->height = st->lower_y + TOUR_UNIT;
+    }
+    tour_bedit_held(be);
+}
+
+/*
+** "Tour du bas": the next round of the lower bracket, brought in sight;
+** with nobody left to pair, the lower bracket is shown, then a column
+** is added
+*/
+static void lower_round(bedit_t *be)
+{
+    int added = custom_lower_round(be->fmt);
+    int last = 0;
+
+    if (!added && be->low)
+        be->fmt->nb_cols++;
+    be->low = 1;
+    be->sel = -1;
+    be->side = -1;
+    be->col_sel = -1;
+    be->del_ask = 0;
+    custom_group_clear(be->fmt);
+    if (!added)
+        return;
+    for (int i = 0; i < be->fmt->nb_matches; i++)
+        if (be->fmt->matches[i].lower)
+            last = be->fmt->matches[i].col;
+    if ((last + 1) * BEDIT_COL_W - 1660 > be->x)
+        be->x = (last + 1) * BEDIT_COL_W - 1660;
+    preview(be);
+    scroll_jump(&be->list, be->stage.lower_y - CUSTOM_LOWER_GAP);
 }
 
 /*
@@ -429,6 +533,7 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
         scroll_bar_draw(app, &be->list);
     if (!scroll_rows_begin(app, &be->list))
         return;
+    lower_columns(app, be);
     boxes(app, place);
     if (be->zone == 2 && app->wg->mode == WG_DRAW)
         zone_draw(app, be);
@@ -439,30 +544,34 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
 }
 
 /*
-** title, "Partir de...", "Colonne", what to do, the first problem
+** title, "Partir de...", "Tour du bas", "Colonne", what to do, the first
+** problem
 */
 static void top(app_t *app, bedit_t *be)
 {
     char text[TOURNEY_NAME + 16];
 
     snprintf(text, sizeof(text), "Bracket : %s", be->fmt->name);
-    widget_fit(app, text, (float [4]){130, 112, 36, 400}, &sfWhite);
-    if (tour_choice(app, (float [4]){550, 108, 240, 56}, "Lignes longues",
+    widget_fit(app, text, (float [4]){130, 116, 30, 340}, &sfWhite);
+    if (tour_choice(app, (float [4]){490, 108, 240, 56}, "Lignes longues",
             app->lib->settings.bracket_lines)) {
         app->lib->settings.bracket_lines = !app->lib->settings.bracket_lines;
         db_save_settings(app->lib);
     }
-    if (tour_choice(app, (float [4]){810, 108, 250, 56}, "Grille",
+    if (tour_choice(app, (float [4]){744, 108, 150, 56}, "Grille",
             app->lib->settings.bracket_grid)) {
         app->lib->settings.bracket_grid = !app->lib->settings.bracket_grid;
         db_save_settings(app->lib);
     }
-    if (widget_icon_button(app, (float [4]){1080, 108, 340, 56},
+    if (widget_icon_button(app, (float [4]){908, 108, 270, 56},
             ICON_BRACKET, "Partir de…")) {
         be->gen = !be->gen;
         be->gen_ask = 0;
     }
-    if (widget_icon_button(app, (float [4]){1440, 108, 340, 56}, ICON_PLUS,
+    if (widget_icon_button(app, (float [4]){1192, 108, 300, 56}, ICON_PLUS,
+            "Tour du bas"))
+        lower_round(be);
+    if (widget_icon_button(app, (float [4]){1506, 108, 274, 56}, ICON_PLUS,
             "Colonne"))
         be->fmt->nb_cols++;
     widget_text(app, "Maj + clic : vainqueur d'un match d'avant, Maj + clic "
@@ -473,8 +582,9 @@ static void top(app_t *app, bedit_t *be)
             snprintf(text, sizeof(text), "Suppr encore : les %d matchs "
                 "groupés", custom_group_count(be->fmt));
         else
-            snprintf(text, sizeof(text), "Suppr encore : la colonne et ses "
-                "%d matchs", custom_column_size(be->fmt, be->col_sel));
+            snprintf(text, sizeof(text), "Suppr encore : %s (%d match%s)",
+                be->col_low ? "ce tour du bas" : "la colonne",
+                chosen_size(be), chosen_size(be) > 1 ? "s" : "");
         widget_fit(app, text, (float [4]){1080, 176, 20, 700},
             &(sfColor){255, 110, 110, 255});
     } else if (custom_problem(be->fmt, text))

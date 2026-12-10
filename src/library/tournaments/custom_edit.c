@@ -3,8 +3,9 @@
 ** mp3player
 ** File description:
 ** changes of a free bracket (its editor): matches added at the bottom of
-** a column, removed, moved up / down or to the next column, the source
-** of a side; the matches stay sorted by column and a source is always an
+** a column, removed, moved up / down, to the next column or to the other
+** block (upper or lower bracket), the source of a side; the matches stay
+** sorted by column, the upper ones first, and a source is always an
 ** earlier match, the references to the matches follow them when they
 ** move; the first problem that keeps it from being played
 */
@@ -62,8 +63,8 @@ static int move(format_t *fmt, int from, int to)
 }
 
 /*
-** 1 if the matches are sorted by column and every source (and condition)
-** is earlier
+** 1 if the matches are sorted by column then block and every source (and
+** condition) is earlier
 */
 static int custom_order_ok(format_t const *fmt)
 {
@@ -71,7 +72,8 @@ static int custom_order_ok(format_t const *fmt)
 
     for (int i = 0; i < fmt->nb_matches; i++) {
         m = &fmt->matches[i];
-        if ((i > 0 && fmt->matches[i - 1].col > m->col) || m->cond >= i)
+        if (m->cond >= i || (i > 0 && 2 * m[-1].col + m[-1].lower
+                > 2 * m->col + m->lower))
             return 0;
         for (int s = 0; s < 2; s++)
             if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
@@ -82,24 +84,34 @@ static int custom_order_ok(format_t const *fmt)
 }
 
 /*
-** index after the last match of the column col
+** index after the last match of the block (lower : 1 for the lower one)
+** of the column col
 */
-static int column_end(format_t const *fmt, int col)
+static int block_end(format_t const *fmt, int col, int lower)
 {
     int end = 0;
 
-    while (end < fmt->nb_matches && fmt->matches[end].col <= col)
+    while (end < fmt->nb_matches && 2 * fmt->matches[end].col
+        + fmt->matches[end].lower <= 2 * col + lower)
         end++;
     return end;
 }
 
 /*
-** a match at the bottom of the column col (bo of the format, its sides
-** empty); returns its index, -1 if the memory is missing
+** index after the last match of the column col
 */
-int custom_add(format_t *fmt, int col)
+static int column_end(format_t const *fmt, int col)
 {
-    int at = column_end(fmt, col);
+    return block_end(fmt, col, 1);
+}
+
+/*
+** a match at the bottom of a block of the column col (bo of the format, its
+** sides empty); returns its index, -1 if the memory is missing
+*/
+int custom_add(format_t *fmt, int col, int lower)
+{
+    int at = block_end(fmt, col, lower);
     bmatch_t *m = NULL;
 
     if (col < 0 || bracket_resize(fmt, fmt->nb_matches + 1) == 84)
@@ -109,6 +121,7 @@ int custom_add(format_t *fmt, int col)
     m->col = col;
     m->bo = fmt->bo;
     m->cond = -1;
+    m->lower = lower;
     fmt->nb_matches++;
     if (col + 1 > fmt->nb_cols)
         fmt->nb_cols = col + 1;
@@ -144,7 +157,7 @@ void custom_remove(format_t *fmt, int i)
 }
 
 /*
-** up (step -1) or down (1) in its column, or to the column before (-1)
+** up (step -1) or down (1) in its block, or to the column before (-1)
 ** or after (1) when col is 1 (at the bottom of the column before, at the
 ** top of the one after); refused if a source would come after the match
 ** it goes to (the move is undone); returns the new index of the match
@@ -152,14 +165,17 @@ void custom_remove(format_t *fmt, int i)
 int custom_move(format_t *fmt, int i, int step, int col)
 {
     int c = fmt->matches[i].col;
+    int low = fmt->matches[i].lower;
     int nb_cols = fmt->nb_cols;
     int to = i + step;
 
     if (col && c + step < 0)
         return i;
     if (col)
-        to = step > 0 ? column_end(fmt, c) - 1 : column_end(fmt, c - 1);
-    else if (to < 0 || to >= fmt->nb_matches || fmt->matches[to].col != c)
+        to = step > 0 ? (low ? block_end(fmt, c + 1, 0)
+            : column_end(fmt, c)) - 1 : block_end(fmt, c - 1, low);
+    else if (to < 0 || to >= fmt->nb_matches || fmt->matches[to].col != c
+        || fmt->matches[to].lower != low)
         return i;
     if (col) {
         fmt->matches[i].col = c + step;
@@ -173,6 +189,27 @@ int custom_move(format_t *fmt, int i, int step, int col)
     }
     fmt->matches[i].col = c;
     fmt->nb_cols = nb_cols;
+    return i;
+}
+
+/*
+** to the other block of its column: the top of the lower one or the
+** bottom of the upper one; refused if a source would come after it;
+** returns the new index of the match
+*/
+int custom_set_lower(format_t *fmt, int i, int lower)
+{
+    int to = block_end(fmt, fmt->matches[i].col, 0) - (lower != 0);
+
+    if (fmt->matches[i].lower == lower)
+        return i;
+    fmt->matches[i].lower = lower;
+    if (move(fmt, i, to) == 0) {
+        if (custom_order_ok(fmt))
+            return to;
+        move(fmt, to, i);
+    }
+    fmt->matches[i].lower = !lower;
     return i;
 }
 
@@ -223,7 +260,7 @@ void custom_drop_column(format_t *fmt, int col)
     for (int c = col; c + 1 < fmt->nb_names; c++)
         fmt->names[c] = fmt->names[c + 1];
     if (col < fmt->nb_names)
-        custom_name_column(fmt, fmt->nb_names - 1, "");
+        memset(&fmt->names[fmt->nb_names - 1], 0, sizeof(colname_t));
     fmt->nb_cols--;
 }
 
@@ -235,10 +272,23 @@ int custom_column_size(format_t const *fmt, int col)
     return column_end(fmt, col) - (col > 0 ? column_end(fmt, col - 1) : 0);
 }
 
+int custom_lower_size(format_t const *fmt, int col)
+{
+    return column_end(fmt, col) - block_end(fmt, col, 0);
+}
+
 /*
-** the first problem that keeps the bracket from being played (buf : 96
-** bytes); returns 0 if there is none
+** the lower matches of the column col are taken away, with their name
 */
+void custom_drop_lower(format_t *fmt, int col)
+{
+    int first = block_end(fmt, col, 0);
+
+    for (int i = column_end(fmt, col) - 1; i >= first; i--)
+        custom_remove(fmt, i);
+    custom_name_column(fmt, col, 1, "");
+}
+
 /*
 ** the first seed missing or placed twice
 */
@@ -267,6 +317,10 @@ static int seeds_problem(format_t const *fmt, int seeds, char *buf)
     return found;
 }
 
+/*
+** the first problem that keeps the bracket from being played (buf : 96
+** bytes); returns 0 if there is none
+*/
 int custom_problem(format_t const *fmt, char *buf)
 {
     int seeds = custom_seeds(fmt);

@@ -9,9 +9,9 @@
 ** free bracket ("-" for the other types, absent from the old lines),
 ** names of its columns, swiss pairing (1 by record; absent: 0),
 ** players qualified by an elimination (absent: 0):
-** "columns/match;match..." , a match = "col,bo,side,side,place,place"
-** with a side "s3" (seed 3), "w5" / "l5" (winner / loser of the match
-** 5, from 0) or "-"
+** "columns/match;match..." , a match = "col,bo,side,side,place,place,
+** condition,height,block" with a side "s3" (seed 3), "w5" / "l5" (winner
+** / loser of the match 5, from 0) or "-"
 */
 
 #include "mp3player.h"
@@ -51,18 +51,19 @@ static void parse_side(bmatch_t *m, int side, char const *text)
 ** one match "col,bo,side,side,place,place,condition,height" (condition
 ** "c5" or "-", absent of the lines of before: always played; height
 ** "y120" placed by hand or "-", absent of the lines of before: given by
-** its sources); returns 1 if it is read
+** its sources; block "b" in the lower bracket or "-", absent of the lines
+** of before: upper); returns 1 if it is read
 */
 static int parse_match(bmatch_t *m, char *text)
 {
-    char *parts[8];
+    char *parts[9] = {NULL};
     char *rest = NULL;
     int nb = 0;
 
     memset(m, 0, sizeof(bmatch_t));
     m->cond = -1;
     parts[0] = strtok_r(text, ",", &rest);
-    while (parts[nb] && nb < 7) {
+    while (parts[nb] && nb < 8) {
         nb++;
         parts[nb] = strtok_r(NULL, ",", &rest);
     }
@@ -78,6 +79,7 @@ static int parse_match(bmatch_t *m, char *text)
         m->cond = atoi(parts[6] + 1);
     if (parts[6] && parts[7] && parts[7][0] == 'y' && atoi(parts[7] + 1) > 0)
         m->y = atoi(parts[7] + 1);
+    m->lower = parts[8] && parts[8][0] == 'b';
     return 1;
 }
 
@@ -109,7 +111,8 @@ static void parse_bracket(format_t *fmt, char const *field)
 }
 
 /*
-** names of the columns separated by "|" (empty ones kept), "-" if none
+** names of the columns separated by "|" (empty ones kept), then those of
+** their lower bracket; "-" if none
 */
 static void parse_names(format_t *fmt, char const *field)
 {
@@ -126,7 +129,10 @@ static void parse_names(format_t *fmt, char const *field)
             continue;
         }
         name[len] = '\0';
-        custom_name_column(fmt, col, name);
+        if (col < fmt->nb_cols)
+            custom_name_column(fmt, col, 0, name);
+        else if (col < 2 * fmt->nb_cols)
+            custom_name_column(fmt, col - fmt->nb_cols, 1, name);
         col++;
         len = 0;
         if (field[i] == '\0')
@@ -198,6 +204,7 @@ static void write_bracket(FILE *file, format_t const *fmt)
             fprintf(file, ",y%d", m->y);
         else
             fprintf(file, ",-");
+        fprintf(file, m->lower ? ",b" : ",-");
     }
 }
 
@@ -206,17 +213,19 @@ static void write_bracket(FILE *file, format_t const *fmt)
 */
 static void write_names(FILE *file, format_t const *fmt)
 {
+    int nb = fmt->nb_cols;
     int last = -1;
 
-    for (int c = 0; c < fmt->nb_cols && fmt->type == FMT_CUSTOM; c++)
-        if (custom_column_name(fmt, c)[0] != '\0')
+    for (int c = 0; c < 2 * nb && fmt->type == FMT_CUSTOM; c++)
+        if (custom_column_name(fmt, c % nb, c >= nb)[0] != '\0')
             last = c;
     if (last < 0) {
         fprintf(file, "-");
         return;
     }
     for (int c = 0; c <= last; c++)
-        fprintf(file, "%s%s", c > 0 ? "|" : "", custom_column_name(fmt, c));
+        fprintf(file, "%s%s", c > 0 ? "|" : "",
+            custom_column_name(fmt, c % nb, c >= nb));
 }
 
 /*
