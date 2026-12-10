@@ -186,16 +186,58 @@ typedef struct format_s {
 } format_t;
 
 /*
+** what gives the seeds of a planned phase: the standings of the phase
+** before, its results by group (A1 B1 C1 A2 B2...) or a list made by hand
+*/
+typedef enum placement_e {
+    PLACE_RANK,
+    PLACE_GROUP,
+    PLACE_HAND,
+    NB_PLACEMENTS
+} placement_t;
+
+/*
+** where a player of a phase comes from (placement.c): from = the block of
+** the phase before (its group or its part, 0 if it is not cut) and pos =
+** its line in it (from 1, the qualified ones first), or ORIGIN_ENTRANT (pos : among
+** those who come in), or ORIGIN_ANY (not known before it is played);
+** id : the player, TOURNEY_TBD before the phase is played
+*/
+    #define ORIGIN_ENTRANT -1
+    #define ORIGIN_ANY -2
+
+typedef struct origin_s {
+    int from;
+    int pos;
+    int id;
+} origin_t;
+
+/*
+** origins of the players of a phase in the order of its seeds (list
+** allocated); blocks : groups or parts of the phase before
+*/
+typedef struct origins_s {
+    origin_t *list;
+    int nb;
+    int blocks;
+} origins_t;
+
+/*
 ** a template of tournament: its phases in their order, each with a copy
 ** of its format and the players who come in at it (entrants : the
 ** lowest seeds waiting, like the invited ones of a Major); id > 0
 ** tier : of the phase, for the players drawn by "Selon le tier" (a
 ** qualifier of a lower tier), 0 = that of the tournament
+** placement : what gives its seeds, hand : their list when it was made by
+** hand (allocated, its ids unused)
 */
 typedef struct plan_phase_s {
     format_t fmt;
     int entrants;
     int tier;
+    placement_t placement;
+    origin_t *hand;
+    int nb_hand;
 } plan_phase_t;
 
 typedef struct tplan_s {

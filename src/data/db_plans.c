@@ -39,6 +39,48 @@ static int phase_tier(char **fields, int nb)
 }
 
 /*
+** what gives its seeds, in the last field: "rank" (absent too), "group" or
+** the list made by hand, "block:line" separated by ',' (block -1 = the
+** players who come in)
+*/
+static void parse_placement(plan_phase_t *ph, char **fields, int nb)
+{
+    char *text = nb > PLACEMENT_FIELD ? fields[PLACEMENT_FIELD] : "rank";
+    origin_t *hand = NULL;
+    int most = 1;
+    int count = 0;
+
+    if (strcmp(text, "group") == 0)
+        ph->placement = PLACE_GROUP;
+    if (!strchr(text, ':'))
+        return;
+    for (char const *c = text; *c; c++)
+        most += *c == ',';
+    hand = calloc(most, sizeof(origin_t));
+    while (hand && text && sscanf(text, "%d:%d", &hand[count].from,
+            &hand[count].pos) == 2) {
+        count++;
+        text = strchr(text, ',');
+        text = text ? text + 1 : NULL;
+    }
+    if (count > 0 && placement_set(ph, hand, count) == 0)
+        ph->placement = PLACE_HAND;
+    free(hand);
+}
+
+static void write_phase(FILE *file, plan_phase_t const *ph)
+{
+    db_format_write(file, &ph->fmt);
+    fprintf(file, "\t%d\t%d\t", ph->tier, ph->fmt.split);
+    if (ph->placement != PLACE_HAND || ph->nb_hand == 0)
+        fprintf(file, ph->placement == PLACE_GROUP ? "group" : "rank");
+    for (int i = 0; ph->placement == PLACE_HAND && i < ph->nb_hand; i++)
+        fprintf(file, "%s%d:%d", i > 0 ? "," : "", ph->hand[i].from,
+            ph->hand[i].pos);
+    fprintf(file, "\n");
+}
+
+/*
 ** fields: template, phase, entrants, then the format, then its tier
 */
 void db_parse_plan_phase(library_t *lib, char **fields, int nb)
@@ -53,8 +95,10 @@ void db_parse_plan_phase(library_t *lib, char **fields, int nb)
         return;
     db_format_parse(&fmt, fields + 3, nb - 3);
     db_format_split(&fmt, fields, nb, 4 + FORMAT_ALL_FIELDS);
-    if (plan_phase_add(plan, &fmt, atoi(fields[2])) == 0)
+    if (plan_phase_add(plan, &fmt, atoi(fields[2])) == 0) {
         plan->phases[plan->nb_phases - 1].tier = phase_tier(fields, nb);
+        parse_placement(&plan->phases[plan->nb_phases - 1], fields, nb);
+    }
     format_clear(&fmt);
 }
 
@@ -75,9 +119,7 @@ int db_save_plans(library_t *lib)
         for (int i = 0; i < plan->nb_phases; i++) {
             fprintf(file, "%d\t%d\t%d\t", plan->id, i,
                 plan->phases[i].entrants);
-            db_format_write(file, &plan->phases[i].fmt);
-            fprintf(file, "\t%d\t%d\n", plan->phases[i].tier,
-                plan->phases[i].fmt.split);
+            write_phase(file, &plan->phases[i]);
         }
     return tsv_commit(file, PLAN_PHASES_DB);
 }
@@ -97,9 +139,12 @@ void db_parse_planned(library_t *lib, char **fields, int nb)
         return;
     db_format_parse(&fmt, fields + 3, nb - 3);
     db_format_split(&fmt, fields, nb, 4 + FORMAT_ALL_FIELDS);
-    if (plan_phase_add(&tour->planned, &fmt, atoi(fields[2])) == 0)
+    if (plan_phase_add(&tour->planned, &fmt, atoi(fields[2])) == 0) {
         tour->planned.phases[tour->planned.nb_phases - 1].tier =
             phase_tier(fields, nb);
+        parse_placement(&tour->planned.phases[tour->planned.nb_phases - 1],
+            fields, nb);
+    }
     format_clear(&fmt);
 }
 
@@ -115,9 +160,7 @@ int db_save_planned(library_t *lib)
         for (int i = 0; i < plan->nb_phases; i++) {
             fprintf(file, "%d\t%d\t%d\t", tour->id, i,
                 plan->phases[i].entrants);
-            db_format_write(file, &plan->phases[i].fmt);
-            fprintf(file, "\t%d\t%d\n", plan->phases[i].tier,
-                plan->phases[i].fmt.split);
+            write_phase(file, &plan->phases[i]);
         }
     }
     return tsv_commit(file, PLANNED_DB);

@@ -715,6 +715,8 @@ typedef struct bedit_s {
     int was_down;
     int pick_side;
     int zone;
+    /* who the seeds are when its phase is planned (none: no list) */
+    origins_t origins;
 } bedit_t;
 
 /*
@@ -758,7 +760,9 @@ typedef enum tour_page_e {
 ** if none: those of a later phase are seeded before; strength : where it
 ** stands for the tiers (VRS points over TIER_VRS_FIRST, else its rating);
 ** luck : its part of chance in the last draw (tournament_draw.c);
-** place : its place in the VRS (0 = not in it, -1 = there is no VRS yet)
+** place : its place in the VRS (0 = not in it, -1 = there is no VRS yet);
+** origin : its result in the phase before, standing : its place in their
+** order (phase being added), line : the same, the planned players first
 */
 typedef enum vrs_view_e {
     VRS_NOW,
@@ -775,6 +779,9 @@ typedef struct tour_cand_s {
     double strength;
     double luck;
     int place;
+    origin_t origin;
+    int standing;
+    int line;
 } tour_cand_t;
 
 /*
@@ -936,6 +943,15 @@ typedef struct tourscene_s {
     tplan_t draft_plan;
     int phases_open;
     int draft_phase;
+    /* origins : who the seeds of the planned phase shown will be (empty
+    for a phase launched), place_open : 1 while the list of the seeds of a
+    phase is shown instead of its settings, place_edit : this list while it
+    is drawn, cand_blocks : groups or parts of the phase before the one
+    being added */
+    origins_t origins;
+    int place_open;
+    origins_t *place_edit;
+    int cand_blocks;
 } tourscene_t;
 
 #endif

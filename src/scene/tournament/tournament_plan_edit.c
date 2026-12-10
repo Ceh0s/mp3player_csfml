@@ -79,7 +79,9 @@ void tour_plan_back(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
-    if (scene->plan_phase >= 0)
+    if (scene->plan_phase >= 0 && scene->place_open)
+        scene->place_open = 0;
+    else if (scene->plan_phase >= 0)
         scene->plan_phase = -1;
     else
         tour_plan_close(app, 0);
@@ -252,8 +254,10 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
     widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
     if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
         step_format(app->lib, ph, -1);
-    if (widget_button(app, (float [4]){1150, y, 150, 52}, ""))
+    if (widget_button(app, (float [4]){1150, y, 150, 52}, "")) {
         *edit->open = k;
+        app->tourscene->place_open = 0;
+    }
     widget_fit(app, format_label(app->lib, &ph->fmt, label),
         (float [4]){1164, y + 12, 24, 122}, &sfWhite);
     if (widget_button(app, (float [4]){1306, y, 44, 52}, ">"))
@@ -263,8 +267,7 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
     sizes(app, ph, size, y);
     if (k == plan->nb_phases - 1 && k >= edit->least && widget_icon_tip(app,
             (float [4]){1860, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
-        plan->nb_phases--;
-        format_clear(&plan->phases[plan->nb_phases].fmt);
+        plan_phase_drop(plan);
         return 1;
     }
     return 0;
@@ -362,7 +365,22 @@ static void parts_text(plan_edit_t const *edit, char *buf)
 }
 
 /*
-** the settings of the phase clicked, its copy of the format changed
+** the editor of its free bracket was just opened: it writes who the seeds
+** will be
+*/
+static void bracket_origins(app_t *app, plan_edit_t const *edit)
+{
+    origins_t origins = {NULL, 0, 0};
+
+    if (*edit->open > 0
+        && tour_plan_origins(edit->plan, *edit->open, &origins) == 0)
+        tour_bedit_origins(app, &origins);
+    free(origins.list);
+}
+
+/*
+** the settings of the phase clicked, its copy of the format changed, and
+** what gives its seeds (from the second phase on)
 */
 static void phase_settings(app_t *app, plan_edit_t const *edit)
 {
@@ -377,11 +395,21 @@ static void phase_settings(app_t *app, plan_edit_t const *edit)
     widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
     if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
             "Fermer")) {
-        *edit->open = -1;
+        if (!app->tourscene->place_open)
+            *edit->open = -1;
+        app->tourscene->place_open = 0;
+        return;
+    }
+    if (app->tourscene->place_open && *edit->open > 0) {
+        tour_placement_view(app, edit);
         return;
     }
     tour_format_settings(app, &ph->fmt, EDIT_X, 350);
-    if (app->tourscene->mode != TOUR_BEDIT)
+    if (app->tourscene->mode == TOUR_BEDIT)
+        bracket_origins(app, edit);
+    if (*edit->open > 0 && app->tourscene->mode != TOUR_BEDIT)
+        tour_placement_row(app, edit, 776);
+    if (app->tourscene->mode != TOUR_BEDIT && !app->tourscene->place_open)
         tour_format_save(app, &ph->fmt, (float [4]){EDIT_X,
             840 + app->extra_h, 410, 56});
 }

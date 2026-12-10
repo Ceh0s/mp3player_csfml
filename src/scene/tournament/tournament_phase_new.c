@@ -30,8 +30,10 @@ static int seed_category(library_t const *lib, char const *name)
     return cat >= 0 ? cat : CAT_ALL;
 }
 
-static void cand_add(app_t *app, int id, char const *note, int checked)
+static void cand_add(app_t *app, origin_t const *origin, char const *note,
+    int checked)
 {
+    int id = origin->id;
     tourscene_t *scene = app->tourscene;
     tournament_t const *tour = scene->tour;
     arena_t arena = {tour->kind, tournament_board(tour),
@@ -46,7 +48,39 @@ static void cand_add(app_t *app, int id, char const *note, int checked)
     snprintf(cand->note, sizeof(cand->note), "%s", note);
     cand->checked = checked;
     cand->vrs = -1;
+    cand->origin = *origin;
+    cand->line = scene->nb_cands;
+    cand->standing = scene->nb_cands;
     scene->nb_cands++;
+}
+
+/*
+** those of the phase before in its standings, with their result ("A2")
+** or their place when it has no groups nor parts
+*/
+static void cands_before(app_t *app, int last)
+{
+    tourscene_t *scene = app->tourscene;
+    stage_t *st = &scene->stage;
+    origin_t *all = NULL;
+    char note[64];
+    char text[32];
+
+    if (stage_build(scene->tour, last, st) == 84)
+        return;
+    all = malloc((st->nb_players + 1) * sizeof(origin_t));
+    scene->cand_blocks = st->nb_groups > 0 ? st->nb_groups : st->nb_parts;
+    if (all && stage_origins(st, all) == 0)
+        for (int i = 0; i < st->nb_players && scene->nb_cands
+            < scene->tour->nb_players; i++) {
+            if (scene->cand_blocks > 1)
+                origin_text(&all[i], scene->cand_blocks, text);
+            else
+                place_text(&st->rank[i], text);
+            snprintf(note, sizeof(note), "Phase %d : %s", last + 1, text);
+            cand_add(app, &all[i], note, st->rank[i].out == 2);
+        }
+    free(all);
 }
 
 /*
@@ -58,26 +92,19 @@ void tour_phase_candidates(app_t *app)
     tourscene_t *scene = app->tourscene;
     tournament_t const *tour = scene->tour;
     int last = tour->nb_phases - 1;
-    stage_t *st = &scene->stage;
-    char note[48];
-    char place[16];
 
     free(scene->cands);
     scene->nb_cands = 0;
+    scene->cand_blocks = 0;
     scene->cands = calloc(tour->nb_players + 1, sizeof(tour_cand_t));
     if (!scene->cands)
         return;
     for (int i = 0; i < tour->nb_players; i++)
         if (tournament_waiting(tour, tour->players[i]))
-            cand_add(app, tour->players[i], last >= 0 ? "Qualifié d'office"
-                : "", 1);
-    if (last >= 0 && stage_build(tour, last, st) == 0)
-        for (int i = 0; i < st->nb_players && scene->nb_cands
-            < tour->nb_players; i++) {
-            place_text(&st->rank[i], place);
-            snprintf(note, sizeof(note), "Phase %d : %s", last + 1, place);
-            cand_add(app, st->rank[i].id, note, st->rank[i].out == 2);
-        }
+            cand_add(app, &(origin_t){ORIGIN_ENTRANT, scene->nb_cands + 1,
+                tour->players[i]}, last >= 0 ? "Qualifié d'office" : "", 1);
+    if (last >= 0)
+        cands_before(app, last);
     tour_cands_places(app, tour->kind);
 }
 
@@ -111,16 +138,21 @@ int tour_plan_launch(app_t *app)
     return 0;
 }
 
+static int by_line(void const *a, void const *b)
+{
+    return ((tour_cand_t const *)a)->line - ((tour_cand_t const *)b)->line;
+}
+
 /*
 ** the format and the players planned by the template, if any: only they
-** are checked
+** are checked, first, in the order of its placement
 */
 static void planned(app_t *app, tourscene_t *scene)
 {
     int *players = malloc((scene->tour->nb_players + 1) * sizeof(int));
     format_t fmt;
+    tour_cand_t *cand = NULL;
     int nb = 0;
-    rank_t const *rank = NULL;
 
     if (players)
         nb = tournament_plan_next(app->lib, scene->tour, &fmt, players);
@@ -128,12 +160,16 @@ static void planned(app_t *app, tourscene_t *scene)
         format_clear(&scene->fmt);
         scene->fmt = fmt;
         for (int i = 0; i < scene->nb_cands; i++) {
-            rank = &scene->cands[i].rank;
-            scene->cands[i].checked = 0;
-            for (int k = 0; k < nb && !scene->cands[i].checked; k++)
-                scene->cands[i].checked = players[k] == (rank->song
-                    ? rank->song->id : rank->artist->id);
+            cand = &scene->cands[i];
+            cand->checked = 0;
+            cand->line += nb;
+            for (int k = 0; k < nb && !cand->checked; k++)
+                if (players[k] == cand->origin.id) {
+                    cand->checked = 1;
+                    cand->line = k;
+                }
         }
+        qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_line);
     }
     free(players);
 }
@@ -336,6 +372,23 @@ static void format_lines(app_t *app, tourscene_t const *scene, float y)
     widget_fit(app, line, (float [4]){680, y, 20, 730}, &gray);
 }
 
+/*
+** the editor of the free bracket was just opened: it writes where the
+** players checked come from
+*/
+static void bracket_origins(app_t *app, tourscene_t *scene)
+{
+    origins_t origins = {malloc((scene->nb_cands + 1) * sizeof(origin_t)), 0,
+        scene->cand_blocks};
+
+    for (int i = 0; origins.list && i < scene->nb_cands; i++)
+        if (scene->cands[i].checked)
+            origins.list[origins.nb++] = scene->cands[i].origin;
+    if (scene->tour->nb_phases > 0)
+        tour_bedit_origins(app, &origins);
+    free(origins.list);
+}
+
 static void bottom(app_t *app, tourscene_t *scene)
 {
     float y = 840 + app->extra_h;
@@ -372,6 +425,10 @@ void tour_phase_view(app_t *app)
     if (scene->mode != TOUR_PHASE)
         return;
     tour_format_settings(app, &scene->fmt, 130, 404);
+    if (scene->mode == TOUR_BEDIT) {
+        bracket_origins(app, scene);
+        return;
+    }
     tour_players_view(app);
     bottom(app, scene);
     if (scene->mode == TOUR_PHASE && widget_back(app))

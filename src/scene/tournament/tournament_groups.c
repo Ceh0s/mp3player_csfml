@@ -21,7 +21,8 @@ static void header(app_t *app, float x, float y, float width)
 
 /*
 ** the player at the place k (0 = the first) of its table, in white
-** while k < lit and it is not out
+** while k < lit and it is not out; k_lit[2] : its seed in the whole phase
+** (its origin is written before the phase is launched)
 */
 static void row(app_t *app, tplace_t const *p, int const *k_lit,
     float const *rect)
@@ -39,6 +40,9 @@ static void row(app_t *app, tplace_t const *p, int const *k_lit,
     if (rank)
         widget_fit(app, rank_name(rank), (float [4]){rect[0] + 44, rect[1] + 4,
             22, rect[2] - 220}, color);
+    else if (tour_seed_text(&scene->origins, k_lit[2], text))
+        widget_text(app, text, (float [3]){rect[0] + 44, rect[1] + 4, 22},
+            &gray);
     snprintf(text, sizeof(text), "%d-%d", p->wins, p->losses);
     widget_text(app, text, (float [3]){rect[0] + rect[2] - 160, rect[1] + 4,
         22}, color);
@@ -70,7 +74,8 @@ void tour_table(app_t *app, stage_t const *st, int const *at, float y)
             continue;
         seed = st->places[at[0] + k];
         row(app, &st->rank[st->places[st->nb_players + seed]],
-            (int [2]){k, at[2]}, rect);
+            (int [3]){k, at[2], st == &scene->stage ? seed
+            : scene->stage.places[st->first_seed + seed]}, rect);
     }
     if (at[3] > 0 && at[3] < at[1])
         widget_rect(app, (float [4]){x + 6, y + 30 + at[3] * 36,

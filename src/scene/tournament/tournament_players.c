@@ -167,6 +167,40 @@ void tour_cands_order(tourscene_t *scene, int elo)
     tour_cands_by_entry(scene);
 }
 
+static int by_standings(void const *a, void const *b)
+{
+    origin_t const *left = &((tour_cand_t const *)a)->origin;
+    origin_t const *right = &((tour_cand_t const *)b)->origin;
+
+    if ((left->from == ORIGIN_ENTRANT) != (right->from == ORIGIN_ENTRANT))
+        return left->from == ORIGIN_ENTRANT ? -1 : 1;
+    return ((tour_cand_t const *)a)->standing
+        - ((tour_cand_t const *)b)->standing;
+}
+
+static int by_group(void const *a, void const *b)
+{
+    origin_t const *left = &((tour_cand_t const *)a)->origin;
+    origin_t const *right = &((tour_cand_t const *)b)->origin;
+
+    if ((left->from == ORIGIN_ENTRANT) != (right->from == ORIGIN_ENTRANT))
+        return left->from == ORIGIN_ENTRANT ? -1 : 1;
+    if (left->pos != right->pos)
+        return left->pos - right->pos;
+    return left->from - right->from;
+}
+
+/*
+** a phase being added: by the standings of the phase before, or (group =
+** 1) the first of each group, then the second ones...
+*/
+void tour_cands_results(tourscene_t *scene, int group)
+{
+    scene->swap = -1;
+    qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), group
+        ? &by_group : &by_standings);
+}
+
 /*
 ** no player drawn for a phase any more
 */
@@ -458,7 +492,8 @@ static void tier_rows(app_t *app, tourscene_t *scene)
 }
 
 /*
-** a phase being added: N first or last rows, order by Elo or at random
+** a phase being added: N first or last rows, order by Elo, at
+** random or by the results of the phase before
 */
 static void quick_rows(app_t *app, tourscene_t *scene)
 {
@@ -468,10 +503,16 @@ static void quick_rows(app_t *app, tourscene_t *scene)
     if (widget_button(app, (float [4]){1460, 244, 300, 48}, "Les N derniers"))
         check_part(scene, 0);
     widget_text(app, "Ordre :", (float [3]){960, 316, 22}, &gray);
-    if (widget_button(app, (float [4]){1060, 306, 140, 44}, "Elo"))
+    if (widget_button(app, (float [4]){1050, 306, 80, 44}, "Elo"))
         tour_cands_order(scene, 1);
-    if (widget_button(app, (float [4]){1215, 306, 180, 44}, "Au hasard"))
+    if (widget_button(app, (float [4]){1140, 306, 150, 44}, "Au hasard"))
         tour_cands_order(scene, 0);
+    if (scene->tour->nb_phases > 0 && widget_button(app, (float [4]){1300,
+            306, 165, 44}, "Classement"))
+        tour_cands_results(scene, 0);
+    if (scene->cand_blocks > 1 && widget_button(app, (float [4]){1475, 306,
+            165, 44}, "Par groupe"))
+        tour_cands_results(scene, 1);
 }
 
 void tour_players_view(app_t *app)
@@ -492,7 +533,7 @@ void tour_players_view(app_t *app)
         tier_rows(app, scene);
     snprintf(line, sizeof(line), "%d / %d", tour_checked(scene),
         scene->nb_cands);
-    widget_text(app, line, (float [3]){phase ? 1420 : 1470, phase ? 316
+    widget_text(app, line, (float [3]){phase ? 1660 : 1470, phase ? 316
         : y, 22}, &gray);
     widget_text(app, "Deux numéros : échange   Maj + clic : plusieurs",
         (float [3]){960, phase ? y : 286, 20}, &gray);

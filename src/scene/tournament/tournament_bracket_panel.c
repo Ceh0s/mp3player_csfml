@@ -53,19 +53,32 @@ static void option_at(int seeds, int k, source_kind_t *kind, int *value)
 }
 
 /*
+** seeds that can be chosen: one more than the highest one, or all the
+** players of the phase when they are known
+*/
+static int seeds_offered(bedit_t const *be)
+{
+    int seeds = custom_seeds(be->fmt) + 1;
+
+    if (seeds > 2 * be->fmt->nb_matches)
+        seeds = 2 * be->fmt->nb_matches;
+    return be->origins.nb > seeds ? be->origins.nb : seeds;
+}
+
+/*
 ** the next free option after (step 1) or before (-1) the current one
 */
-static void step_source(format_t *fmt, int i, int s, int step)
+static void step_source(bedit_t *be, int s, int step)
 {
+    format_t *fmt = be->fmt;
+    int i = be->sel;
     bmatch_t const *m = &fmt->matches[i];
-    int seeds = custom_seeds(fmt) + 1;
+    int seeds = seeds_offered(be);
     int nb = 0;
     int k = 0;
     source_kind_t kind = SRC_NONE;
     int value = 0;
 
-    if (seeds > 2 * fmt->nb_matches)
-        seeds = 2 * fmt->nb_matches;
     nb = 1 + seeds + 2 * i;
     for (int j = 0; j < nb; j++) {
         option_at(seeds, j, &kind, &value);
@@ -87,17 +100,17 @@ static void step_source(format_t *fmt, int i, int s, int step)
 ** order of step_source; returns their number, the index-th one in kind
 ** and value
 */
-static int free_options(format_t *fmt, int i, int s, int index,
+static int free_options(bedit_t const *be, int s, int index,
     source_kind_t *kind, int *value)
 {
-    int seeds = custom_seeds(fmt) + 1;
+    format_t const *fmt = be->fmt;
+    int i = be->sel;
+    int seeds = seeds_offered(be);
     int nb = 0;
     int found = 0;
     source_kind_t k = SRC_NONE;
     int v = 0;
 
-    if (seeds > 2 * fmt->nb_matches)
-        seeds = 2 * fmt->nb_matches;
     nb = 1 + seeds + 2 * i;
     for (int j = 0; j < nb; j++) {
         option_at(seeds, j, &k, &v);
@@ -120,8 +133,8 @@ static void source_name(app_t *app, int index, char *buf)
     int value = 0;
     char text[48];
 
-    free_options(be->fmt, be->sel, be->pick_side, index, &kind, &value);
-    tour_source_text(kind, value, text);
+    free_options(be, be->pick_side, index, &kind, &value);
+    tour_source_text(be, kind, value, text);
     snprintf(buf, PICK_NAME, "%s", text);
 }
 
@@ -135,17 +148,17 @@ static void source_pick(app_t *app, bedit_t *be, int s, float const *rect)
     int chosen = 0;
 
     be->pick_side = s;
-    pick.nb = free_options(be->fmt, be->sel, s, -1, &kind, &value);
+    pick.nb = free_options(be, s, -1, &kind, &value);
     for (int k = 0; k < pick.nb; k++) {
-        free_options(be->fmt, be->sel, s, k, &kind, &value);
+        free_options(be, s, k, &kind, &value);
         if (kind == m->kind[s] && (kind == SRC_NONE || value == m->value[s]))
             pick.current = k;
     }
-    tour_source_text(m->kind[s], m->value[s], text);
+    tour_source_text(be, m->kind[s], m->value[s], text);
     chosen = widget_pick_list(app, rect, text, &pick);
     if (chosen < 0)
         return;
-    free_options(be->fmt, be->sel, s, chosen, &kind, &value);
+    free_options(be, s, chosen, &kind, &value);
     custom_link(be->fmt, be->sel, s, kind, value);
 }
 
@@ -157,10 +170,10 @@ static void side_row(app_t *app, bedit_t *be, int s, float x)
     snprintf(text, sizeof(text), "Côté %d", s + 1);
     widget_text(app, text, (float [3]){x, y + 12, 22}, &gray);
     if (widget_button(app, (float [4]){x + 100, y, 52, 52}, "<"))
-        step_source(be->fmt, be->sel, s, -1);
+        step_source(be, s, -1);
     source_pick(app, be, s, (float [4]){x + 158, y, 316, 52});
     if (widget_button(app, (float [4]){x + 480, y, 52, 52}, ">"))
-        step_source(be->fmt, be->sel, s, 1);
+        step_source(be, s, 1);
 }
 
 /*

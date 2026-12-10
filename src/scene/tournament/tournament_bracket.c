@@ -60,10 +60,11 @@ static void side(app_t *app, int index, int s, float const *box)
     int sim = tournament_sim_match(scene->tour, &scene->stage, index);
     float y = box[1] + 3 + s * 30;
     float x = image_x(&scene->stage);
-    char text[16];
+    char text[32] = "-";
 
     if (!rank) {
-        widget_text(app, m->ids[s] == TOURNEY_BYE ? "Exempt" : "-",
+        tour_seed_text(&scene->origins, m->seeds[s], text);
+        widget_text(app, m->ids[s] == TOURNEY_BYE ? "Exempt" : text,
             (float [3]){box[0] + x + 2, y, 22}, &gray);
         return;
     }

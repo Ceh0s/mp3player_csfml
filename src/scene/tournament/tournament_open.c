@@ -33,6 +33,8 @@ void tour_show_phase(app_t *app, int phase)
     scene->page = TOUR_PAGE_PHASE;
     scene->navigate = 0;
     scene->info = -1;
+    free(scene->origins.list);
+    memset(&scene->origins, 0, sizeof(origins_t));
     if (phase < scene->tour->nb_phases)
         stage_build(scene->tour, phase, &scene->stage);
     else

@@ -47,11 +47,21 @@ int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants)
         return 84;
     }
     plan->phases = phases;
+    memset(&plan->phases[plan->nb_phases], 0, sizeof(plan_phase_t));
     plan->phases[plan->nb_phases].fmt = copy;
     plan->phases[plan->nb_phases].entrants = entrants;
-    plan->phases[plan->nb_phases].tier = 0;
     plan->nb_phases++;
     return 0;
+}
+
+/*
+** the last phase taken away
+*/
+void plan_phase_drop(tplan_t *plan)
+{
+    plan->nb_phases--;
+    format_clear(&plan->phases[plan->nb_phases].fmt);
+    free(plan->phases[plan->nb_phases].hand);
 }
 
 /*
@@ -59,11 +69,10 @@ int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants)
 */
 void plan_phases_free(tplan_t *plan)
 {
-    for (int i = 0; i < plan->nb_phases; i++)
-        format_clear(&plan->phases[i].fmt);
+    while (plan->nb_phases > 0)
+        plan_phase_drop(plan);
     free(plan->phases);
     plan->phases = NULL;
-    plan->nb_phases = 0;
 }
 
 /*
@@ -81,6 +90,10 @@ int plan_copy(tplan_t *to, tplan_t const *from)
                 from->phases[i].entrants) == 84)
             return 84;
         to->phases[i].tier = from->phases[i].tier;
+        to->phases[i].placement = from->phases[i].placement;
+        if (placement_set(&to->phases[i], from->phases[i].hand,
+                from->phases[i].nb_hand) == 84)
+            return 84;
     }
     return 0;
 }

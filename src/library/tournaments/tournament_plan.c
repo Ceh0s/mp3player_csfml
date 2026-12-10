@@ -5,8 +5,8 @@
 ** the next phase of a tournament made from a template (its own copy, or
 ** the template itself for those made before): its format, and
 ** its players: the entrants of this phase (the lowest seeds among those
-** waiting, the best ones come in later), then those qualified by the
-** phase before, in its standings
+** waiting, the best ones come in later) and those qualified by the
+** phase before, in the order of its placement (placement.c)
 */
 
 #include "mp3player.h"
@@ -75,6 +75,7 @@ int tournament_plan_next(library_t *lib, tournament_t const *tour,
 {
     tplan_t const *plan = tournament_plan(lib, tour);
     int phase = tour->nb_phases;
+    origins_t origins = {NULL, 0, 1};
     stage_t st = {0};
     int nb = 0;
 
@@ -82,12 +83,14 @@ int tournament_plan_next(library_t *lib, tournament_t const *tour,
         || format_copy(fmt, &plan->phases[phase].fmt) == 84)
         return 0;
     nb = entrants(tour, plan->phases[phase].entrants, players);
-    if (phase > 0 && stage_build(tour, phase - 1, &st) == 0)
-        for (int i = 0; i < st.nb_players; i++)
-            if (st.rank[i].out == 2) {
-                players[nb] = st.rank[i].id;
-                nb++;
-            }
+    if (phase > 0 && stage_build(tour, phase - 1, &st) == 0
+        && placement_real(&plan->phases[phase], &st, players, nb, &origins)
+        == 0) {
+        nb = origins.nb;
+        for (int i = 0; i < nb; i++)
+            players[i] = origins.list[i].id;
+    }
+    free(origins.list);
     stage_free(&st);
     return nb;
 }

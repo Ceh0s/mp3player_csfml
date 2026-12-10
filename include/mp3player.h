@@ -160,9 +160,11 @@
     #define TOURNEY_PHASE_PLAYERS_COLUMNS "tournament\tphase\tseed\tid"
     #define PLANS_COLUMNS "id\tname"
     #define PLAN_PHASES_COLUMNS "plan\tphase\tentrants\t" FORMAT_COLUMNS \
-        "\ttier\tsplit"
+        "\ttier\tsplit\tplacement"
     #define PLANNED_COLUMNS "tournament\tphase\tentrants\t" FORMAT_COLUMNS \
-        "\ttier\tsplit"
+        "\ttier\tsplit\tplacement"
+    /* field of the placement in the lines of the planned phases */
+    #define PLACEMENT_FIELD (5 + FORMAT_ALL_FIELDS)
     #define TSV_MAX_FIELDS 24
     #define V1_FIELDS 14
     #define V2_FIELDS 16
@@ -429,7 +431,15 @@ void tour_bedit_held(bedit_t *be);
 int tour_bedit_drawn_col(bedit_t const *be, int i);
 void tour_bedit_zone_rect(app_t *app, bedit_t const *be, float *rect);
 void tour_links_draw(app_t *app, link_geo_t const *g);
-void tour_source_text(source_kind_t kind, int value, char *buf);
+void tour_source_text(bedit_t const *be, source_kind_t kind, int value,
+    char *buf);
+void tour_bedit_origins(app_t *app, origins_t const *origins);
+int tour_seed_text(origins_t const *origins, int seed, char *buf);
+int tour_plan_origins(tplan_t const *plan, int phase, origins_t *out);
+void tour_placement_row(app_t *app, plan_edit_t const *edit, float y);
+void tour_placement_view(app_t *app, plan_edit_t const *edit);
+void tour_stage_empty(format_t const *fmt, int nb, int left, stage_t *st);
+void tour_cands_results(tourscene_t *scene, int group);
 void tour_bedit_place(int const *place, int nb, int value, char *buf);
 void tour_bedit_view(app_t *app);
 void tour_bedit_panel(app_t *app, int const *place);
@@ -1290,6 +1300,17 @@ int plan_total(tplan_t const *plan);
 int phase_outgoing(format_t const *fmt, int nb, int *exact);
 int plan_sizes(tplan_t const *plan, int *players, int *exact);
 int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants);
+void plan_phase_drop(tplan_t *plan);
+int placement_set(plan_phase_t *ph, origin_t const *list, int nb);
+void placement_order(plan_phase_t const *ph, origins_t *origins);
+int placement_real(plan_phase_t const *ph, stage_t const *st,
+    int const *entrants, int nb, origins_t *out);
+int placement_expected(plan_phase_t const *ph, format_t const *before,
+    int nb, origins_t *out);
+int phase_blocks(format_t const *fmt, int nb);
+int stage_origins(stage_t const *st, origin_t *list);
+void origin_text(origin_t const *origin, int blocks, char *buf);
+int one_outgoing(format_t const *fmt, int nb, int *exact);
 int plan_copy(tplan_t *to, tplan_t const *from);
 tplan_t *plan_add(library_t *lib, tplan_t const *plan);
 void plan_remove(library_t *lib, tplan_t const *plan);

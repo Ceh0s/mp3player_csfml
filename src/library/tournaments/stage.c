@@ -130,7 +130,8 @@ void stage_sort_games(tournament_t const *tour, stage_t *st)
 
 /*
 ** the games of the match m[index] between its two players decide its
-** winner; a bye loses at once (once the other side is known)
+** winner; a bye loses at once (once the other side is known, or its seed
+** in a phase shown before it is launched)
 */
 void stage_settle(tournament_t const *tour, stage_t *st, int index)
 {
@@ -138,7 +139,8 @@ void stage_settle(tournament_t const *tour, stage_t *st, int index)
     tgame_t const *game = NULL;
 
     if (m->ids[0] == TOURNEY_BYE || m->ids[1] == TOURNEY_BYE) {
-        if (m->ids[0] != TOURNEY_TBD && m->ids[1] != TOURNEY_TBD)
+        if ((m->ids[0] != TOURNEY_TBD || m->seeds[0] >= 0)
+            && (m->ids[1] != TOURNEY_TBD || m->seeds[1] >= 0))
             m->winner = m->ids[0] == TOURNEY_BYE ? 1 : 0;
         return;
     }

@@ -314,6 +314,8 @@ void tour_destroy(app_t *app)
     format_clear(&scene->fmt_edit);
     stage_free(&scene->stage);
     stage_free(&scene->bedit.stage);
+    free(scene->bedit.origins.list);
+    free(scene->origins.list);
     free(scene);
     app->tourscene = NULL;
 }

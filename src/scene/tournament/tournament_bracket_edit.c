@@ -42,6 +42,7 @@ void tour_bedit_open(app_t *app, format_t *fmt)
     be->del_ask = 0;
     be->drag = -1;
     be->zone = 0;
+    tour_bedit_origins(app, NULL);
     custom_group_clear(fmt);
     if (be->gen_size < 2) {
         be->gen_size = 8;
@@ -51,6 +52,27 @@ void tour_bedit_open(app_t *app, format_t *fmt)
         fmt->nb_cols = 1;
     scroll_jump(&be->list, 0);
     scene->mode = TOUR_BEDIT;
+}
+
+/*
+** its seeds are written as these origins (a copy of them; NULL = none),
+** unless the bracket is made to be played several times side by side
+*/
+void tour_bedit_origins(app_t *app, origins_t const *origins)
+{
+    bedit_t *be = &app->tourscene->bedit;
+
+    free(be->origins.list);
+    memset(&be->origins, 0, sizeof(origins_t));
+    if (!origins || origins->nb == 0 || (be->fmt->nb_matches > 0
+            && split_count(be->fmt, origins->nb) > 1))
+        return;
+    be->origins.list = malloc(origins->nb * sizeof(origin_t));
+    if (!be->origins.list)
+        return;
+    memcpy(be->origins.list, origins->list, origins->nb * sizeof(origin_t));
+    be->origins.nb = origins->nb;
+    be->origins.blocks = origins->blocks;
 }
 
 void tour_bedit_close(app_t *app)
@@ -90,10 +112,14 @@ void tour_bedit_wheel_x(app_t *app, float delta)
 }
 
 /*
-** "Tête de série 3", "Vainqueur M2", "Perdant M5" or "-" (buf : 48)
+** "Tête de série 3" (or its origin "A2" when it is known), "Vainqueur
+** M2", "Perdant M5" or "-" (buf : 48)
 */
-void tour_source_text(source_kind_t kind, int value, char *buf)
+void tour_source_text(bedit_t const *be, source_kind_t kind, int value,
+    char *buf)
 {
+    if (kind == SRC_SEED && tour_seed_text(&be->origins, value - 1, buf))
+        return;
     if (kind == SRC_SEED)
         snprintf(buf, 48, "Tête de série %d", value);
     else if (kind == SRC_WIN)
@@ -156,7 +182,7 @@ static void draw_match(app_t *app, int i, float const *box,
             &gray);
     }
     for (int s = 0; s < 2; s++) {
-        tour_source_text(m->kind[s], m->value[s], text);
+        tour_source_text(be, m->kind[s], m->value[s], text);
         widget_fit(app, text, (float [4]){box[0] + 50, box[1] + 5 + s * 30,
             20, box[2] - 56}, m->kind[s] == SRC_NONE ? &gray : &sfWhite);
         if (place[2 * i + s] <= 0)
@@ -544,6 +570,23 @@ static void canvas(app_t *app, bedit_t *be, int const *place)
 }
 
 /*
+** the first problem of the bracket, followed by the origin of the seed it
+** is about if it is known (buf : 128 bytes); 0 if there is none
+*/
+static int problem_text(bedit_t const *be, char *buf)
+{
+    char name[32];
+    int seed = 0;
+
+    if (!custom_problem(be->fmt, buf))
+        return 0;
+    if (sscanf(buf, "Tête de série %d", &seed) == 1
+        && tour_seed_text(&be->origins, seed - 1, name))
+        snprintf(buf + strlen(buf), 32, " (%.28s)", name);
+    return 1;
+}
+
+/*
 ** title, "Partir de...", "Tour du bas", "Colonne", what to do, the first
 ** problem
 */
@@ -589,7 +632,7 @@ static void top(app_t *app, bedit_t *be)
                 chosen_size(be), chosen_size(be) > 1 ? "s" : "");
         widget_fit(app, text, (float [4]){1080, 176, 20, 700},
             &(sfColor){255, 110, 110, 255});
-    } else if (custom_problem(be->fmt, text))
+    } else if (problem_text(be, text))
         widget_fit(app, text, (float [4]){1080, 176, 20, 700},
             &(sfColor){255, 110, 110, 255});
 }

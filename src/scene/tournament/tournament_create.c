@@ -523,6 +523,10 @@ void tour_create_back(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
+    if (scene->phases_open && scene->draft_phase >= 0 && scene->place_open) {
+        scene->place_open = 0;
+        return;
+    }
     if (scene->phases_open && scene->draft_phase >= 0) {
         scene->draft_phase = -1;
         return;

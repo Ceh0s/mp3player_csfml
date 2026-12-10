@@ -48,10 +48,10 @@ static int custom_outgoing(format_t const *fmt)
 }
 
 /*
-** exact : 1 if it is sure, 0 if only likely (may be NULL); -1 if it is
+** a phase (or a part of it) that is not cut; exact : 1 if it is sure, 0 if only likely (may be NULL); -1 if it is
 ** not known (a swiss with more wins than losses or the other way)
 */
-static int one_outgoing(format_t const *fmt, int nb, int *exact)
+int one_outgoing(format_t const *fmt, int nb, int *exact)
 {
     format_t copy = *fmt;
 
