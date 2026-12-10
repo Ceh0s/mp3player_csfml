@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** peak ranking: the VRS built again after each finished tournament, from
-** the first one to the last one; each player keeps the day its points,
+** the first one to the last one (each is read only once); each player keeps the day its points,
 ** its lead or their sum was the highest, the best place it reached, and
 ** the tournaments after which it did. The lead is counted over the mean
 ** of the best others: after the first tournament many players were close
@@ -79,32 +79,32 @@ static void keep_best(vrs_t *peaks, int nb, vrs_t const *now, int nb_now,
 }
 
 /*
-** the VRS of the day each tournament ended, oldest first; returns 84 on
-** error
+** the VRS of the day each tournament ended, oldest first (tours : all of
+** them, the most recent first; those ended at the same date count
+** together); returns 84 on error
 */
-static int replay(library_t *lib, elo_kind_t kind, peak_by_t by,
+static int replay(vrs_tour_t const *tours, int nb_tours, peak_by_t by,
     vrs_t *peaks, int nb)
 {
-    vrs_span_t all = {0, 1};
-    vrs_span_t span = {0, 0};
-    vrs_tour_t *tours = NULL;
     vrs_t *now = NULL;
-    int nb_tours = vrs_window(lib, kind, &all, &tours);
     int nb_now = 0;
+    int first = 0;
+    int count = 0;
 
-    if (nb_tours < 0)
-        return 84;
     for (int k = nb_tours - 1; k >= 0; k--) {
-        span.until = tours[k].end;
-        nb_now = vrs_build_span(lib, kind, &span, &now);
+        first = k;
+        while (first > 0 && tours[first - 1].end == tours[k].end)
+            first--;
+        count = nb_tours - first;
+        nb_now = vrs_from_tours(tours + first, count > VRS_WINDOW
+            ? VRS_WINDOW : count, 0, &now);
         if (nb_now < 0)
-            break;
+            return 84;
         measure(now, nb_now, by);
         keep_best(peaks, nb, now, nb_now, tours[k].tour->id);
         free(now);
     }
-    free(tours);
-    return nb_now < 0 ? 84 : 0;
+    return 0;
 }
 
 /*
@@ -115,16 +115,24 @@ static int replay(library_t *lib, elo_kind_t kind, peak_by_t by,
 int vrs_peak(library_t *lib, elo_kind_t kind, peak_by_t by, vrs_t **out)
 {
     vrs_span_t all = {0, 1};
-    int nb = vrs_build_span(lib, kind, &all, out);
+    vrs_tour_t *tours = NULL;
+    int nb_tours = vrs_tours_read(lib, kind, &all, &tours);
+    int nb = 0;
 
-    if (nb < 0)
+    *out = NULL;
+    if (nb_tours < 0)
         return -1;
-    qsort(*out, nb, sizeof(vrs_t), &by_id);
-    if (replay(lib, kind, by, *out, nb) == 84) {
-        free(*out);
-        *out = NULL;
-        return -1;
+    nb = vrs_from_tours(tours, nb_tours, 1, out);
+    if (nb >= 0) {
+        qsort(*out, nb, sizeof(vrs_t), &by_id);
+        if (replay(tours, nb_tours, by, *out, nb) == 84) {
+            free(*out);
+            *out = NULL;
+            nb = -1;
+        }
     }
-    qsort(*out, nb, sizeof(vrs_t), &by_peak);
+    vrs_tours_free(tours, nb_tours);
+    if (nb > 0)
+        qsort(*out, nb, sizeof(vrs_t), &by_peak);
     return nb;
 }

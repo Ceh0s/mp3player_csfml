@@ -293,8 +293,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        seules (stage_part.c : haut / bas, groupe, bilan),
                        tier d'un tournoi et
                        joueurs qui viennent (tournament_tier.c)
-    vrs/               VRS : fenêtre des tournois finis (ou tous, ou jusqu'à une
-                       date : vrs_span_t) et lecture (vrs.c), peak (vrs_peak.c), prime
+    vrs/               VRS (vrs.c) : fenêtre des tournois finis (ou tous, ou jusqu'à une
+                       date : vrs_span_t), lus une seule fois (vrs_tours.c), peak (vrs_peak.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
                        (vrs_quotas.c), classement mixte (vrs_mixed.c : rangs en %
@@ -630,6 +630,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.57 — Peak du VRS sans attente (faite)
+Plan : `docs/plans/phase_4.57_peak_rapide.md`. Chaque entrée dans « Peak » figeait l'écran
+300 ms : le VRS de chaque jour relisait tous les tournois depuis zéro.
+- Chaque tournoi est rejoué une seule fois (`vrs_tours.c` : `vrs_tour_t` garde ses récompenses
+  et ses matchs), puis `vrs_from_tours` bâtit un VRS (`vrs_build_span`) ou celui de chaque
+  jour (`vrs_peak`) : 41 ms avec 18 tournois, mêmes valeurs. Toujours recalculé à l'entrée,
+  rien n'est gardé.
+- Changer de région refiltre seulement les lignes (4 ms), sauf en « Mixte » (Elo de la région).
 
 ### Phase 4.56 — `Features_and_bugs.md` du 2026-12-10 (huitième liste, faite)
 Un commit par bug :

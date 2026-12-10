@@ -1366,13 +1366,12 @@ void money_text(long amount, char *buf, size_t size);
 int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out);
 int vrs_build_span(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
     vrs_t **out);
-int vrs_window(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
+int vrs_tours_read(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
     vrs_tour_t **out);
+void vrs_tours_free(vrs_tour_t *tours, int nb);
+int vrs_from_tours(vrs_tour_t const *tours, int nb, int whole, vrs_t **out);
 int vrs_peak(library_t *lib, elo_kind_t kind, peak_by_t by, vrs_t **out);
 vrs_t const *vrs_find(vrs_t const *vrs, int nb, int id);
-int vrs_entry_add(vrs_entry_t **list, int *nb, int *cap,
-    vrs_entry_t const *entry);
-int vrs_index(vrs_work_t const *work, int id);
 void vrs_factors(vrs_work_t *work);
 void vrs_head_to_head(vrs_work_t *work);
 int vrs_invite(library_t *lib, vrs_invite_t *inv);

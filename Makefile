@@ -241,6 +241,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/tournament_sim.c\
 		src/library/tournaments/tournament_tier.c\
 		src/library/vrs/vrs.c\
+		src/library/vrs/vrs_tours.c\
 		src/library/vrs/vrs_peak.c\
 		src/library/vrs/vrs_factors.c\
 		src/library/vrs/vrs_h2h.c\

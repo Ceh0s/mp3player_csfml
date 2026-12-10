@@ -121,7 +121,6 @@ static void keep_rows(tourscene_t *scene, int const *members, int nb)
 
 /*
 ** the rows of the region chosen, by their points or their mixed scores
-** (built again)
 */
 static void region_rows(app_t *app)
 {
@@ -130,7 +129,6 @@ static void region_rows(app_t *app)
     pool_t pool = {NULL, 0};
     int *members = NULL;
 
-    view_load(app);
     free(scene->vrs_rows);
     scene->vrs_rows = malloc((scene->nb_vrs + 1) * sizeof(int));
     scene->nb_vrs_rows = 0;
@@ -161,6 +159,7 @@ void tour_vrs_open(app_t *app)
     scene->vrs_board = BOARD_GENERAL;
     scene->vrs_kind = app->arena.kind;
     scene->vrs_view = VRS_NOW;
+    view_load(app);
     region_rows(app);
 }
 
@@ -269,7 +268,10 @@ static void top(app_t *app, tourscene_t *scene)
         scene->vrs_board, board ? board->name : "?");
     if (widget_button(app, (float [4]){1400, 190, 52, 52}, ">"))
         scene->vrs_board = next_board(app->lib, board);
-    if (changed || old[0] != scene->vrs_kind || old[1] != scene->vrs_board)
+    changed |= old[0] != scene->vrs_kind;
+    if (changed || (shows_mixed(app) && old[1] != scene->vrs_board))
+        view_load(app);
+    if (changed || old[1] != scene->vrs_board)
         region_rows(app);
 }
 

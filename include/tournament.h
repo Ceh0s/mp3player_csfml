@@ -541,14 +541,6 @@ typedef struct vrs_span_s {
 } vrs_span_t;
 
 /*
-** a finished tournament and the date of its last game
-*/
-typedef struct vrs_tour_s {
-    tournament_t const *tour;
-    long end;
-} vrs_tour_t;
-
-/*
 ** invitations by the VRS (vrs_quotas.c): the wanted best players of
 ** vrs (sorted by points), shared between the regions (rankings) by
 ** their strength (their points, or their mixed scores if mixed is 1:
@@ -593,6 +585,21 @@ typedef struct vrs_entry_s {
 } vrs_entry_t;
 
 /*
+** a finished tournament read once for every VRS it counts in: the date
+** of its last game, its prizes and its matches (ids resolved, not
+** weighted yet)
+*/
+typedef struct vrs_tour_s {
+    tournament_t const *tour;
+    long end;
+    vrs_entry_t *prizes;
+    int nb_prizes;
+    vrs_entry_t *matches;
+    int nb_matches;
+    int cap_matches;
+} vrs_tour_t;
+
+/*
 ** the VRS being built: its players (by id), the prizes and the matches
 ** of the tournaments of the window
 */
@@ -601,10 +608,8 @@ typedef struct vrs_work_s {
     int nb;
     vrs_entry_t *prizes;
     int nb_prizes;
-    int cap_prizes;
     vrs_entry_t *matches;
     int nb_matches;
-    int cap_matches;
 } vrs_work_t;
 
 #endif
