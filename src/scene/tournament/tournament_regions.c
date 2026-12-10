@@ -27,6 +27,7 @@ void tour_vrs_invite(app_t *app)
         scene->nb_regions, {0}, scene->invited, scene->region_of};
     if (vrs_invite(app->lib, &inv) == 84)
         return;
+    scene->picked = PICKED_AUTO;
     memcpy(scene->quotas, inv.quotas, sizeof(scene->quotas));
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = scene->invited[scene->cands[i].vrs];
@@ -91,6 +92,7 @@ static void toggle(app_t *app, int board)
         scene->regions[scene->nb_regions] = board;
         scene->nb_regions++;
     }
+    tour_cands_no_entry(scene);
     tour_vrs_invite(app);
 }
 

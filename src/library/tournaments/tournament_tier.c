@@ -78,9 +78,10 @@ static double outside(int i, int first, int nb, int wanted)
 }
 
 /*
-** logistic noise: the chance to come falls smoothly around the edges
+** luck of a player (logistic): the chance to come falls smoothly around
+** the edges
 */
-static double noise(void)
+double tier_luck(void)
 {
     double r = (rand() + 0.5) / (RAND_MAX + 1.0);
 
@@ -96,11 +97,13 @@ static int by_key(void const *a, void const *b)
 }
 
 /*
-** out[i] = 1 for the players who come, out of nb sorted from the best:
-** the wanted ones least outside, with the noise; returns how many come
+** out[i] = 1 for the players who come, out of size[0] sorted from the
+** best: the size[1] least outside, with their luck; returns how many come
 */
-int tier_pick(int tier, int nb, int wanted, char *out)
+int tier_pick(int tier, int const *size, double const *luck, char *out)
 {
+    int nb = size[0];
+    int wanted = size[1];
     tier_draw_t *draws = malloc((nb + 1) * sizeof(tier_draw_t));
     int first = 0;
 
@@ -115,7 +118,7 @@ int tier_pick(int tier, int nb, int wanted, char *out)
     for (int i = 0; i < nb; i++) {
         draws[i].rank = i;
         draws[i].key = outside(i, first, nb, wanted)
-            + noise() * TIER_BLUR * wanted;
+            + luck[i] * TIER_BLUR * wanted;
     }
     qsort(draws, nb, sizeof(tier_draw_t), &by_key);
     for (int i = 0; i < wanted; i++)

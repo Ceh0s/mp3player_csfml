@@ -73,8 +73,8 @@ static void escape(app_t *app)
         tour_formats_leave(app);
     else if (scene->mode == TOUR_PHASE)
         tour_phase_leave(app);
-    else if (scene->mode == TOUR_CREATE && scene->draft_phase >= 0)
-        scene->draft_phase = -1;
+    else if (scene->mode == TOUR_CREATE)
+        tour_create_back(app);
     else if (scene->mode == TOUR_BRACKET && scene->navigate)
         scene->navigate = 0;
     else if (scene->mode == TOUR_LIST)

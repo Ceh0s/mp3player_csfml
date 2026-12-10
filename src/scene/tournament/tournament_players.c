@@ -35,8 +35,7 @@ static void shuffle(tour_cand_t *cands, int nb)
 }
 
 /*
-** made again when the kind, the source or the seeding changes; seeded by
-** a flaw, the one who has less of it comes first
+** made again when the kind or the source changes; seeded by a flaw, the one who has less of it comes first
 */
 void tour_candidates(app_t *app)
 {
@@ -49,6 +48,8 @@ void tour_candidates(app_t *app)
     scene->cands = NULL;
     scene->nb_cands = 0;
     scene->swap = -1;
+    scene->anchor = -1;
+    scene->picked = PICKED_AUTO;
     scroll_jump(&scene->list, 0);
     if (arena.board == BOARD_VRS) {
         tour_vrs_candidates(app);
@@ -77,9 +78,38 @@ void tour_candidates(app_t *app)
 }
 
 /*
+** made again when only the seeding changes: the same players stay checked
+*/
+void tour_candidates_again(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    tour_cand_t *old = scene->cands;
+    int nb = scene->nb_cands;
+    picked_t picked = scene->picked;
+    tour_cand_t *cand = NULL;
+
+    scene->cands = NULL;
+    tour_candidates(app);
+    for (int i = 0; i < scene->nb_cands; i++) {
+        cand = &scene->cands[i];
+        for (int k = 0; k < nb; k++)
+            if (rank_id(&old[k].rank) == rank_id(&cand->rank)) {
+                cand->checked = old[k].checked;
+                cand->entry = old[k].entry;
+                cand->strength = old[k].strength;
+                cand->luck = old[k].luck;
+                break;
+            }
+    }
+    free(old);
+    scene->picked = picked;
+    tour_cands_by_entry(scene);
+}
+
+/*
 ** those drawn for a later phase first, the order kept within each phase
 */
-static void by_entry(tourscene_t *scene)
+void tour_cands_by_entry(tourscene_t *scene)
 {
     tour_cand_t *sorted = malloc((scene->nb_cands + 1) * sizeof(tour_cand_t));
     int last = 0;
@@ -111,7 +141,7 @@ void tour_cands_order(tourscene_t *scene, int elo)
         qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_rating);
     else
         shuffle(scene->cands, scene->nb_cands);
-    by_entry(scene);
+    tour_cands_by_entry(scene);
 }
 
 /*
@@ -146,8 +176,37 @@ int tour_count(tourscene_t const *scene)
 }
 
 /*
+** players chosen by hand: the last seeds are unchecked, or the best ones
+** left are checked, until there are as many as wanted
+*/
+static void hand_fit(tourscene_t *scene)
+{
+    int more = tour_count(scene) - tour_checked(scene);
+    int best = 0;
+
+    for (int i = scene->nb_cands - 1; i >= 0 && more < 0; i--)
+        if (scene->cands[i].checked) {
+            scene->cands[i].checked = 0;
+            scene->cands[i].entry = 0;
+            more++;
+        }
+    for (; more > 0; more--) {
+        best = -1;
+        for (int i = 0; i < scene->nb_cands; i++)
+            if (!scene->cands[i].checked && (best < 0
+                || scene->cands[i].rank.rating
+                > scene->cands[best].rank.rating))
+                best = i;
+        if (best < 0)
+            return;
+        scene->cands[best].checked = 1;
+    }
+}
+
+/*
 ** the only way to change it: the first phase planned takes the
-** difference, the players are invited or checked again
+** difference, the players follow as they were chosen (from a ranking
+** without phases planned, only a draw follows)
 */
 static void count_set(app_t *app, int nb)
 {
@@ -155,8 +214,12 @@ static void count_set(app_t *app, int nb)
     tplan_t *plan = &scene->draft_plan;
 
     scene->quick = nb;
-    if (plan->nb_phases > 0) {
+    if (plan->nb_phases > 0)
         plan->phases[0].entrants += nb - plan_total(plan);
+    if (scene->picked == PICKED_HAND) {
+        if (plan->nb_phases > 0 || scene->draft.board == BOARD_VRS)
+            hand_fit(scene);
+    } else if (plan->nb_phases > 0 || scene->picked == PICKED_TIER) {
         tour_plan_checks(app);
     } else if (scene->draft.board == BOARD_VRS) {
         tour_cands_no_entry(scene);
@@ -231,6 +294,7 @@ static void check_click(tourscene_t *scene, int i)
         scene->cands[k].checked = on;
     scene->anchor = i;
     scene->swap = -1;
+    scene->picked = PICKED_HAND;
     if (scene->mode == TOUR_CREATE && scene->draft.board == BOARD_VRS
         && tour_checked(scene) >= 2)
         scene->quick = tour_checked(scene);
@@ -291,6 +355,7 @@ static void rows(app_t *app, tourscene_t *scene, float top)
 
 static void check_all(tourscene_t *scene, int on)
 {
+    scene->picked = PICKED_HAND;
     tour_cands_no_entry(scene);
     for (int i = 0; i < scene->nb_cands; i++)
         scene->cands[i].checked = on;
@@ -309,100 +374,6 @@ static void check_part(tourscene_t *scene, int first)
         scene->cands[i].checked = first ? i < scene->quick
             : i >= scene->nb_cands - scene->quick;
     scene->swap = -1;
-}
-
-/*
-** the entrants of the phase k planned, drawn by its tier (else that of
-** the tournament) among the players not drawn yet (best first); come and
-** left : room for all of them
-*/
-static void draw_phase(tourscene_t *scene, int k, char *come, int *left)
-{
-    plan_phase_t const *ph = &scene->draft_plan.phases[k];
-    int nb = 0;
-
-    for (int i = 0; i < scene->nb_cands; i++)
-        if (scene->cands[i].entry == 0) {
-            left[nb] = i;
-            nb++;
-        }
-    tier_pick(ph->tier > 0 ? ph->tier : scene->draft.tier, nb, ph->entrants,
-        come);
-    for (int i = 0; i < nb; i++)
-        if (come[i])
-            scene->cands[left[i]].entry = k + 1;
-}
-
-static int by_strength(void const *a, void const *b)
-{
-    double left = ((tour_cand_t const *)a)->strength;
-    double right = ((tour_cand_t const *)b)->strength;
-
-    return (left < right) - (left > right);
-}
-
-/*
-** the list sorted as a ranking for the tiers: those in the VRS of the
-** kind by their points first, then the others by their rating
-*/
-static void strength_order(app_t *app, tourscene_t *scene)
-{
-    vrs_t *vrs = NULL;
-    int nb = vrs_build(app->lib, scene->draft.kind, &vrs);
-    vrs_t const *found = NULL;
-
-    for (int i = 0; i < scene->nb_cands; i++) {
-        found = nb > 0 ? vrs_find(vrs, nb, rank_id(&scene->cands[i].rank))
-            : NULL;
-        scene->cands[i].strength = found ? TIER_VRS_FIRST + found->points
-            : scene->cands[i].rank.rating;
-    }
-    free(vrs);
-    scene->swap = -1;
-    qsort(scene->cands, scene->nb_cands, sizeof(tour_cand_t), &by_strength);
-}
-
-/*
-** the N players who come to a tournament of this tier, out of the list
-** sorted as a ranking (strength_order); with phases planned, the entrants of each one
-** by its own tier, from the last one (the invited ones of the main
-** event) to the first one (a qualifier); the seeds then follow the
-** seeding chosen, those of a later phase before
-*/
-void tour_check_tier(app_t *app, tourscene_t *scene)
-{
-    char *come = malloc(scene->nb_cands + 1);
-    int *left = malloc((scene->nb_cands + 1) * sizeof(int));
-
-    if (come && left) {
-        tour_cands_no_entry(scene);
-        strength_order(app, scene);
-        if (scene->draft_plan.nb_phases == 0)
-            tier_pick(scene->draft.tier, scene->nb_cands, tour_count(scene),
-                come);
-        for (int k = scene->draft_plan.nb_phases - 1; k >= 0; k--)
-            draw_phase(scene, k, come, left);
-        for (int i = 0; i < scene->nb_cands; i++)
-            scene->cands[i].checked = scene->draft_plan.nb_phases == 0
-                ? come[i] : scene->cands[i].entry > 0;
-        tour_cands_order(scene, scene->draft.seeding);
-    }
-    free(come);
-    free(left);
-}
-
-/*
-** "Selon le tier": the tier of the tournament, or that of a phase
-** planned
-*/
-static int has_tier(tourscene_t const *scene)
-{
-    if (scene->draft.tier > 0)
-        return 1;
-    for (int k = 0; k < scene->draft_plan.nb_phases; k++)
-        if (scene->draft_plan.phases[k].tier > 0)
-            return 1;
-    return 0;
 }
 
 /*
@@ -434,7 +405,7 @@ static void tier_rows(app_t *app, tourscene_t *scene)
     float rect[4] = {1145, 236, 300, 48};
 
     tour_count_row(app, (float [4]){960, 236, 48, 48});
-    if (!has_tier(scene)) {
+    if (!tour_has_tier(scene)) {
         if (app->wg->mode == WG_DRAW)
             widget_box(app, rect, 0);
         widget_text(app, "Selon le tier", (float [3]){rect[0] + 70,

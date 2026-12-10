@@ -756,7 +756,8 @@ typedef enum tour_page_e {
 ** its index in the VRS when the players come from it, else -1; entry :
 ** phase planned it was drawn for by "Selon le tier" (1 = the first), 0
 ** if none: those of a later phase are seeded before; strength : where it
-** stands for the tiers (VRS points over TIER_VRS_FIRST, else its rating)
+** stands for the tiers (VRS points over TIER_VRS_FIRST, else its rating);
+** luck : its part of chance in the last draw (tournament_draw.c)
 */
 typedef enum vrs_view_e {
     VRS_NOW,
@@ -771,7 +772,19 @@ typedef struct tour_cand_s {
     int vrs;
     int entry;
     double strength;
+    double luck;
 } tour_cand_t;
+
+/*
+** how the players of a tournament being created were chosen: by default
+** (the first ones or those invited by the VRS), drawn by "Selon le tier",
+** or by hand (the phases planned never change them then)
+*/
+typedef enum picked_e {
+    PICKED_AUTO,
+    PICKED_TIER,
+    PICKED_HAND
+} picked_t;
 
 /*
 ** tournaments screen: list, creation, bracket of one, match in play
@@ -911,6 +924,9 @@ typedef struct tourscene_s {
     int sim_before[2];
     int sim_after[2];
     int info;
+    /* picked : see picked_t, drawn_tier : tier of the last draw */
+    picked_t picked;
+    int drawn_tier;
     tplan_t draft_plan;
     int phases_open;
     int draft_phase;

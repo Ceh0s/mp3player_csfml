@@ -105,7 +105,8 @@ src/scene/             table des scènes
                        suivante est prise, Échap annule)
     tournament/        tournois : liste (_list), création à gauche (_create) et
                        participants à droite (_players : cases, Maj + clic = plage,
-                       deux clics sur des numéros = échange de têtes de série) ou
+                       deux clics sur des numéros = échange de têtes de série ;
+                       tirage selon le tier : _draw) ou
                        pool des catégories des manches (_pool), nouvelle phase
                        (_phase_new : liste des formats, réglages _format_panel,
                        « Sauvegarder le format » : _format_save ;
@@ -621,6 +622,19 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.50 — `Features_and_bugs.md` du 2026-12-10 (quatrième liste)
+Plan : `docs/plans/phase_4.50_tirage_garde.md` :
+- **Fait** : à la création d'un tournoi, les joueurs tirés « Selon le tier » ne sont plus
+  remplacés par les N premiers quand les phases, N ou le modèle changent. L'écran retient
+  comment ils ont été choisis (`tourscene_t.picked`) : par défaut (comme avant), tirés (la
+  chance de chacun est gardée, `tour_cand_t.luck`, et le même tirage est ajusté :
+  `tour_tier_fit`, `tournament_draw.c` ; mêmes réglages = mêmes joueurs, il suit aussi le
+  tier ; un nouveau clic retire), ou à la main (jamais touchés par les phases ni le modèle ;
+  « - N + » ajoute le meilleur non coché ou retire la dernière tête de série). Changer les
+  têtes de série ne change que l'ordre (`tour_candidates_again`).
+- **Fait** : Échap et la flèche de la création ferment d'abord la colonne ouverte à droite
+  (phases, régions, pool), `tour_create_back`.
 
 ### Phase 4.49 — `Features_and_bugs.md` du 2026-12-10 (troisième liste)
 Plan : `docs/plans/phase_4.49_bo_3e_place_noms_phases.md`, un commit par bug :

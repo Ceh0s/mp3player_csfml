@@ -61,16 +61,21 @@ static void label(app_t *app, char const *text, float y)
 }
 
 /*
-** phases planned check the first seeds, as many as they have players
+** the phases planned changed: players drawn by the tier are fitted to
+** them, those chosen by hand stay, else the first seeds are checked, as
+** many as the phases have players
 */
 void tour_plan_checks(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     tplan_t const *plan = &scene->draft_plan;
 
-    if (plan->nb_phases == 0)
+    if (plan->nb_phases > 0)
+        scene->quick = plan_total(plan);
+    if (scene->picked == PICKED_TIER)
+        tour_tier_fit(scene);
+    if (plan->nb_phases == 0 || scene->picked != PICKED_AUTO)
         return;
-    scene->quick = plan_total(plan);
     tour_cands_no_entry(scene);
     if (scene->draft.board == BOARD_VRS) {
         tour_vrs_invite(app);
@@ -303,10 +308,8 @@ static void seeding(app_t *app, tourscene_t *scene)
             scene->seed_cat = tour_next_category(app->lib,
                 scene->seed_cat, 1);
     }
-    if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat) {
-        tour_candidates(app);
-        tour_plan_checks(app);
-    }
+    if (old[0] != scene->draft.seeding || old[1] != scene->seed_cat)
+        tour_candidates_again(app);
 }
 
 /*
@@ -452,10 +455,11 @@ static void tier_pick_name(app_t *app, int index, char *buf)
 }
 
 /*
-** "< S >", "aucun" between C and S
+** "< S >", "aucun" between D and S; players already drawn follow it
 */
 static void tier_row(app_t *app, tournament_t *draft)
 {
+    int old = draft->tier;
     char const *name = draft->tier > 0 ? tier_name(draft->tier) : "aucun";
     pick_t pick = {NB_TOUR_TIERS + 1, draft->tier, &tier_pick_name};
     int chosen = 0;
@@ -469,6 +473,8 @@ static void tier_row(app_t *app, tournament_t *draft)
         draft->tier = chosen;
     if (widget_button(app, (float [4]){838, 312, 52, 52}, ">"))
         draft->tier = (draft->tier + 1) % (NB_TOUR_TIERS + 1);
+    if (old != draft->tier && app->tourscene->picked == PICKED_TIER)
+        tour_tier_fit(app->tourscene);
 }
 
 /*
@@ -509,6 +515,28 @@ void tour_create_text(app_t *app, sfUint32 code)
     scene->prize_typed = 1;
 }
 
+/*
+** Escape or the arrow: the settings of a phase, the column open on the
+** right, then the list of the tournaments
+*/
+void tour_create_back(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (scene->phases_open && scene->draft_phase >= 0) {
+        scene->draft_phase = -1;
+        return;
+    }
+    if (!scene->phases_open && !scene->regions_open && !scene->pool_open) {
+        tour_back_to_list(app);
+        return;
+    }
+    scene->phases_open = 0;
+    scene->regions_open = 0;
+    scene->pool_open = 0;
+    scroll_jump(&scene->list, 0);
+}
+
 void tour_create_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
@@ -531,5 +559,5 @@ void tour_create_view(app_t *app)
         tour_players_view(app);
     bottom(app, scene);
     if (app->tourscene->mode == TOUR_CREATE && widget_back(app))
-        tour_back_to_list(app);
+        tour_create_back(app);
 }
