@@ -44,6 +44,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_open.c\
 		src/scene/tournament/tournament_phase_new.c\
 		src/scene/tournament/tournament_preview.c\
+		src/scene/tournament/tournament_qualified.c\
 		src/scene/tournament/tournament_players.c\
 		src/scene/tournament/tournament_draw.c\
 		src/scene/tournament/tournament_pool.c\
@@ -221,6 +222,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/tournaments/custom_lower.c\
 		src/library/tournaments/stage_groups.c\
 		src/library/tournaments/stage_split.c\
+		src/library/tournaments/stage_qualified.c\
 		src/library/tournaments/stage_rank.c\
 		src/library/tournaments/stage_read.c\
 		src/library/tournaments/stage_single.c\

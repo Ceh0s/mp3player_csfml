@@ -61,6 +61,7 @@ void tour_preview(app_t *app, int phase)
             ph.players[i] = TOURNEY_TBD;
         empty.phases = &ph;
         empty.nb_phases = 1;
+        empty.planned.nb_phases = plan->nb_phases - phase;
     }
     stage_build(&empty, 0, &scene->stage);
     scene->stage.phase = phase;

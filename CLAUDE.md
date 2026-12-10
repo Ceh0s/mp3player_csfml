@@ -125,7 +125,8 @@ src/scene/             table des scènes
                        matchs glissés, zone glissée dans le vide = groupe
                        déplacé ensemble : _bracket_drag ; lignes : _links ; _bracket_panel :
                        match choisi, condition, « Partir de… »),
-                       (_bracket : curseur en cadre blanc, défilement en largeur
+                       (_qualified : boîtes des qualifiés ;
+                       _bracket : curseur en cadre blanc, défilement en largeur
                        au-delà de 7 tours : _follow, Maj + molette, ← / →),
                        choix d'un match au clavier (_navigate : touche d'action,
                        flèches entre rencontres jouables, Entrée), match
@@ -261,7 +262,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        modulable), modèles de tournoi (plans.c ; phase suivante
                        prévue : tournament_plan.c), phase rejouée depuis ses joueurs et ses manches
                        (stage.c, coupée en parties au-delà de sa taille
-                       max : stage_split.c, élimination directe : stage_single.c, double
+                       max : stage_split.c, matchs qui qualifient :
+                       stage_qualified.c, élimination directe : stage_single.c, double
                        élimination : stage_double.c, groupes : stage_groups.c,
                        bracket libre : stage_custom.c, ses matchs alloués
                        (format_copy.c : copie propre à chaque format qui
@@ -624,6 +626,19 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.53 — `Features_and_bugs.md` du 2026-12-10 (septième liste, faite)
+Plan : `docs/plans/phase_4.53_boites_qualifies.md` :
+- **Fait** : à droite de chaque match d'un bracket qui envoie à la phase suivante, son
+  vainqueur seul dans une boîte (« - » avant), colonne « Qualifiés », comme Liquipedia.
+  Moteur `stage_qualified.c` (fin de `stage_play`) : `tmatch_t.out_col` (colonne de la boîte,
+  0 = aucune), `stage_t.view_cols` (colonnes affichées ; `cols` = celles des matchs, seules
+  vues par la simulation et le clavier), `stage_t.follows` (une phase suit). Éliminations
+  avec qualifiés, bracket libre (vainqueurs sans suite qualifiés, première colonne libre à
+  cette hauteur) ; un vainqueur unique seulement si une phase suit. Dessin :
+  `tournament_qualified.c`. Seuls des vainqueurs se qualifient : un match de seeding dont le
+  perdant passe aussi (GSL à 3 qualifiés) demanderait un réglage de format.
+  Banc d'essai : 2 112 phases au hasard, boîtes = qualifiés du classement.
 
 ### Phase 4.52 — `Features_and_bugs.md` du 2026-12-10 (sixième liste, faite)
 Plan : `docs/plans/phase_4.52_peak_images_place_vrs.md`, un commit par point :

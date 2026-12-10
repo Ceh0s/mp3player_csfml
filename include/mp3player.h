@@ -224,6 +224,8 @@
     #define TOUR_TOP 310
     #define TOUR_UNIT 80
     #define TOUR_BOX_H 64
+    /* box of a player qualified by a bracket */
+    #define QUALIFIED_H 34
     #define LINK_ENTRY(y, side) ((y) - TOUR_BOX_H / 4 + (side) * TOUR_BOX_H / 2)
     #define LINK_LANES 4
     #define LINK_LOOK 12
@@ -1384,6 +1386,7 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf);
 void place_text(tplace_t const *p, char *buf);
 void seed_places(int size, int *places);
 int elim_last_round(stage_t const *st);
+void stage_qualified(stage_t *st);
 float single_center(int rounds, int round, int match);
 int single_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
 int custom_build(tournament_t const *tour, phase_t const *ph, stage_t *st);
@@ -1423,6 +1426,8 @@ void group_name(int group, char *buf);
 void stage_tally(stage_t *st, int from, int to);
 void stage_rank_block(stage_t *st, int *seeds, int nb, int const *range);
 void tour_groups_draw(app_t *app);
+int tour_qualified_column(stage_t const *st, int col, int lower);
+void tour_qualified_draw(app_t *app, int links);
 void tour_swiss_draw(app_t *app);
 void tour_table(app_t *app, stage_t const *st, int const *at, float y);
 int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st);

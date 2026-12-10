@@ -143,6 +143,7 @@ static int build_part(tournament_t const *tour, phase_t const *ph,
             own.nb_players++;
         }
     part->phase = st->phase;
+    part->follows = st->follows;
     if (own.players)
         ret = stage_play(tour, &own, part);
     free(own.players);

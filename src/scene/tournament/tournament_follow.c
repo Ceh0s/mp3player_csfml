@@ -17,7 +17,7 @@ static const float area_w = 1690;
 
 static float x_max(stage_t const *st)
 {
-    float hidden = st->cols * tour_column_w(st) - area_w + 10;
+    float hidden = st->view_cols * tour_column_w(st) - area_w + 10;
 
     return hidden > 0 ? hidden : 0;
 }

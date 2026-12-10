@@ -316,7 +316,9 @@ typedef struct tour_tier_s {
 ** before its round (swiss); lane : of the vertical of the line to each
 ** side, 0 the nearest to it (free bracket), crowded : 1 if that line
 ** goes through the box of another match (free bracket); part : its part
-** in a phase cut into several ones (stage_split.c)
+** in a phase cut into several ones (stage_split.c); out_col : column of
+** the box of its winner when it goes to the next phase, 0 if none
+** (stage_qualified.c)
 */
 typedef struct tmatch_s {
     int ids[2];
@@ -336,6 +338,7 @@ typedef struct tmatch_s {
     int lane[2];
     int crowded[2];
     int part;
+    int out_col;
 } tmatch_t;
 
 /*
@@ -388,7 +391,9 @@ typedef struct tgroup_s {
 ** m : its matches, round after round; base[r] = index of the first match
 ** of the round r, base[nb_rounds] = nb (all of them)
 ** size / rounds : players rounded up to a power of 2 and rounds of an
-** elimination; cols : columns of its view, height : of its content
+** elimination; cols : columns of its matches, view_cols : with the boxes
+** of its qualified players, height : of its content
+** follows : 1 if another phase is launched or planned after it
 ** places : seed at each place of the first round; the games of m[i] are
 ** games[order[first[i]]] to games[order[first[i + 1] - 1]]
 ** rank : standings, in their order; done : 1 when every match is played
@@ -421,6 +426,8 @@ typedef struct stage_s {
     tplace_t *rank;
     int cap_rank;
     int cols;
+    int view_cols;
+    int follows;
     float height;
     float lower_y;
     tgroup_t *groups;

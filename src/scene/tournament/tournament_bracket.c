@@ -29,7 +29,7 @@ static float image_x(stage_t const *st)
 */
 float tour_column_w(stage_t const *st)
 {
-    float width = 1660.0 / (st->cols > 0 ? st->cols : 1);
+    float width = 1660.0 / (st->view_cols > 0 ? st->view_cols : 1);
     float least = 208 + image_x(st);
 
     if (width > 320)
@@ -144,6 +144,8 @@ static int boxes(app_t *app)
         width - 40};
 
     tour_links_draw(app, &geo);
+    tour_qualified_draw(app, 1);
+    tour_qualified_draw(app, 0);
     for (int i = 0; i < st->nb; i++) {
         if (stage_hidden(st, i))
             continue;
@@ -169,11 +171,13 @@ static void titles(app_t *app, stage_t const *st, float y, int lower)
     float x = 0;
     char name[64];
 
-    for (int c = 0; c < st->cols; c++) {
+    for (int c = 0; c < st->view_cols; c++) {
         x = tour_column_x(app, c);
         if (x < 120 || x + width - 40 > 1810)
             continue;
         stage_column_name(st, c, lower, name);
+        if (name[0] == ' ' && tour_qualified_column(st, c, lower))
+            snprintf(name, sizeof(name), "Qualifiés");
         if (name[0] != ' ')
             widget_fit(app, name, (float [4]){x, y, lower ? 20 : 22,
                 width - 40}, &gray);

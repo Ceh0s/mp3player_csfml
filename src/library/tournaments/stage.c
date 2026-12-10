@@ -190,6 +190,7 @@ int stage_play(tournament_t const *tour, phase_t const *ph, stage_t *st)
 {
     empty(st);
     st->cols = 1;
+    st->view_cols = 1;
     st->height = 0;
     st->lower_y = 0;
     st->nb_groups = 0;
@@ -198,8 +199,10 @@ int stage_play(tournament_t const *tour, phase_t const *ph, stage_t *st)
     if (stage_room_players(st, tour, ph->nb_players) == 84)
         return 84;
     st->nb_players = ph->nb_players;
-    if (build_type(tour, ph, st) != 84)
+    if (build_type(tour, ph, st) != 84) {
+        stage_qualified(st);
         return 0;
+    }
     empty(st);
     return 84;
 }
@@ -212,11 +215,14 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
     if (phase < 0 || phase >= tour->nb_phases) {
         empty(st);
         st->cols = 1;
+        st->view_cols = 1;
         st->height = 0;
         st->lower_y = 0;
         st->nb_groups = 0;
         return 84;
     }
     st->phase = phase;
+    st->follows = phase + 1 < tour->nb_phases
+        || tournament_planned_left(tour) > 0;
     return stage_play(tour, &tour->phases[phase], st);
 }
