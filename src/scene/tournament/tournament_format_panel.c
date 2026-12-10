@@ -53,6 +53,24 @@ static void type_name(app_t *app, int index, char *buf)
     snprintf(buf, PICK_NAME, "%s", format_type_name(type_at(index)));
 }
 
+/*
+** another type takes its own tie-breakers (those of the built-in format):
+** an elimination has none, groups would then be ordered by seed
+*/
+static void set_type(format_t *fmt, int type)
+{
+    format_t const *model = NULL;
+
+    if ((int)fmt->type == type)
+        return;
+    fmt->type = type;
+    for (int i = 0; i < format_builtin_count(); i++) {
+        model = format_builtin(i);
+        if ((int)model->type == type)
+            memcpy(fmt->ties, model->ties, sizeof(fmt->ties));
+    }
+}
+
 static void type_row(app_t *app, format_t *fmt, float x, float y)
 {
     pick_t pick = {0, 0, &type_name};
@@ -64,13 +82,13 @@ static void type_row(app_t *app, format_t *fmt, float x, float y)
         pick.current++;
     label(app, "Type", x, y);
     if (widget_button(app, (float [4]){x + 200, y, 52, 52}, "<"))
-        fmt->type = next_type(fmt->type, -1);
+        set_type(fmt, next_type(fmt->type, -1));
     chosen = widget_pick_list(app, (float [4]){x + 260, y, 440, 52},
         format_type_name(fmt->type), &pick);
     if (chosen >= 0)
-        fmt->type = type_at(chosen);
+        set_type(fmt, type_at(chosen));
     if (widget_button(app, (float [4]){x + 708, y, 52, 52}, ">"))
-        fmt->type = next_type(fmt->type, 1);
+        set_type(fmt, next_type(fmt->type, 1));
 }
 
 /*

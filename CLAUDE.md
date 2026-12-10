@@ -633,6 +633,10 @@ Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
   retrouvé ; crayon après les onglets = modifier la phase suivante. « Retirer cette
   phase » n'annule plus le vote d'avant. Un tournoi à qui il reste une phase prévue n'est
   pas fini (`tournament_planned_left`) : ni vainqueur, ni places finales, ni VRS.
+- **Fait** (bug vu en testant) : changer le type d'un format lui donne les départages de ce
+  type (`set_type`). Une élimination n'en a aucun : changée en groupes, elle les classait par
+  tête de série, sans compter les victoires. « ESL Goldrush Challenger », joué avant, garde
+  son résultat.
 
 ### Phase 4.50 — `Features_and_bugs.md` du 2026-12-10 (quatrième liste)
 Plan : `docs/plans/phase_4.50_tirage_garde.md` :
