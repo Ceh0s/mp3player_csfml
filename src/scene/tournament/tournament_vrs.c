@@ -5,7 +5,8 @@
 ** "Classement VRS" (vrs.c): the songs or the artists by their VRS
 ** points, in a region (a ranking or a playlist: its members only, their
 ** places counted between them) or all of them ("Général"); the three
-** factors in percent; or the mixed ranking (vrs_mixed.c: part of the
+** factors in percent (100 % = the VRS_NORM-th player), what each column
+** counts written under its name; or the mixed ranking (vrs_mixed.c: part of the
 ** VRS, Elo in a category of the region); or the historical ranking
 ** (every tournament in full) or the peak ranking (vrs_peak.c: the most
 ** points reached and the best place); right click : the page of the
@@ -253,27 +254,47 @@ static void top(app_t *app, tourscene_t *scene)
         region_rows(app);
 }
 
+/*
+** a column: its name, and under it what it counts
+*/
+static void title(app_t *app, float x, char const *name, char const *what)
+{
+    widget_text(app, name, (float [3]){x, 254, 20}, &sfWhite);
+    widget_text(app, what, (float [3]){x, 282, 16}, &gray);
+}
+
+static void mixed_header(app_t *app)
+{
+    char text[CAT_NAME_LEN + 16];
+
+    title(app, 1000, "Mixte", "Moyenne des deux rangs");
+    snprintf(text, sizeof(text), "Compte pour %d %%",
+        app->lib->settings.mix_weight);
+    title(app, 1240, "Points VRS", text);
+    snprintf(text, sizeof(text), "%s", category_name(app->lib,
+        app->arena.category));
+    title(app, 1480, "Elo", text);
+}
+
 static void header(app_t *app)
 {
-    widget_text(app, "Place", (float [3]){150, 270, 20}, &gray);
+    widget_text(app, "Place", (float [3]){150, 254, 20}, &sfWhite);
     if (app->tourscene->vrs_view == VRS_PEAK) {
-        widget_text(app, "Meilleurs points", (float [3]){1000, 270, 20},
-            &gray);
-        widget_text(app, "Après", (float [3]){1200, 270, 20}, &gray);
-        widget_text(app, "Meilleure place", (float [3]){1500, 270, 20},
-            &gray);
+        title(app, 1000, "Meilleurs points", "Score VRS");
+        title(app, 1200, "Tournoi du record", "Ces points atteints après");
+        title(app, 1500, "Meilleure place", "Et son tournoi");
         return;
     }
     if (shows_mixed(app)) {
-        widget_text(app, "Mixte", (float [3]){1000, 270, 20}, &gray);
-        widget_text(app, "VRS", (float [3]){1200, 270, 20}, &gray);
-        widget_text(app, "Elo", (float [3]){1380, 270, 20}, &gray);
+        mixed_header(app);
         return;
     }
-    widget_text(app, "Points", (float [3]){1000, 270, 20}, &gray);
-    widget_text(app, "Prime", (float [3]){1200, 270, 20}, &gray);
-    widget_text(app, "Collectée", (float [3]){1380, 270, 20}, &gray);
-    widget_text(app, "Réseau", (float [3]){1580, 270, 20}, &gray);
+    title(app, 1000, "Points", "Score VRS");
+    title(app, 1130, "Gains", "Récompenses gagnées");
+    title(app, 1340, "Gains battus", "Gains des joueurs battus");
+    title(app, 1580, "Adversaires", "Joueurs différents battus");
+    widget_text(app, "100 % = niveau du 5e", (float [3]){1580, 208, 16},
+        &gray);
 }
 
 /*
@@ -326,12 +347,12 @@ static void mixed_columns(app_t *app, vrs_t const *v, float y)
         *dot = ',';
     widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
     snprintf(text, sizeof(text), "%ld", lround(v->points));
-    widget_text(app, text, (float [3]){1200, y + 18, 22}, &gray);
+    widget_text(app, text, (float [3]){1240, y + 18, 22}, &gray);
     if (v->elo >= 0)
         snprintf(text, sizeof(text), "%ld", lround(v->elo));
     else
         snprintf(text, sizeof(text), "-");
-    widget_text(app, text, (float [3]){1380, y + 18, 22}, &gray);
+    widget_text(app, text, (float [3]){1480, y + 18, 22}, &gray);
 }
 
 /*
@@ -380,8 +401,8 @@ static void row(app_t *app, int i, float y)
     }
     snprintf(text, sizeof(text), "%ld", lround(v->points));
     widget_text(app, text, (float [3]){1000, y + 16, 26}, &sfWhite);
-    factor(app, v->offered, 1200, y);
-    factor(app, v->collected, 1380, y);
+    factor(app, v->offered, 1130, y);
+    factor(app, v->collected, 1340, y);
     factor(app, v->network, 1580, y);
 }
 

@@ -630,6 +630,9 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
   d'une phase, ou la fin d'une simulation, lance et affiche la suivante (mode clavier
   gardé) ; si elle ne peut pas l'être, son écran s'ouvre prérempli avec la raison. Sur une
   phase prévue sans vote, « Annuler le dernier vote » la retire avec le vote qui l'a lancée.
+- **Fait** : sous chaque colonne de « Classement VRS », ce qu'elle compte (« Gains »,
+  « Gains battus », « Adversaires » à la place de Prime, Collectée, Réseau ; 100 % = niveau
+  du 5e) ; « Points VRS actuels » dans le classement final d'un tournoi.
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :

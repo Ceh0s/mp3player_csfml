@@ -47,7 +47,7 @@ static void header(app_t *app)
     widget_text(app, "Place", (float [3]){270, 270, 20}, &gray);
     widget_text(app, "Phase", (float [3]){1160, 270, 20}, &gray);
     widget_text(app, "Récompense", (float [3]){1400, 270, 20}, &gray);
-    widget_text(app, "VRS", (float [3]){1640, 270, 20}, &gray);
+    widget_text(app, "Points VRS actuels", (float [3]){1600, 270, 20}, &gray);
 }
 
 /*
@@ -107,7 +107,7 @@ static void player(app_t *app, tfinal_t const *f, float y)
     widget_fit(app, text, (float [4]){1160, y + 18, 22, 220}, &gray);
     vrs_points_text(scene->vrs, scene->nb_vrs, subject_resolve(app->lib,
         scene->tour->kind, f->id), text, sizeof(text));
-    widget_text(app, text, (float [3]){1640, y + 18, 22}, &sfWhite);
+    widget_text(app, text, (float [3]){1600, y + 18, 22}, &sfWhite);
 }
 
 /*
