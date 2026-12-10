@@ -1340,6 +1340,7 @@ int stage_part(stage_t const *st, int index);
 int stage_parts(stage_t const *st, int *out);
 void stage_part_name(stage_t const *st, int part, char *buf);
 int stage_next_part(stage_t const *st, int part);
+int stage_part_follow(stage_t const *st, int part);
 void stage_round_name(stage_t const *st, int index, char *buf);
 void stage_column_name(stage_t const *st, int col, int lower, char *buf);
 void place_text(tplace_t const *p, char *buf);

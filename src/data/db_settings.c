@@ -53,6 +53,9 @@ void db_parse_setting(library_t *lib, char **fields, int nb)
     if (strcmp(fields[0], "sim_base") == 0 && value >= 0
         && value < NB_SIM_BASES)
         lib->settings.sim_base = value;
+    if (strcmp(fields[0], "sim_scope") == 0 && value >= 0
+        && value <= SIM_TOURNEY)
+        lib->settings.sim_scope = value;
     if (strcmp(fields[0], "vrs_mixed") == 0)
         lib->settings.vrs_mixed = value != 0;
     if (strcmp(fields[0], "mix_weight") == 0 && value >= 0 && value <= 100)
@@ -86,6 +89,7 @@ void db_load_settings(library_t *lib)
     lib->settings.ellipsis = 1;
     for (int i = 0; i < NB_SHORTCUTS; i++)
         lib->settings.keys[i] = shortcut_get(i)->code;
+    lib->settings.sim_scope = SIM_UPTO;
     lib->settings.mix_weight = 50;
     lib->settings.bracket_grid = 1;
     lib->settings.bracket_lines = 1;
@@ -111,6 +115,7 @@ int db_save_settings(library_t *lib)
     fprintf(file, "battle_match\t%d\n", lib->settings.battle_match);
     fprintf(file, "battle_random\t%d\n", lib->settings.battle_random);
     fprintf(file, "sim_base\t%d\n", lib->settings.sim_base);
+    fprintf(file, "sim_scope\t%d\n", lib->settings.sim_scope);
     fprintf(file, "vrs_mixed\t%d\n", lib->settings.vrs_mixed);
     fprintf(file, "mix_weight\t%d\n", lib->settings.mix_weight);
     fprintf(file, "links_ordered\t%d\n", lib->settings.links_ordered);

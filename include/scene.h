@@ -733,6 +733,17 @@ typedef enum sim_scope_e {
     SIM_TOURNEY
 } sim_scope_t;
 
+/*
+** last column and part (PART_ALL...) chosen to simulate, for this phase
+** of this tournament only
+*/
+typedef struct sim_keep_s {
+    int tour;
+    int phase;
+    int col;
+    int part;
+} sim_keep_t;
+
 typedef enum tour_page_e {
     TOUR_PAGE_PHASE,
     TOUR_PAGE_PLAYERS,
@@ -892,8 +903,6 @@ typedef struct tourscene_s {
     int *region_of;
     int sim_open;
     int sim_scope;
-    int sim_col;
-    int sim_part;
     int sim_running;
     int sim_round;
     int sim_match;

@@ -564,7 +564,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -620,6 +620,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.48 — `Features_and_bugs.md` du 2026-12-10 (deuxième liste)
+Plan : `docs/plans/phase_4.48_simulation_raccourci.md`, un commit par point :
+- **Fait** : la fenêtre « Simuler » garde ses réglages : « Jusqu'où » dans `settings.tsv`
+  (`sim_scope`, « Ce match » compris), colonne et partie jusqu'à la fermeture pour la même
+  phase du même tournoi (`app->sim_keep`). Colonne déjà jouée : celle du prochain match ;
+  partie sans match à jouer : la suivante qui en a un (`stage_part_follow` : Groupe A →
+  Groupe B, Haut → Bas), sinon « Tout ». Le match choisi au clavier reste celui de « Ce
+  match » (la fenêtre ne réaffiche plus la phase si elle l'est déjà).
 
 ### Phase 4.47 — `Features_and_bugs.md` du 2026-12-10 (faite)
 Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point :

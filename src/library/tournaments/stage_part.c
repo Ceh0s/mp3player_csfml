@@ -130,3 +130,32 @@ int stage_next_part(stage_t const *st, int part)
     }
     return best;
 }
+
+/*
+** the part itself while it has a match to play, else the next one that
+** has one (the first one after the last), PART_ALL if none
+*/
+int stage_part_follow(stage_t const *st, int part)
+{
+    int *parts = NULL;
+    int nb = 0;
+    int first = PART_ALL;
+    int after = PART_ALL;
+
+    if (part == PART_ALL || stage_next_part(st, part) >= 0)
+        return part;
+    parts = malloc((st->nb + 2) * sizeof(int));
+    if (!parts)
+        return PART_ALL;
+    nb = stage_parts(st, parts);
+    for (int i = 0; i < nb; i++) {
+        if (stage_next_part(st, parts[i]) < 0)
+            continue;
+        if (first == PART_ALL)
+            first = parts[i];
+        if (after == PART_ALL && part_before(st, part, parts[i]))
+            after = parts[i];
+    }
+    free(parts);
+    return after != PART_ALL ? after : first;
+}

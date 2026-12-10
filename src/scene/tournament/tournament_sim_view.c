@@ -22,22 +22,58 @@ static const sfColor panel_color = {25, 25, 30, 245};
     #define SIM_PANEL_Y 250
 
 /*
-** the window opens on the last phase, the target column on the one of
-** its next match; "Ce match" only stays chosen while the keyboard cursor
-** is on a match to play, else it goes to the end of the current column
+** column of the next match of the part, the first one if it has none
+*/
+static int first_column(stage_t const *st, int part)
+{
+    int next = stage_next_part(st, part);
+
+    return next >= 0 ? st->m[next].col : 0;
+}
+
+/*
+** the column chosen is never before the first one to play
+*/
+static void set_part(app_t *app, int part)
+{
+    stage_t const *st = &app->tourscene->stage;
+    sim_keep_t *keep = &app->sim_keep;
+    int first = first_column(st, part);
+
+    keep->part = part;
+    if (keep->col >= st->cols)
+        keep->col = st->cols - 1;
+    if (keep->col < first)
+        keep->col = first;
+}
+
+static void set_scope(app_t *app, int scope)
+{
+    app->tourscene->sim_scope = scope;
+    if (app->lib->settings.sim_scope == scope)
+        return;
+    app->lib->settings.sim_scope = scope;
+    db_save_settings(app->lib);
+}
+
+/*
+** the window opens on the last phase with the choices made before (the
+** keyboard cursor stays on its match); a part or a column already played
+** gives way to the next one, "Fin du tournoi" to the end of the phase
+** when no other phase is planned
 */
 void tour_sim_open(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    int next = 0;
+    sim_keep_t *keep = &app->sim_keep;
+    int last = scene->tour->nb_phases - 1;
 
-    tour_show_phase(app, scene->tour->nb_phases - 1);
-    next = stage_next(&scene->stage);
-    scene->sim_col = next >= 0 ? scene->stage.m[next].col : 0;
-    scene->sim_part = PART_ALL;
-    if (scene->sim_scope == SIM_MATCH && !(scene->navigate
-            && stage_playable(&scene->stage, scene->cursor)))
-        scene->sim_scope = SIM_UPTO;
+    if (scene->tab != last || scene->page != TOUR_PAGE_PHASE)
+        tour_show_phase(app, last);
+    if (keep->tour != scene->tour->id || keep->phase != last)
+        *keep = (sim_keep_t){scene->tour->id, last, 0, PART_ALL};
+    set_part(app, stage_part_follow(&scene->stage, keep->part));
+    scene->sim_scope = app->lib->settings.sim_scope;
     if (scene->sim_scope == SIM_TOURNEY && !tour_plan_left(app))
         scene->sim_scope = SIM_PHASE;
     scene->sim_open = 1;
@@ -96,12 +132,12 @@ static void part_pick(app_t *app, tourscene_t *scene, float const *rect,
     parts[0] = PART_ALL;
     pick.nb = 1 + stage_parts(&scene->stage, parts + 1);
     for (int i = 0; i < pick.nb; i++)
-        if (parts[i] == scene->sim_part)
+        if (parts[i] == app->sim_keep.part)
             pick.current = i;
     free(parts);
     chosen = widget_pick_list(app, rect, shown, &pick);
     if (chosen >= 0)
-        scene->sim_part = part_at(&scene->stage, chosen);
+        set_part(app, part_at(&scene->stage, chosen));
 }
 
 /*
@@ -110,11 +146,10 @@ static void part_pick(app_t *app, tourscene_t *scene, float const *rect,
 static void column_pick_name(app_t *app, int index, char *buf)
 {
     tourscene_t *scene = app->tourscene;
-    int next = stage_next_part(&scene->stage, scene->sim_part);
-    int first = next >= 0 ? scene->stage.m[next].col : 0;
+    int first = first_column(&scene->stage, app->sim_keep.part);
     char name[64];
 
-    column_name(&scene->stage, first + index, scene->sim_part, name);
+    column_name(&scene->stage, first + index, app->sim_keep.part, name);
     snprintf(buf, PICK_NAME, "%s", name);
 }
 
@@ -123,41 +158,40 @@ static void column_pick_name(app_t *app, int index, char *buf)
 */
 static void scope_row(app_t *app, tourscene_t *scene, float y)
 {
-    int next = stage_next_part(&scene->stage, scene->sim_part);
-    int first = next >= 0 ? scene->stage.m[next].col : 0;
+    int first = first_column(&scene->stage, app->sim_keep.part);
     char name[64];
     pick_t pick;
     int chosen = 0;
 
     if (tour_choice(app, (float [4]){600, y, 300, 52}, "Ce match",
             scene->sim_scope == SIM_MATCH))
-        scene->sim_scope = SIM_MATCH;
+        set_scope(app, SIM_MATCH);
     if (tour_choice(app, (float [4]){600, y + 64, 200, 52}, "Jusqu'à",
             scene->sim_scope == SIM_UPTO))
-        scene->sim_scope = SIM_UPTO;
+        set_scope(app, SIM_UPTO);
     if (widget_button(app, (float [4]){820, y + 64, 52, 52}, "<")) {
-        scene->sim_scope = SIM_UPTO;
-        scene->sim_col -= scene->sim_col > first;
+        set_scope(app, SIM_UPTO);
+        app->sim_keep.col -= app->sim_keep.col > first;
     }
-    column_name(&scene->stage, scene->sim_col, scene->sim_part, name);
-    pick = (pick_t){scene->stage.cols - first, scene->sim_col - first,
+    column_name(&scene->stage, app->sim_keep.col, app->sim_keep.part, name);
+    pick = (pick_t){scene->stage.cols - first, app->sim_keep.col - first,
         &column_pick_name};
     chosen = widget_pick_list(app, (float [4]){878, y + 64, 344, 52}, name,
         &pick);
     if (chosen >= 0) {
-        scene->sim_scope = SIM_UPTO;
-        scene->sim_col = first + chosen;
+        set_scope(app, SIM_UPTO);
+        app->sim_keep.col = first + chosen;
     }
     if (widget_button(app, (float [4]){1230, y + 64, 52, 52}, ">")) {
-        scene->sim_scope = SIM_UPTO;
-        scene->sim_col += scene->sim_col < scene->stage.cols - 1;
+        set_scope(app, SIM_UPTO);
+        app->sim_keep.col += app->sim_keep.col < scene->stage.cols - 1;
     }
     if (tour_choice(app, (float [4]){600, y + 128, 300, 52},
             "Fin de la phase", scene->sim_scope == SIM_PHASE))
-        scene->sim_scope = SIM_PHASE;
+        set_scope(app, SIM_PHASE);
     if (tour_plan_left(app) && tour_choice(app, (float [4]){600, y + 192, 300,
             52}, "Fin du tournoi", scene->sim_scope == SIM_TOURNEY))
-        scene->sim_scope = SIM_TOURNEY;
+        set_scope(app, SIM_TOURNEY);
 }
 
 /*
@@ -201,11 +235,11 @@ static int part_row(app_t *app, tourscene_t *scene, float y)
         return 1;
     }
     if (widget_button(app, (float [4]){820, y, 52, 52}, "<"))
-        scene->sim_part = next_part(&scene->stage, scene->sim_part, -1);
-    stage_part_name(&scene->stage, scene->sim_part, name);
+        set_part(app, next_part(&scene->stage, app->sim_keep.part, -1));
+    stage_part_name(&scene->stage, app->sim_keep.part, name);
     part_pick(app, scene, (float [4]){878, y, 344, 52}, name);
     if (widget_button(app, (float [4]){1230, y, 52, 52}, ">"))
-        scene->sim_part = next_part(&scene->stage, scene->sim_part, 1);
+        set_part(app, next_part(&scene->stage, app->sim_keep.part, 1));
     return 1;
 }
 
@@ -240,8 +274,6 @@ static void start(app_t *app)
     stage_t const *st = &scene->stage;
     int index = stage_next(st);
 
-    if (scene->sim_scope == SIM_TOURNEY)
-        scene->sim_part = PART_ALL;
     if (scene->navigate && stage_playable(st, scene->cursor))
         index = scene->cursor;
     if (index < 0)
@@ -354,7 +386,8 @@ static int next_match(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     stage_t const *st = &scene->stage;
-    int next = stage_next_part(st, scene->sim_part);
+    int next = stage_next_part(st, scene->sim_scope == SIM_TOURNEY
+        ? PART_ALL : app->sim_keep.part);
     int index = 0;
 
     if (scene->sim_scope == SIM_MATCH) {
@@ -364,7 +397,7 @@ static int next_match(app_t *app)
     if (next < 0 && scene->sim_scope == SIM_TOURNEY && next_phase(app))
         next = stage_next(&scene->stage);
     if (next >= 0 && scene->sim_scope == SIM_UPTO
-        && scene->stage.m[next].col > scene->sim_col)
+        && scene->stage.m[next].col > app->sim_keep.col)
         return -1;
     return next;
 }

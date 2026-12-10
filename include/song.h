@@ -613,6 +613,8 @@ typedef struct settings_s {
     int keys[NB_SHORTCUTS];
     /* what the simulation of the tournaments draws by (SIM_...) */
     int sim_base;
+    /* how far it goes (sim_scope_t), the last one chosen */
+    int sim_scope;
     /* "Classement VRS" shows the mixed ranking (it then invites and
     seeds the tournaments from the VRS), mix_weight : part of the VRS in
     it, from 0 to 100 */
