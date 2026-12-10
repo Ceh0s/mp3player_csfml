@@ -4,7 +4,8 @@
 ** File description:
 ** a phase of a tournament drawn as boxes: one column per round, each
 ** match at the height given by its format and linked to the matches it
-** comes from; a match ready to be played is framed, a click plays it;
+** comes from, the image of each player before its name; a match ready
+** to be played is framed, a click plays it;
 ** the match of the cursor has a white frame (blinking while the arrows
 ** move it); wider than the screen, it also scrolls in width (x_pos)
 */
@@ -15,15 +16,25 @@ static const sfColor gray = {180, 180, 180, 255};
 static const sfColor sim_color = {110, 180, 255, 255};
 
 /*
-** at least 240 px wide, so that a name can be read
+** where the image starts in a box: after a seed of two or three digits
+*/
+static float image_x(stage_t const *st)
+{
+    return st->nb_players >= 100 ? 42 : 32;
+}
+
+/*
+** wide enough for a name to be read; 7 columns (a swiss phase of 16
+** players) fit in the screen
 */
 float tour_column_w(stage_t const *st)
 {
     float width = 1660.0 / (st->cols > 0 ? st->cols : 1);
+    float least = 208 + image_x(st);
 
     if (width > 320)
         return 320;
-    return width < 240 ? 240 : width;
+    return width < least ? least : width;
 }
 
 /*
@@ -48,17 +59,20 @@ static void side(app_t *app, int index, int s, float const *box)
     sfColor const *color = m->winner == 1 - s ? &gray : &sfWhite;
     int sim = tournament_sim_match(scene->tour, &scene->stage, index);
     float y = box[1] + 3 + s * 30;
+    float x = image_x(&scene->stage);
     char text[16];
 
     if (!rank) {
         widget_text(app, m->ids[s] == TOURNEY_BYE ? "Exempt" : "-",
-            (float [3]){box[0] + 40, y, 22}, &gray);
+            (float [3]){box[0] + x + 2, y, 22}, &gray);
         return;
     }
     snprintf(text, sizeof(text), "%d", m->seeds[s] + 1);
     widget_text(app, text, (float [3]){box[0] + 8, y + 3, 18}, &gray);
-    widget_fit(app, rank_name(rank), (float [4]){box[0] + 40, y, 22,
-        box[2] - 80}, color);
+    widget_image(app, image_get(app, rank, 1), (float [4]){box[0] + x,
+        y + 1, 26, 26}, rank->artist != NULL);
+    widget_fit(app, rank_name(rank), (float [4]){box[0] + x + 32, y, 22,
+        box[2] - x - 64}, color);
     if (m->ids[1 - s] >= 0) {
         snprintf(text, sizeof(text), "%d", m->wins[s]);
         widget_text(app, text, (float [3]){box[0] + box[2] - 26, y, 22},

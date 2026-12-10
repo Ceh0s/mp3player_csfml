@@ -625,7 +625,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
-### Phase 4.52 — `Features_and_bugs.md` du 2026-12-10 (sixième liste)
+### Phase 4.52 — `Features_and_bugs.md` du 2026-12-10 (sixième liste, faite)
 Plan : `docs/plans/phase_4.52_peak_images_place_vrs.md`, un commit par point :
 - **Fait** : place au VRS de chaque candidat (« VRS 12 », « VRS - » si non classé) à droite de
   sa tête de série, à la création d'un tournoi et à l'ajout d'une phase, quelle que soit la
@@ -638,6 +638,11 @@ Plan : `docs/plans/phase_4.52_peak_images_place_vrs.md`, un commit par point :
   étaient déjà à 1 985 points ou plus, au coude-à-coude. L'écart avec les seules places
   voisines a été mesuré et écarté (il récompense un trou au milieu du tableau), et le
   premier tournoi reste compté (le retirer ne change pas le premier).
+- **Fait** : image de chaque joueur (26 px, ronde pour un artiste) entre sa tête de série et
+  son nom dans les boîtes de matchs, tous types de phase (`side`, `tournament_bracket.c`),
+  et dans la fenêtre des manches. Boîte resserrée pour que 7 colonnes (ronde suisse à 16)
+  tiennent toujours à l'écran ; un peu plus large à partir de 100 joueurs (têtes de série
+  à trois chiffres).
 
 ### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste, faite)
 Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :

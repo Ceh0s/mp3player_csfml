@@ -105,10 +105,14 @@ static void side_row(app_t *app, tmatch_t const *m, int s, float y)
 {
     tourscene_t *scene = app->tourscene;
     sfColor const *color = m->winner == s ? &sfWhite : &gray;
+    rank_t const *rank = tour_rank(scene, m->ids[s]);
     char text[16];
 
-    widget_fit(app, player_name(scene, m->ids[s]), (float [4]){INFO_X + 40,
-        y, 26, INFO_W - 160}, color);
+    if (rank)
+        widget_image(app, image_get(app, rank, 1), (float [4]){INFO_X + 40,
+            y, 34, 34}, rank->artist != NULL);
+    widget_fit(app, player_name(scene, m->ids[s]), (float [4]){INFO_X + 88,
+        y, 26, INFO_W - 208}, color);
     snprintf(text, sizeof(text), "%d", m->wins[s]);
     widget_text(app, text, (float [3]){INFO_X + INFO_W - 70, y, 26}, color);
 }

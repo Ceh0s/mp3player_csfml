@@ -45,8 +45,8 @@ beaucoup. Le premier tournoi reste compté : le retirer ne change pas la premiè
 - `side` (`tournament_bracket.c`) : image de 26 px entre la tête de série et le nom (`image_get` en petit,
   `widget_image`), carrée pour une musique, ronde pour un artiste. Rien pour « Exempt » ou un joueur inconnu.
 - Tous les types de phase passent par cette fonction : éliminations, groupes, ronde suisse, bracket libre.
-- Largeur minimale d'une colonne : 240 → 276 px, pour garder la même place au nom. Le défilement en largeur commence
-  donc à 7 colonnes au lieu de 8 environ ; les autres calculs suivent déjà `tour_column_w`.
+- Largeur minimale d'une colonne : 240 px gardés (250 à partir de 100 joueurs), boîte resserrée. Les 276 px prévus
+  coupaient la dernière ronde d'une suisse à 16 joueurs, qui tenait à l'écran avant.
 - Fenêtre des manches d'un match (`tournament_match_info.c`) : même image devant les deux joueurs.
 - Si les images réduites à 26 px sont crénelées : `sfTexture_generateMipmap` dans `image_cache.c`, petites images seules.
 - Les tableaux des groupes et de la ronde suisse restent sans image (non demandé).
