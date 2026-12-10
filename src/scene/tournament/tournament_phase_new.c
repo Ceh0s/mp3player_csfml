@@ -176,6 +176,31 @@ void tour_phase_start(app_t *app)
 }
 
 /*
+** a planned phase is left after the last one
+*/
+int tour_plan_left(app_t *app)
+{
+    tournament_t const *tour = app->tourscene->tour;
+    tplan_t const *plan = tournament_plan(app->lib, tour);
+
+    return plan && plan->nb_phases > tour->nb_phases;
+}
+
+/*
+** the last phase has just been played: the next one planned is launched
+** and shown, or its screen opens when it cannot be (it says why);
+** returns 1 if the screen changed
+*/
+int tour_phase_follow(app_t *app)
+{
+    if (!app->tourscene->last_done || !tour_plan_left(app))
+        return 0;
+    if (!tour_plan_launch(app))
+        tour_phase_start(app);
+    return 1;
+}
+
+/*
 ** back to the page of the tournament (its phases played again)
 */
 void tour_phase_leave(app_t *app)

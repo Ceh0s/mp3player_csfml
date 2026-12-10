@@ -626,6 +626,10 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
   le même ; avec des phases prévues, c'est leur total, la phase 1 prend la différence, et
   changer des entrants réinvite les joueurs du VRS. Un nombre tapé remplace bien l'ancien :
   le champ « Nom » reprenait le curseur (`widget_field`), « 40 » donnait « 1640 ».
+- **Fait** : les phases prévues s'enchaînent seules (`tour_phase_follow`) : le dernier vote
+  d'une phase, ou la fin d'une simulation, lance et affiche la suivante (mode clavier
+  gardé) ; si elle ne peut pas l'être, son écran s'ouvre prérempli avec la raison. Sur une
+  phase prévue sans vote, « Annuler le dernier vote » la retire avec le vote qui l'a lancée.
 
 ### Phase 4.46 — `Features_and_bugs.md` du 2026-12-09 (deuxième liste)
 Plan : `docs/plans/phase_4.46_historique_tiers_volume.md`, un commit par point :

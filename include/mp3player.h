@@ -465,6 +465,8 @@ void tour_phase_view(app_t *app);
 void tour_format_view(app_t *app);
 void tour_phase_start(app_t *app);
 int tour_plan_launch(app_t *app);
+int tour_plan_left(app_t *app);
+int tour_phase_follow(app_t *app);
 void tour_phase_leave(app_t *app);
 void tour_phase_candidates(app_t *app);
 void tour_format_settings(app_t *app, format_t *fmt, float x, float y);

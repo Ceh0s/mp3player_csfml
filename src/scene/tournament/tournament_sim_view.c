@@ -22,17 +22,6 @@ static const sfColor panel_color = {25, 25, 30, 245};
     #define SIM_PANEL_Y 250
 
 /*
-** the template of the tournament still has a phase to add
-*/
-static int plan_left(app_t *app)
-{
-    tournament_t const *tour = app->tourscene->tour;
-    tplan_t const *plan = tournament_plan(app->lib, tour);
-
-    return plan && plan->nb_phases > tour->nb_phases;
-}
-
-/*
 ** the window opens on the last phase, the target column on the one of
 ** its next match; "Ce match" only stays chosen while the keyboard cursor
 ** is on a match to play, else it goes to the end of the current column
@@ -49,7 +38,7 @@ void tour_sim_open(app_t *app)
     if (scene->sim_scope == SIM_MATCH && !(scene->navigate
             && stage_playable(&scene->stage, scene->cursor)))
         scene->sim_scope = SIM_UPTO;
-    if (scene->sim_scope == SIM_TOURNEY && !plan_left(app))
+    if (scene->sim_scope == SIM_TOURNEY && !tour_plan_left(app))
         scene->sim_scope = SIM_PHASE;
     scene->sim_open = 1;
     scene->remove_ask = 0;
@@ -165,7 +154,7 @@ static void scope_row(app_t *app, tourscene_t *scene, float y)
     if (tour_choice(app, (float [4]){600, y + 128, 300, 52},
             "Fin de la phase", scene->sim_scope == SIM_PHASE))
         scene->sim_scope = SIM_PHASE;
-    if (plan_left(app) && tour_choice(app, (float [4]){600, y + 192, 300,
+    if (tour_plan_left(app) && tour_choice(app, (float [4]){600, y + 192, 300,
             52}, "Fin du tournoi", scene->sim_scope == SIM_TOURNEY))
         scene->sim_scope = SIM_TOURNEY;
 }
@@ -278,7 +267,7 @@ static void start(app_t *app)
 void tour_sim_panel(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    float low = plan_left(app) ? 0 : 64;
+    float low = tour_plan_left(app) ? 0 : 64;
     int *parts = malloc((scene->stage.nb + 2) * sizeof(int));
 
     if (parts && stage_parts(&scene->stage, parts) > 0)
@@ -300,7 +289,7 @@ void tour_sim_panel(app_t *app)
     widget_text(app, "Jusqu'où", (float [3]){600, SIM_PANEL_Y + 210, 22},
         &gray);
     scope_row(app, scene, SIM_PANEL_Y + 242);
-    part_row(app, scene, SIM_PANEL_Y + 242 + (plan_left(app) ? 256 : 192));
+    part_row(app, scene, SIM_PANEL_Y + 242 + (tour_plan_left(app) ? 256 : 192));
     if (widget_icon_button(app, (float [4]){1040, SIM_PANEL_Y + 524 - low,
             260, 56}, ICON_DICE, "Lancer"))
         start(app);
@@ -337,15 +326,22 @@ static int next_phase(app_t *app)
     return 0;
 }
 
+/*
+** the next phase planned starts if the last one is over (taken back with
+** the simulation too)
+*/
 void tour_sim_stop(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
     scene->sim_running = 0;
+    tour_refresh(app);
+    tour_phase_follow(app);
     scene->sim_after[0] = scene->tour->nb_games;
     scene->sim_after[1] = scene->tour->nb_phases;
     db_save_tournaments(app->lib);
-    tour_refresh(app);
+    if (scene->mode != TOUR_BRACKET)
+        return;
     scene->cursor = stage_next(&scene->stage);
     tour_follow(app, 0);
 }
