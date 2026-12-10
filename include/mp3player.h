@@ -456,6 +456,7 @@ int tour_category_pick(app_t *app, float const *rect, int cat);
 int tour_next_category(library_t const *lib, int category, int step);
 int tour_vrs_load(app_t *app, elo_kind_t kind);
 void tour_vrs_mix(app_t *app, int board);
+void tour_cands_places(app_t *app, elo_kind_t kind);
 void tour_vrs_candidates(app_t *app);
 void tour_vrs_invite(app_t *app);
 void tour_regions_view(app_t *app);

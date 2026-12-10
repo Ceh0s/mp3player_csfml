@@ -757,7 +757,8 @@ typedef enum tour_page_e {
 ** phase planned it was drawn for by "Selon le tier" (1 = the first), 0
 ** if none: those of a later phase are seeded before; strength : where it
 ** stands for the tiers (VRS points over TIER_VRS_FIRST, else its rating);
-** luck : its part of chance in the last draw (tournament_draw.c)
+** luck : its part of chance in the last draw (tournament_draw.c);
+** place : its place in the VRS (0 = not in it, -1 = there is no VRS yet)
 */
 typedef enum vrs_view_e {
     VRS_NOW,
@@ -773,6 +774,7 @@ typedef struct tour_cand_s {
     int entry;
     double strength;
     double luck;
+    int place;
 } tour_cand_t;
 
 /*

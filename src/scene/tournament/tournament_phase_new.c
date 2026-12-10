@@ -78,6 +78,7 @@ void tour_phase_candidates(app_t *app)
             snprintf(note, sizeof(note), "Phase %d : %s", last + 1, place);
             cand_add(app, st->rank[i].id, note, st->rank[i].out == 2);
         }
+    tour_cands_places(app, tour->kind);
 }
 
 /*

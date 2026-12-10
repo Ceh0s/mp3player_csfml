@@ -625,6 +625,13 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.52 — `Features_and_bugs.md` du 2026-12-10 (sixième liste)
+Plan : `docs/plans/phase_4.52_peak_images_place_vrs.md`, un commit par point :
+- **Fait** : place au VRS de chaque candidat (« VRS 12 », « VRS - » si non classé) à droite de
+  sa tête de série, à la création d'un tournoi et à l'ajout d'une phase, quelle que soit la
+  source des joueurs (`tour_cands_places`, `tour_cand_t.place`) ; rien tant qu'aucun tournoi
+  de ce type n'est fini.
+
 ### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste, faite)
 Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
 - **Fait** : toutes les phases prévues sont en onglets dès le début, en gris tant qu'elles ne

@@ -3,8 +3,9 @@
 ** mp3player
 ** File description:
 ** creation of a tournament, right column: who may play (the songs or
-** artists of the chosen ranking or playlist), all checked at first, in the order of the seeds; two
-** clicks on seeds swap them
+** artists of the chosen ranking or playlist), all checked at first, in
+** the order of the seeds, with their places in the VRS; two clicks on
+** seeds swap them
 */
 
 #include "mp3player.h"
@@ -35,6 +36,26 @@ static void shuffle(tour_cand_t *cands, int nb)
 }
 
 /*
+** the place of each one in the VRS of today, whatever they come from
+*/
+void tour_cands_places(app_t *app, elo_kind_t kind)
+{
+    tourscene_t *scene = app->tourscene;
+    vrs_t *vrs = NULL;
+    int nb = vrs_build(app->lib, kind, &vrs);
+    vrs_t const *found = NULL;
+
+    for (int i = 0; i < scene->nb_cands; i++) {
+        found = nb > 0 ? vrs_find(vrs, nb, rank_id(&scene->cands[i].rank))
+            : NULL;
+        scene->cands[i].place = found ? found->place : 0;
+        if (nb <= 0)
+            scene->cands[i].place = -1;
+    }
+    free(vrs);
+}
+
+/*
 ** made again when the kind or the source changes; seeded by a flaw, the one who has less of it comes first
 */
 void tour_candidates(app_t *app)
@@ -53,6 +74,7 @@ void tour_candidates(app_t *app)
     scroll_jump(&scene->list, 0);
     if (arena.board == BOARD_VRS) {
         tour_vrs_candidates(app);
+        tour_cands_places(app, arena.kind);
         return;
     }
     if (!board_by_id(app->lib, arena.board)) {
@@ -74,6 +96,7 @@ void tour_candidates(app_t *app)
     }
     scene->nb_cands = scene->cands ? pool.nb : 0;
     free(pool.items);
+    tour_cands_places(app, arena.kind);
     tour_cands_order(scene, scene->draft.seeding);
 }
 
@@ -300,14 +323,32 @@ static void check_click(tourscene_t *scene, int i)
         scene->quick = tour_checked(scene);
 }
 
+/*
+** "VRS 12" after the seed; returns the width it takes (0 without a VRS)
+*/
+static float place_draw(app_t *app, tour_cand_t const *cand, float y)
+{
+    char text[16] = "VRS -";
+
+    if (cand->place < 0)
+        return 0;
+    if (cand->place > 0)
+        snprintf(text, sizeof(text), "VRS %d", cand->place);
+    widget_text(app, text, (float [3]){1100, y + 12, 20}, &gray);
+    return 100;
+}
+
 static void row(app_t *app, int i, int seed, float y)
 {
     tourscene_t *scene = app->tourscene;
     tour_cand_t *cand = &scene->cands[i];
     float number[4] = {1010, y, 76, 48};
     float line[4] = {1100, y, cand->note[0] ? 450 : 670, 48};
+    float left = place_draw(app, cand, y);
     char text[16];
 
+    line[0] += left;
+    line[2] -= left;
     if (widget_icon(app, (float [4]){960, y + 4, 40, 40}, ICON_CHECK,
             cand->checked ? ICON_FILLED : ICON_DIM))
         check_click(scene, i);
