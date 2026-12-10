@@ -189,6 +189,7 @@ src/ui/                tables d'éléments (atlas), collisions, formes, widgets,
                        text_char_x),
                        valeur d'un sélecteur cliquée : liste ou nombre
                        tapé (widget_pick.c),
+                       fenêtre utilisée au clavier (widget_focus.c),
                        widgets image / infobulle (widget_help : seulement si l'aide au
                        survol est activée), cache des textures d'images
 src/elo/               catégories (valeurs par défaut), calcul Elo, score (TOTAL),
@@ -637,6 +638,12 @@ Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
   type (`set_type`). Une élimination n'en a aucun : changée en groupes, elle les classait par
   tête de série, sans compter les victoires. « ESL Goldrush Challenger », joué avant, garde
   son résultat.
+- **Fait** : fenêtre au clavier (`src/ui/widget_focus.c`) : pendant son dessin (entre
+  `focus_begin` et `focus_end`), les boutons notent leur place ; les flèches déplacent un
+  cadre blanc, Début / Fin = premier / dernier bouton, Entrée = le clic de la souris
+  (`focus_click`). Branché sur « Simuler » (ouverte sur « Lancer », donc S puis Entrée
+  lance) et sur les manches d'un match. Listes de valeurs (`widget_pick.c`, toute l'appli) :
+  ↑ / ↓, Début / Fin, Entrée.
 
 ### Phase 4.50 — `Features_and_bugs.md` du 2026-12-10 (quatrième liste)
 Plan : `docs/plans/phase_4.50_tirage_garde.md` :

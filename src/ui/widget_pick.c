@@ -8,7 +8,8 @@
 ** click elsewhere keeps it, Escape gives up); the list and the field are
 ** drawn over the screen and take its events first (picker_event,
 ** picker_draw, called by the loop); the widget that opened them is known
-** by its place, and gets the value chosen at its next call
+** by its place, and gets the value chosen at its next call; in the list
+** the up and down arrows, Home and End move a frame, Enter takes its row
 */
 
 #include "mp3player.h"
@@ -18,6 +19,7 @@
 
 static const sfColor back = {30, 30, 30, 245};
 static const sfColor hover = {70, 70, 70, 255};
+static const sfColor framed = {220, 220, 220, 255};
 static const sfColor chosen = {60, 70, 140, 255};
 
 static int is_mine(app_t *app, float const *rect)
@@ -59,6 +61,7 @@ static void open_list(app_t *app, float const *rect, pick_t const *pick)
     memcpy(p->at, rect, sizeof(p->at));
     p->nb = pick->nb;
     p->current = pick->current;
+    p->cursor = pick->current < pick->nb ? pick->current : 0;
     p->first = pick->current - PICK_SHOWN / 2;
     if (p->first > p->nb - PICK_SHOWN)
         p->first = p->nb - PICK_SHOWN;
@@ -76,6 +79,8 @@ int widget_pick_list(app_t *app, float const *rect, char const *shown,
 {
     int value = take(app, rect);
 
+    if (app->wg->mode == WG_DRAW)
+        focus_note(app, rect);
     if (value >= 0)
         return value;
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, rect)) {
@@ -103,6 +108,8 @@ int widget_pick_number(app_t *app, float const *rect, int value, int min,
     int typed = take(app, rect);
     char text[16];
 
+    if (app->wg->mode == WG_DRAW)
+        focus_note(app, rect);
     if (typed >= 0)
         return typed < min ? min : typed > max ? max : typed;
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, rect)) {
@@ -162,18 +169,18 @@ static void pick_list_draw(app_t *app)
     picker_t const *p = &app->picker;
     float list[4];
     float row[4];
-    int under = 0;
 
     list_rect(app, list);
-    under = row_at(app, list);
     widget_rect(app, list, &back);
     for (int i = p->first; i < p->nb && i < p->first + PICK_SHOWN; i++) {
         row[0] = list[0] + 4;
         row[1] = list[1] + 4 + (i - p->first) * PICK_ROW;
         row[2] = list[2] - 8;
         row[3] = PICK_ROW - 4;
-        if (i == p->current || i == under)
+        if (i == p->current || i == p->cursor)
             widget_rect(app, row, i == p->current ? &chosen : &hover);
+        if (i == p->cursor)
+            widget_frame(app, row, 0, &framed);
         widget_fit(app, p->names[i], (float [4]){row[0] + 12, row[1] + 8, 22,
             row[2] - 24}, &sfWhite);
     }
@@ -209,6 +216,31 @@ static void commit(app_t *app)
     p->done = 1;
 }
 
+/*
+** the row framed moves and stays shown, Enter takes it
+*/
+static void list_key(picker_t *p, sfKeyCode code)
+{
+    if (code == sfKeyUp)
+        p->cursor--;
+    if (code == sfKeyDown)
+        p->cursor++;
+    if (code == sfKeyHome || p->cursor < 0)
+        p->cursor = 0;
+    if (code == sfKeyEnd || p->cursor >= p->nb)
+        p->cursor = p->nb - 1;
+    if (p->cursor < p->first)
+        p->first = p->cursor;
+    if (p->cursor >= p->first + PICK_SHOWN)
+        p->first = p->cursor - PICK_SHOWN + 1;
+    if (code == sfKeyEscape || code == sfKeyEnter)
+        p->open = 0;
+    if (code == sfKeyEnter) {
+        p->chosen = p->cursor;
+        p->done = 1;
+    }
+}
+
 static int list_event(app_t *app, sfEvent const *event)
 {
     picker_t *p = &app->picker;
@@ -223,14 +255,17 @@ static int list_event(app_t *app, sfEvent const *event)
         if (p->first < 0)
             p->first = 0;
     }
+    row = row_at(app, list);
+    if (row >= 0 && (event->type == sfEvtMouseMoved
+            || event->type == sfEvtMouseWheelScrolled))
+        p->cursor = row;
     if (event->type == sfEvtMouseButtonReleased) {
-        row = row_at(app, list);
         p->open = 0;
         p->chosen = row;
         p->done = row >= 0;
     }
-    if (event->type == sfEvtKeyPressed && event->key.code == sfKeyEscape)
-        p->open = 0;
+    if (event->type == sfEvtKeyPressed)
+        list_key(p, event->key.code);
     return 1;
 }
 

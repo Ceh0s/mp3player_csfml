@@ -59,7 +59,8 @@ int key_repeated(app_t *app, sfEvent const *event)
 ** an up or down arrow becomes one notch of the wheel: every screen with
 ** a list already follows it (the fields only use left and right);
 ** app->arrow_key tells scroll_wheel to move one row at once; not while
-** the arrows move the cursor of a bracket (tournament_navigate.c)
+** the arrows move the cursor of a bracket (tournament_navigate.c), of a
+** list of values (widget_pick.c) or of a window (widget_focus.c)
 */
 void arrow_scroll(app_t *app, sfEvent *event)
 {
@@ -70,6 +71,8 @@ void arrow_scroll(app_t *app, sfEvent *event)
         return;
     code = event->key.code;
     if (code != sfKeyUp && code != sfKeyDown)
+        return;
+    if (app->picker.open == PICK_LIST || app->focus.id != 0)
         return;
     if (app->scene == TOURNAMENT && app->tourscene
         && app->tourscene->mode == TOUR_BRACKET && app->tourscene->navigate)

@@ -126,7 +126,8 @@ typedef enum wg_mode_e {
 ** a value of a "< >" picker clicked (widget_pick.c): a list of names
 ** (PICK_LIST) or a number typed (PICK_NUMBER); at : place of the widget
 ** that opened it; names / nb / current / first : the list, its value
-** chosen and its first row shown; text : the number typed; done : 1
+** chosen and its first row shown, cursor : row framed (arrows, mouse);
+** text : the number typed; done : 1
 ** when chosen waits for the widget
 */
     #define PICK_LIST 1
@@ -140,10 +141,33 @@ typedef struct picker_s {
     int nb;
     int current;
     int first;
+    int cursor;
     char text[16];
     int done;
     int chosen;
 } picker_t;
+
+/*
+** the keyboard in a window over a screen (widget_focus.c): id : of the
+** window (0 = none), rects : places of its nb buttons, at : the one under
+** the frame, blink : time of its blinking (us); opened / noting : while
+** it is drawn, shown : 1 if it was drawn in this frame
+*/
+    #define FOCUS_MAX 64
+    #define FOCUS_BLINK 1200000
+    #define FOCUS_SIM 1
+    #define FOCUS_INFO 2
+
+typedef struct focus_s {
+    int id;
+    float rects[FOCUS_MAX][4];
+    int nb;
+    float at[4];
+    long blink;
+    int opened;
+    int noting;
+    int shown;
+} focus_t;
 
 /*
 ** values of a picker: nb, the one chosen, the name of the index-th one

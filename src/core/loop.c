@@ -96,6 +96,7 @@ static void draw(app_t *app)
     app->search.shown = 0;
     app->wg->caret.shown = 0;
     scenes[app->scene].draw(app);
+    focus_check(app);
     picker_draw(app);
     sfRenderWindow_display(app->window);
 }

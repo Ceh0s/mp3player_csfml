@@ -104,6 +104,7 @@ int widget_button(app_t *app, float const *rect, char const *label)
     }
     if (wg->mode != WG_DRAW)
         return 0;
+    focus_note(app, rect);
     widget_box(app, rect, 0);
     text_set(wg->text, label);
     sfText_setFillColor(wg->text, sfWhite);

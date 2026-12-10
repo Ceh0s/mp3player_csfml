@@ -304,7 +304,8 @@ static void start(app_t *app)
 
 /*
 ** on the page of a tournament: the key of the simulation opens the window
-** or closes it, Enter starts; returns 1 if the key was used
+** (its cursor on "Lancer") or closes it; in it the arrows, Home and End
+** move the cursor and Enter clicks on it; returns 1 if the key was used
 */
 int tour_sim_key(app_t *app, sfKeyCode code)
 {
@@ -312,10 +313,11 @@ int tour_sim_key(app_t *app, sfKeyCode code)
     int simulate = (int)code == app->lib->settings.keys[SC_SIMULATE];
 
     if (scene->sim_open) {
-        if (code == sfKeyEnter)
-            start(app);
-        else if (simulate)
+        if (simulate)
             scene->sim_open = 0;
+        else if (!focus_key(app, code) && code == sfKeyEnter
+            && !focus_click(app, &tour_sim_panel))
+            start(app);
         return 1;
     }
     if (!simulate || scene->renaming || scene->info >= 0)
@@ -341,6 +343,7 @@ void tour_sim_panel(app_t *app)
     if (app->wg->mode == WG_DRAW)
         widget_rect(app, (float [4]){SIM_PANEL_X, SIM_PANEL_Y, 760,
             600 - low}, &panel_color);
+    focus_begin(app, FOCUS_SIM);
     widget_text(app, "Simuler", (float [3]){600, SIM_PANEL_Y + 30, 32},
         &sfWhite);
     if (widget_icon_tip(app, (float [4]){SIM_PANEL_X + 772, SIM_PANEL_Y, 48, 48},
@@ -358,6 +361,7 @@ void tour_sim_panel(app_t *app)
     if (widget_icon_button(app, (float [4]){1040, SIM_PANEL_Y + 524 - low,
             260, 56}, ICON_DICE, "Lancer"))
         start(app);
+    focus_end(app);
     if (app->wg->mode == WG_CLICK)
         app->wg->mode = WG_IDLE;
 }

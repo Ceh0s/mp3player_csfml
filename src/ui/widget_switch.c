@@ -28,6 +28,7 @@ int widget_switch(app_t *app, float const *rect, int on, char const *label)
     }
     if (app->wg->mode != WG_DRAW)
         return 0;
+    focus_note(app, rect);
     widget_dot(app, rect[0] + radius, middle, radius, color);
     widget_dot(app, rect[0] + 3 * radius, middle, radius, color);
     widget_rect(app, (float [4]){rect[0] + radius, rect[1], 2 * radius,

@@ -47,6 +47,7 @@ int widget_icon(app_t *app, float const *rect, int icon, int state)
     }
     if (wg->mode != WG_DRAW)
         return 0;
+    focus_note(app, rect);
     draw_icon(app, rect, icon, state);
     return 0;
 }

@@ -11,8 +11,6 @@
 
 #include "mp3player.h"
 
-#include <math.h>
-
 static const sfColor gray = {180, 180, 180, 255};
 static const sfColor sim_color = {110, 180, 255, 255};
 
@@ -76,19 +74,10 @@ static void side(app_t *app, int index, int s, float const *box)
 */
 static void cursor_frame(app_t *app, float const *box)
 {
-    tourscene_t *scene = app->tourscene;
-    sfColor white = {255, 255, 255, 255};
-    float x = box[0] - 9;
-    float y = box[1] - 9;
-    float w = box[2] + 18;
-    float h = box[3] + 18;
+    tourscene_t const *scene = app->tourscene;
+    sfColor color = scene->navigate ? focus_color(scene->blink) : sfWhite;
 
-    if (scene->navigate)
-        white.a = 128 + 127 * sin(scene->blink / 1200000.0 * 6.2832);
-    widget_rect(app, (float [4]){x, y, w, 4}, &white);
-    widget_rect(app, (float [4]){x, y + h - 4, w, 4}, &white);
-    widget_rect(app, (float [4]){x, y + 4, 4, h - 8}, &white);
-    widget_rect(app, (float [4]){x + w - 4, y + 4, 4, h - 8}, &white);
+    widget_frame(app, box, 9, &color);
 }
 
 /*

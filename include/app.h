@@ -94,6 +94,7 @@ struct app_s {
     int ranking_mean;
     catlist_t catlist;
     picker_t picker;
+    focus_t focus;
     artist_t *edit_artist;
     int dl_range[2];
     playlist_t *edit_playlist;

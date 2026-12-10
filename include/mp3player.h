@@ -796,6 +796,15 @@ int widget_pick_number(app_t *app, float const *rect, int value, int min,
 int picker_event(app_t *app, sfEvent const *event);
 void picker_draw(app_t *app);
 void picker_close(app_t *app);
+void widget_frame(app_t *app, float const *box, float margin,
+    sfColor const *color);
+sfColor focus_color(long time);
+void focus_note(app_t *app, float const *rect);
+void focus_begin(app_t *app, int id);
+void focus_end(app_t *app);
+int focus_key(app_t *app, sfKeyCode code);
+int focus_click(app_t *app, void (*window)(app_t *app));
+void focus_check(app_t *app);
 int widget_field(app_t *app, float const *rect, char *value,
     int focused);
 void widget_box(app_t *app, float const *rect, int focused);

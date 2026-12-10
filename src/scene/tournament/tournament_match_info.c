@@ -160,11 +160,13 @@ void tour_info_panel(app_t *app)
     free(games);
     if (app->wg->mode == WG_DRAW)
         info_draw(app, scene, h);
+    focus_begin(app, FOCUS_INFO);
     if (widget_icon_tip(app, (float [4]){INFO_X + INFO_W + 12, INFO_Y, 48,
             48}, ICON_CLOSE, "Fermer")
         || (app->wg->mode == WG_CLICK && !mouse_in_rect(app,
             (float [4]){INFO_X, INFO_Y, INFO_W, h})))
         scene->info = -1;
+    focus_end(app);
     if (app->wg->mode == WG_CLICK)
         app->wg->mode = WG_IDLE;
 }

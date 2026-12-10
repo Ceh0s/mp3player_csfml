@@ -138,8 +138,13 @@ static void key(app_t *app, sfKeyCode code)
     }
     if (scene->mode == TOUR_BRACKET && tour_sim_key(app, code))
         return;
-    if (scene->sim_open || scene->sim_running || scene->info >= 0)
+    if (scene->sim_open || scene->sim_running)
         return;
+    if (scene->info >= 0) {
+        if (!focus_key(app, code) && code == sfKeyEnter)
+            focus_click(app, &tour_info_panel);
+        return;
+    }
     if (scene->fmt_saving) {
         if (code == sfKeyEnter)
             tour_format_save_end(app);
@@ -257,7 +262,7 @@ void tour_update(app_t *app)
     }
     tour_sim_update(app);
     if (scene->navigate)
-        scene->blink = (scene->blink + app->delta_us) % 1200000;
+        scene->blink = (scene->blink + app->delta_us) % FOCUS_BLINK;
 }
 
 void tour_draw(app_t *app)
