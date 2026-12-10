@@ -221,6 +221,9 @@ void tour_bracket_rounds(app_t *app)
     titles(app, &scene->stage);
     tour_bracket_frame(app);
     scroll_bar_draw(app, &scene->list);
+    if (scene->stage.nb_players == 0 && scene->tab >= scene->tour->nb_phases)
+        widget_text(app, "Nombre de joueurs pas encore connu",
+            (float [3]){130, TOUR_TOP + 10, 24}, &gray);
     if (!scroll_rows_begin(app, &scene->list))
         return;
     lower_titles(app, &scene->stage);

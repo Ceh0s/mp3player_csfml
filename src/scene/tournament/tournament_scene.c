@@ -96,7 +96,8 @@ static float wheel_step(tourscene_t const *scene)
 
 /*
 ** in the bracket: the action key moves the cursor with the arrows, else
-** Enter plays the next match and left / right move it in width (not
+** Enter plays the next match (or goes on to the next phase planned,
+** once this one is played) and left / right move it in width (not
 ** over the players or the standings)
 */
 static void bracket_key(app_t *app, sfKeyCode code)
@@ -106,6 +107,10 @@ static void bracket_key(app_t *app, sfKeyCode code)
     if (scene->renaming) {
         if (code == sfKeyEnter)
             tour_rename_end(app, 1);
+        return;
+    }
+    if (code == sfKeyEnter && tour_can_follow(app)) {
+        tour_phase_follow(app);
         return;
     }
     if (scene->page != TOUR_PAGE_PHASE)

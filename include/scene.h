@@ -802,7 +802,8 @@ typedef enum picked_e {
 ** list : scroll of the tournaments, the candidates or the bracket
 ** x_pos / x_to : scroll of the bracket in width, shown / aimed at
 ** cursor : match of the bracket framed (-1 = none); navigate : 1 while
-** the arrows move it (action key), blink : time of its blinking (us)
+** the arrows move it (action key), keep_navigate : 1 if they did until
+** the last match of the phase (kept for the next one), blink : time of its blinking (us)
 ** renaming : 1 while the name is typed in rename
 ** tab : phase shown (stage : it played again); champion : raw id of the
 ** winner once the tournament is over, TOURNEY_TBD before; last_done : 1
@@ -867,6 +868,7 @@ typedef struct tourscene_s {
     float x_to;
     int cursor;
     int navigate;
+    int keep_navigate;
     long blink;
     int renaming;
     char rename[TOURNEY_NAME];

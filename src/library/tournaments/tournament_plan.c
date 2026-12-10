@@ -55,6 +55,17 @@ tplan_t const *tournament_plan(library_t const *lib,
 }
 
 /*
+** phases planned for this tournament and not launched yet: it is not
+** over, even when its last phase is played and nobody waits
+*/
+int tournament_planned_left(tournament_t const *tour)
+{
+    int left = tour->planned.nb_phases - tour->nb_phases;
+
+    return left > 0 ? left : 0;
+}
+
+/*
 ** players : room for all the players of the tournament; returns the
 ** number of players of the next phase, 0 if none is planned; fmt gets
 ** its own copy of the format (format_clear) when it is not 0

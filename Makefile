@@ -43,6 +43,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_match_info.c\
 		src/scene/tournament/tournament_open.c\
 		src/scene/tournament/tournament_phase_new.c\
+		src/scene/tournament/tournament_preview.c\
 		src/scene/tournament/tournament_players.c\
 		src/scene/tournament/tournament_draw.c\
 		src/scene/tournament/tournament_pool.c\

@@ -93,13 +93,21 @@ static int header(app_t *app, tourscene_t *scene)
 }
 
 /*
-** "Prochain match" while it goes on, then the winner and its image
+** "Prochain match" while it goes on, "Continuer" between two phases
+** planned, then the winner and its image
 */
 static int next(app_t *app, tourscene_t *scene)
 {
     rank_t const *rank = tour_rank(scene, scene->champion);
     char line[NAME_LEN + 16];
 
+    if (tour_can_follow(app)) {
+        if (!widget_icon_button(app, (float [4]){1430, 115, 350, 56},
+                ICON_NEXT, "Continuer"))
+            return 0;
+        tour_phase_follow(app);
+        return 1;
+    }
     if (!rank) {
         if (stage_next(&scene->stage) >= 0 && widget_icon_button(app,
                 (float [4]){1430, 115, 350, 56}, ICON_SWORDS,
@@ -138,27 +146,12 @@ static void keys_help(app_t *app, tourscene_t const *scene, float y)
 }
 
 /*
-** a planned phase launched by the last vote of the one before, without a
-** game yet
-*/
-static int followed(app_t *app, tourscene_t const *scene)
-{
-    tplan_t const *plan = tournament_plan(app->lib, scene->tour);
-
-    return scene->tab > 0 && scene->tab == scene->tour->nb_phases - 1
-        && plan && scene->tab < plan->nb_phases;
-}
-
-/*
-** the last vote of the last phase, or this phase while it has none (with
-** the vote that launched it when it was planned);
-** returns 1 if the phase was removed
+** the last vote of the last phase, or this phase while it has none; returns 1 if the phase was removed
 */
 static int take_back(app_t *app, tourscene_t *scene, float y)
 {
     tournament_t *tour = scene->tour;
     float rect[4] = {130, y, 440, 56};
-    int vote = followed(app, scene);
 
     if (tour_sim_undoable(scene)) {
         if (widget_icon_button(app, rect, ICON_UNDO,
@@ -178,18 +171,11 @@ static int take_back(app_t *app, tourscene_t *scene, float y)
         return 0;
     }
     if (scene->tab != tour->nb_phases - 1 || !widget_icon_button(app, rect,
-            vote ? ICON_UNDO : ICON_MINUS, vote ? "Annuler le dernier vote"
-            : "Retirer cette phase"))
+            ICON_MINUS, "Retirer cette phase"))
         return 0;
     tournament_phase_drop(tour);
     db_save_tournaments(app->lib);
     tour_open(app, tour);
-    if (vote) {
-        tournament_undo(app->lib, tour, &scene->stage);
-        tour_refresh(app);
-        scene->cursor = stage_next(&scene->stage);
-        tour_follow(app, 0);
-    }
     return 1;
 }
 

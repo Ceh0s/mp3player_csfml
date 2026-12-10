@@ -476,7 +476,9 @@ void tour_format_view(app_t *app);
 void tour_phase_start(app_t *app);
 int tour_plan_launch(app_t *app);
 int tour_plan_left(app_t *app);
-int tour_phase_follow(app_t *app);
+int tour_can_follow(app_t *app);
+void tour_phase_follow(app_t *app);
+void tour_preview(app_t *app, int phase);
 void tour_phase_leave(app_t *app);
 void tour_format_save(app_t *app, format_t *fmt, float const *rect);
 void tour_format_save_end(app_t *app);
@@ -1265,6 +1267,7 @@ void db_parse_planned(library_t *lib, char **fields, int nb);
 int db_save_planned(library_t *lib);
 tplan_t const *tournament_plan(library_t const *lib,
     tournament_t const *tour);
+int tournament_planned_left(tournament_t const *tour);
 int db_save_plans(library_t *lib);
 tplan_t const *plan_by_id(library_t const *lib, int id);
 int plan_total(tplan_t const *plan);

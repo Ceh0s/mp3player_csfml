@@ -25,7 +25,8 @@ static void state_of(app_t *app, tournament_t const *tour, char *state)
     if (tour->nb_phases == 0
         || stage_build(tour, tour->nb_phases - 1, st) == 84)
         return;
-    if (st->done && tournament_nb_waiting(tour) == 0 && st->nb_players > 0) {
+    if (st->done && tournament_nb_waiting(tour) == 0 && st->nb_players > 0
+        && tournament_planned_left(tour) == 0) {
         tour_rank_of(app->lib, tour->kind, st->rank[0].id, &rank);
         snprintf(state, NAME_LEN + 16, "Vainqueur : %s", rank_name(&rank));
         return;

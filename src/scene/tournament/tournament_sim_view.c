@@ -391,22 +391,15 @@ static int next_phase(app_t *app)
     return 0;
 }
 
-/*
-** the next phase planned starts if the last one is over (taken back with
-** the simulation too)
-*/
 void tour_sim_stop(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
     scene->sim_running = 0;
     tour_refresh(app);
-    tour_phase_follow(app);
     scene->sim_after[0] = scene->tour->nb_games;
     scene->sim_after[1] = scene->tour->nb_phases;
     db_save_tournaments(app->lib);
-    if (scene->mode != TOUR_BRACKET)
-        return;
     scene->cursor = stage_next(&scene->stage);
     tour_follow(app, 0);
 }

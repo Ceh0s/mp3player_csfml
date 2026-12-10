@@ -23,7 +23,7 @@ void tour_rank_of(library_t *lib, elo_kind_t kind, int id, rank_t *rank)
 
 /*
 ** the phase shown in the page of the tournament (its last one at first),
-** the cursor on its next match
+** the cursor on its next match; one only planned is shown empty
 */
 void tour_show_phase(app_t *app, int phase)
 {
@@ -33,7 +33,10 @@ void tour_show_phase(app_t *app, int phase)
     scene->page = TOUR_PAGE_PHASE;
     scene->navigate = 0;
     scene->info = -1;
-    stage_build(scene->tour, phase, &scene->stage);
+    if (phase < scene->tour->nb_phases)
+        stage_build(scene->tour, phase, &scene->stage);
+    else
+        tour_preview(app, phase);
     scroll_jump(&scene->list, 0);
     scene->x_pos = 0;
     scene->x_to = 0;
@@ -43,7 +46,7 @@ void tour_show_phase(app_t *app, int phase)
 
 /*
 ** the winner once the tournament is over (its last phase played and
-** nobody waiting for a later one), its final standings
+** nobody waiting for a later one, no other planned), its final standings
 */
 void tour_refresh(app_t *app)
 {
@@ -58,7 +61,8 @@ void tour_refresh(app_t *app)
         && stage_build(tour, tour->nb_phases - 1, &last) == 0) {
         scene->last_done = last.done;
         if (last.done && last.nb_players > 0
-            && tournament_nb_waiting(tour) == 0)
+            && tournament_nb_waiting(tour) == 0
+            && tournament_planned_left(tour) == 0)
             scene->champion = last.rank[0].id;
     }
     stage_free(&last);
@@ -105,8 +109,9 @@ int tour_open(app_t *app, tournament_t *tour)
     scene->mode = TOUR_BRACKET;
     scene->remove_ask = 0;
     scene->renaming = 0;
-    tour_show_phase(app, tour->nb_phases > 0 ? tour->nb_phases - 1 : 0);
+    scene->keep_navigate = 0;
     tour_refresh(app);
+    tour_show_phase(app, tour->nb_phases > 0 ? tour->nb_phases - 1 : 0);
     app->tourney_open = tour->id;
     return 0;
 }

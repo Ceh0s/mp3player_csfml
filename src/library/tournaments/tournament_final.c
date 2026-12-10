@@ -61,8 +61,8 @@ int tournament_phases_of(tournament_t const *tour, int *where, int first)
 
 /*
 ** the players of the last phase, in the order of its standings; their
-** places are final only when nobody waits; state : {players waiting,
-** 1 if the phase is played (set here)}
+** places are final only when nobody waits; state : {players waiting and
+** phases planned left, 1 if the phase is played (set here)}
 */
 static int last_phase(tournament_t const *tour, int const *where,
     int *state, tfinal_t *out)
@@ -149,7 +149,8 @@ static int out_phase(tournament_t const *tour, int k, int const *where,
 
 /*
 ** out : nb_players entries, in the order of the standings; returns 1 if
-** the tournament is over (its last phase played, nobody waiting)
+** the tournament is over (its last phase played, nobody waiting, no
+** other phase planned)
 */
 int tournament_final(tournament_t const *tour, tfinal_t *out)
 {
@@ -161,6 +162,7 @@ int tournament_final(tournament_t const *tour, tfinal_t *out)
         free(where);
         return 0;
     }
+    state[0] = tournament_planned_left(tour);
     for (int i = 0; i < tour->nb_players; i++)
         state[0] += where[i] < 0;
     if (tour->nb_phases > 0)

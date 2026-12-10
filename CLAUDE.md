@@ -115,8 +115,8 @@ src/scene/             table des scènes
                        _plan_edit, aussi phases prévues à la création :
                        _create_phases ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
-                       derniers), onglets des phases (_tabs, « + » quand la dernière
-                       est finie), tableaux des groupes (_groups, aussi
+                       derniers), onglets des phases (_tabs, prévues comprises : aperçu
+                       vide _preview ; « + » quand la dernière est finie), tableaux des groupes (_groups, aussi
                        celui de la suisse : _swiss), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
                        vote, suppression en deux clics, crayon = renommer), bracket
@@ -623,6 +623,17 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.51 — `Features_and_bugs.md` du 2026-12-10 (cinquième liste)
+Plan : `docs/plans/phase_4.51_phases_clavier_taille.md`, un commit par point :
+- **Fait** : toutes les phases prévues sont en onglets dès le début, en gris tant qu'elles ne
+  sont pas lancées (noms raccourcis en « Phase 3 » s'ils ne tiennent pas) ; un clic montre
+  leur aperçu vide (`tournament_preview.c` : joueurs inconnus, nombre tiré de la phase
+  d'avant). Une phase finie reste affichée : « Continuer » ou Entrée lance la suivante
+  (`tour_phase_follow`, remplace l'enchaînement seul de la 4.47), le mode clavier est
+  retrouvé ; crayon après les onglets = modifier la phase suivante. « Retirer cette
+  phase » n'annule plus le vote d'avant. Un tournoi à qui il reste une phase prévue n'est
+  pas fini (`tournament_planned_left`) : ni vainqueur, ni places finales, ni VRS.
+
 ### Phase 4.50 — `Features_and_bugs.md` du 2026-12-10 (quatrième liste)
 Plan : `docs/plans/phase_4.50_tirage_garde.md` :
 - **Fait** : à la création d'un tournoi, les joueurs tirés « Selon le tier » ne sont plus
@@ -669,7 +680,7 @@ Plan : `docs/plans/phase_4.47_phases_auto_lower_bracket.md`, un commit par point
   le même ; avec des phases prévues, c'est leur total, la phase 1 prend la différence, et
   changer des entrants réinvite les joueurs du VRS. Un nombre tapé remplace bien l'ancien :
   le champ « Nom » reprenait le curseur (`widget_field`), « 40 » donnait « 1640 ».
-- **Fait** : les phases prévues s'enchaînent seules (`tour_phase_follow`) : le dernier vote
+- **Fait** (remplacé en 4.51) : les phases prévues s'enchaînent seules (`tour_phase_follow`) : le dernier vote
   d'une phase, ou la fin d'une simulation, lance et affiche la suivante (mode clavier
   gardé) ; si elle ne peut pas l'être, son écran s'ouvre prérempli avec la raison. Sur une
   phase prévue sans vote, « Annuler le dernier vote » la retire avec le vote qui l'a lancée.

@@ -173,17 +173,31 @@ int tour_plan_left(app_t *app)
 }
 
 /*
-** the last phase has just been played: the next one planned is launched
-** and shown, or its screen opens when it cannot be (it says why);
-** returns 1 if the screen changed
+** the last phase is played and another one is planned: "Continuer"
 */
-int tour_phase_follow(app_t *app)
+int tour_can_follow(app_t *app)
 {
-    if (!app->tourscene->last_done || !tour_plan_left(app))
-        return 0;
+    tourscene_t const *scene = app->tourscene;
+
+    return scene->last_done && !scene->sim_running && tour_plan_left(app);
+}
+
+/*
+** "Continuer": the next phase planned is launched and shown (in the
+** keyboard mode if the last match was chosen with it), or its screen
+** opens when it cannot be (it says why)
+*/
+void tour_phase_follow(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+    int navigate = scene->keep_navigate;
+
+    if (!tour_can_follow(app))
+        return;
     if (!tour_plan_launch(app))
         tour_phase_start(app);
-    return 1;
+    else if (navigate && stage_next(&scene->stage) >= 0)
+        scene->navigate = 1;
 }
 
 /*

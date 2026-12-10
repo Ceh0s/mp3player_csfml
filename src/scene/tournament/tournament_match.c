@@ -65,8 +65,8 @@ static int card(app_t *app, tmatch_t const *m, int side, float x)
 
 /*
 ** side : 0 on the left, 1 on the right; back to the phase when the
-** match is won (to the next phase planned when it was the last one, in
-** the keyboard mode if it was on), else a new category for the next game
+** match is won (the keyboard mode comes back with the next phase when it
+** was the last one), else a new category for the next game
 */
 void tour_vote(app_t *app, int side)
 {
@@ -80,8 +80,7 @@ void tour_vote(app_t *app, int side)
     tour_refresh(app);
     if (scene->stage.m[scene->match].winner >= 0) {
         tour_match_leave(app);
-        if (tour_phase_follow(app) && scene->mode == TOUR_BRACKET)
-            scene->navigate = navigate;
+        scene->keep_navigate = navigate && !scene->navigate;
         return;
     }
     scene->category = tournament_category(app->lib, scene->tour,
