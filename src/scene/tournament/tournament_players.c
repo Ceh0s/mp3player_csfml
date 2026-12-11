@@ -130,26 +130,33 @@ void tour_candidates_again(app_t *app)
 }
 
 /*
-** those drawn for a later phase first, the order kept within each phase
+** those drawn for a later phase first, the order kept within each phase;
+** only the places of the drawn players are used again (they keep their
+** places in the list, the others do not move)
 */
 void tour_cands_by_entry(tourscene_t *scene)
 {
     tour_cand_t *sorted = malloc((scene->nb_cands + 1) * sizeof(tour_cand_t));
     int last = 0;
     int nb = 0;
+    int slot = 0;
 
     if (!sorted)
         return;
     for (int i = 0; i < scene->nb_cands; i++)
         if (scene->cands[i].entry > last)
             last = scene->cands[i].entry;
-    for (int entry = last; entry >= 0; entry--)
+    for (int entry = last; entry > 0; entry--)
         for (int i = 0; i < scene->nb_cands; i++)
             if (scene->cands[i].entry == entry) {
                 sorted[nb] = scene->cands[i];
                 nb++;
             }
-    memcpy(scene->cands, sorted, nb * sizeof(tour_cand_t));
+    for (int i = 0; i < scene->nb_cands && slot < nb; i++)
+        if (scene->cands[i].entry > 0) {
+            scene->cands[i] = sorted[slot];
+            slot++;
+        }
     free(sorted);
 }
 
