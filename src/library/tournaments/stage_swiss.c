@@ -156,6 +156,22 @@ static void play_rounds(tournament_t const *tour, phase_t const *ph,
     st->done = 1;
 }
 
+/*
+** each round in the middle of the height of the phase (the shape "<>" of
+** the swiss rounds: the few matches of the last rounds face the middle
+** of the first ones); the name of a record follows its first match
+*/
+static void center_rounds(stage_t *st)
+{
+    float shift = 0;
+
+    for (int r = 0; r < st->rounds && r < st->cols - 2; r++) {
+        shift = (int)((st->height - swiss_place_round(st, r)) / 2);
+        for (int i = st->base[r]; i < st->base[r + 1] && !st->m[i].skip; i++)
+            st->m[i].y += shift;
+    }
+}
+
 int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
 {
     int *out = malloc((ph->nb_players + 1) * sizeof(int));
@@ -172,6 +188,7 @@ int swiss_build(tournament_t const *tour, phase_t const *ph, stage_t *st)
         swiss_bilan_play(tour, ph, st);
     else
         play_rounds(tour, ph, st, out);
+    center_rounds(st);
     reset_records(st);
     stage_tally(st, 0, st->nb);
     free(out);
