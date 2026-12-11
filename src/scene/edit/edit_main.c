@@ -12,14 +12,17 @@ static const sfColor gray = {180, 180, 180, 255};
 
 /*
 ** a name still written as a list when saved is kept whole from now on
-** (not split on its own, see artist_split.c)
+** (not split on its own, see artist_split.c), like a new name typed
+** with a "&"
 */
 static void save(app_t *app)
 {
     edit_t *edit = app->edit;
 
     for (int i = 0; i < edit->nb_artists; i++)
-        if (strchr(edit->artists[i].name, ','))
+        if (strchr(edit->artists[i].name, ',')
+            || (strstr(edit->artists[i].name, " & ")
+            && !artist_find(app->lib, edit->artists[i].name)))
             split_choice_set(app->lib, edit->artists[i].name, 1);
     song_set_title(edit->song, edit->title);
     song_set_artists(app->lib, edit->song, edit->artists, edit->nb_artists);

@@ -11,6 +11,45 @@
 static const sfColor gray = {180, 180, 180, 255};
 
 /*
+** the entry i is replaced by the parts of "A & B", the other parts added
+** at the end with the same role
+*/
+static void explode_and(artist_role_t *roles, int *nb, int i)
+{
+    char parts[SPLIT_MAX][NAME_LEN];
+    int count = artist_split_parts(roles[i].name, parts);
+
+    snprintf(roles[i].name, NAME_LEN, "%s", parts[0]);
+    for (int p = 1; p < count && *nb < EDIT_ARTISTS; p++) {
+        snprintf(roles[*nb].name, NAME_LEN, "%s", parts[p]);
+        roles[*nb].role = roles[i].role;
+        (*nb)++;
+    }
+}
+
+/*
+** "A & B" that may be two artists (artist_split.c): split here (done
+** when the song is saved) or kept whole for good, like in "À vérifier"
+*/
+static int and_buttons(app_t *app, edit_t *edit, int i, float y)
+{
+    artist_t *known = artist_find(app->lib, edit->artists[i].name);
+
+    if (!known || strchr(known->name, ',')
+        || artist_split_state(app->lib, known) != 2)
+        return 0;
+    if (widget_button(app, (float [4]){470, y, 120, 46}, "Séparer")) {
+        explode_and(edit->artists, &edit->nb_artists, i);
+        return 1;
+    }
+    if (widget_button(app, (float [4]){600, y, 170, 46}, "Garder entier")) {
+        split_choice_set(app->lib, known->name, 1);
+        db_save_splits(app->lib);
+    }
+    return 1;
+}
+
+/*
 ** a name written as a list ("A, B") can be split into its parts (done
 ** when the song is saved)
 */
@@ -19,7 +58,7 @@ static int split_button(app_t *app, edit_t *edit, int i, float y)
     float rect[4] = {470, y, 300, 46};
 
     if (!strchr(edit->artists[i].name, ','))
-        return 0;
+        return and_buttons(app, edit, i, y);
     widget_help(app, rect, "Sinon le nom est gardé entier");
     if (widget_button(app, rect, "Séparer"))
         roles_explode(edit->artists, &edit->nb_artists, i);

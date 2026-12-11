@@ -253,7 +253,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        paires « pas un doublon »
     artists/           artistes, liens, noms affichés, stats et détail par artiste,
                        renommage (artist_rename.c : un nom déjà pris = fusion), noms
-                       en liste séparés (artist_split.c, choix gardés :
+                       en liste séparés, « A & B » si A et B sont connus
+                       (artist_split.c, choix gardés :
                        split_choices.c), ordre des artistes d'une musique
                        (link_order.c)
     stats/             statistiques : lecture de listens.log, sommes (compteurs ou
@@ -630,6 +631,21 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.58 — `Features_and_bugs.md` du 2026-12-10 (neuvième liste, faite)
+Plan : `docs/plans/phase_4.58_suisse_esperluette.md`, un commit par point :
+- **Bug** : à la création d'un tournoi avec des phases prévues, les tirés « Selon le tier »
+  passaient tous en haut de la liste : `tour_cands_by_entry` ne réordonne plus que les cases
+  des tirés (ceux d'une phase plus tardive devant), les autres ne bougent pas.
+- **Peak** : « Meilleure place VRS » / « Atteinte après » (c'est la place au VRS par points
+  après un tournoi, pas la place finale du tournoi ; calcul vérifié).
+- Miniature de chaque joueur dans les tableaux des groupes et de la ronde suisse.
+- Rondes d'une suisse centrées sur la hauteur de la phase (forme « <> », `center_rounds`,
+  `stage_swiss.c`).
+- **« A & B »** : un nom sans virgule est coupé à ses « & » quand chaque partie est déjà un
+  artiste (« Gost & Perturbator »), sinon il attend dans « À vérifier » (duos : « Chase &
+  Status ») ; « Séparer » / « Garder entier » aussi sur la ligne de l'artiste dans la page
+  d'une musique. Un nouveau nom à « & » tapé dans l'édition est gardé entier.
 
 ### Phase 4.57 — Peak du VRS sans attente (faite)
 Plan : `docs/plans/phase_4.57_peak_rapide.md`. Chaque entrée dans « Peak » figeait l'écran
