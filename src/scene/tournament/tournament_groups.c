@@ -37,9 +37,12 @@ static void row(app_t *app, tplace_t const *p, int const *k_lit,
         color = &sfWhite;
     snprintf(text, sizeof(text), "%d", k + 1);
     widget_text(app, text, (float [3]){rect[0] + 10, rect[1] + 6, 20}, &gray);
-    if (rank)
-        widget_fit(app, rank_name(rank), (float [4]){rect[0] + 44, rect[1] + 4,
-            22, rect[2] - 220}, color);
+    if (rank) {
+        widget_image(app, image_get(app, rank, 1), (float [4]){rect[0] + 44,
+            rect[1] + 5, 26, 26}, rank->artist != NULL);
+        widget_fit(app, rank_name(rank), (float [4]){rect[0] + 76,
+            rect[1] + 4, 22, rect[2] - 252}, color);
+    }
     else if (tour_seed_text(&scene->origins, k_lit[2], text))
         widget_text(app, text, (float [3]){rect[0] + 44, rect[1] + 4, 22},
             &gray);
