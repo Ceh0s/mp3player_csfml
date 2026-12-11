@@ -305,7 +305,7 @@ static void header(app_t *app)
         title(app, 1060, "Points", "Score VRS");
         title(app, 1170, "Avance", "Sur le top 5");
         title(app, 1300, "Tournoi du record", "Atteint après");
-        title(app, 1550, "Meilleure place", "Et son tournoi");
+        title(app, 1550, "Meilleure place VRS", "Atteinte après");
         return;
     }
     if (shows_mixed(app)) {
