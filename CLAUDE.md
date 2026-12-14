@@ -633,6 +633,13 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.60 — Tirage par le tier refait à la création (faite)
+- Un ajustement des phases prévues (entrants, modèle, « - N + », source) coche les N premiers
+  tant que rien n'a été tiré ni coché à la main (`tour_plan_checks`), à l'encontre du tier.
+  Noté dans `tourscene_t.first_n` ; si « Selon le tier » n'a pas été cliqué depuis,
+  « Créer le tournoi » tire d'abord les joueurs par le tier (`tier_redraw`,
+  `tournament_players.c` ; pas avec des régions cochées, leurs quotas viennent du VRS).
+
 ### Phase 4.59 — Format d'une phase prévue choisi dans ses réglages (faite)
 - Les réglages d'une phase prévue (création, modèles) ne disaient que « Bracket libre » pour
   tous les brackets de l'auteur, et il fallait les fermer pour en changer. Leur titre est

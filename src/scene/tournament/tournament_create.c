@@ -76,6 +76,7 @@ void tour_plan_checks(app_t *app)
         tour_tier_fit(scene);
     if (plan->nb_phases == 0 || scene->picked != PICKED_AUTO)
         return;
+    scene->first_n = 1;
     tour_cands_no_entry(scene);
     if (scene->draft.board == BOARD_VRS) {
         tour_vrs_invite(app);

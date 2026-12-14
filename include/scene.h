@@ -943,8 +943,11 @@ typedef struct tourscene_s {
     int sim_before[2];
     int sim_after[2];
     int info;
-    /* picked : see picked_t, drawn_tier : tier of the last draw */
+    /* picked : see picked_t, drawn_tier : tier of the last draw,
+    first_n : 1 when the phases planned checked the first players (they
+    are drawn by the tier when the tournament is created) */
     picked_t picked;
+    int first_n;
     int drawn_tier;
     tplan_t draft_plan;
     int phases_open;

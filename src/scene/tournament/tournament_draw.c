@@ -149,6 +149,7 @@ void tour_check_tier(app_t *app, tourscene_t *scene)
     }
     free(vrs);
     scene->picked = PICKED_TIER;
+    scene->first_n = 0;
     scene->drawn_tier = scene->draft.tier;
     tour_tier_fit(scene);
     tour_cands_order(scene, scene->draft.seeding);

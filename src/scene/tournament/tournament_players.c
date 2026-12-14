@@ -71,6 +71,7 @@ void tour_candidates(app_t *app)
     scene->swap = -1;
     scene->anchor = -1;
     scene->picked = PICKED_AUTO;
+    scene->first_n = 0;
     scroll_jump(&scene->list, 0);
     if (arena.board == BOARD_VRS) {
         tour_vrs_candidates(app);
@@ -109,6 +110,7 @@ void tour_candidates_again(app_t *app)
     tour_cand_t *old = scene->cands;
     int nb = scene->nb_cands;
     picked_t picked = scene->picked;
+    int first_n = scene->first_n;
     tour_cand_t *cand = NULL;
 
     scene->cands = NULL;
@@ -126,6 +128,7 @@ void tour_candidates_again(app_t *app)
     }
     free(old);
     scene->picked = picked;
+    scene->first_n = first_n;
     tour_cands_by_entry(scene);
 }
 
@@ -548,6 +551,20 @@ void tour_players_view(app_t *app)
 }
 
 /*
+** the first players checked by the phases planned, never drawn since:
+** drawn by the tier now (not with regions, whose quotas come from the
+** VRS); returns 0 if the phases no longer have their players
+*/
+static int tier_redraw(app_t *app, tourscene_t *scene)
+{
+    if (!scene->first_n || scene->picked != PICKED_AUTO
+        || !tour_has_tier(scene) || scene->nb_regions > 0)
+        return 1;
+    tour_check_tier(app, scene);
+    return tour_checked(scene) == plan_total(&scene->draft_plan);
+}
+
+/*
 ** the checked ones become the players, in the order of the seeds; its
 ** first phase is chosen next (launched at once with phases planned)
 */
@@ -555,11 +572,14 @@ void tour_create_done(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
     library_t *lib = app->lib;
-    tournament_t *tour = tournament_add(lib, lib->next_tournament > 0
-        ? lib->next_tournament : 1, 1);
+    tournament_t *tour = NULL;
     tour_cand_t const *cand = NULL;
     int by_vrs = 0;
 
+    if (!tier_redraw(app, scene))
+        return;
+    tour = tournament_add(lib, lib->next_tournament > 0
+        ? lib->next_tournament : 1, 1);
     if (!tour)
         return;
     memcpy(tour->name, scene->draft.name, TOURNEY_NAME);
