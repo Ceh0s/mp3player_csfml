@@ -53,6 +53,18 @@ static void replay(vrs_work_t *work)
     }
 }
 
+/*
+** the players sorted by their points, a place shared by the same rounded
+** points
+*/
+void vrs_sort_places(vrs_t *players, int nb)
+{
+    qsort(players, nb, sizeof(vrs_t), &by_points);
+    for (int i = 0; i < nb; i++)
+        players[i].place = i > 0 && lround(players[i].points)
+            == lround(players[i - 1].points) ? players[i - 1].place : i + 1;
+}
+
 void vrs_head_to_head(vrs_work_t *work)
 {
     vrs_t *p = work->players;
@@ -60,8 +72,5 @@ void vrs_head_to_head(vrs_work_t *work)
     for (int i = 0; i < work->nb; i++)
         p[i].points = p[i].seed;
     replay(work);
-    qsort(p, work->nb, sizeof(vrs_t), &by_points);
-    for (int i = 0; i < work->nb; i++)
-        p[i].place = i > 0 && lround(p[i].points) == lround(p[i - 1].points)
-            ? p[i - 1].place : i + 1;
+    vrs_sort_places(p, work->nb);
 }

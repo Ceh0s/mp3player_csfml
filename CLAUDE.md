@@ -300,7 +300,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
                        (vrs_quotas.c), classement mixte (vrs_mixed.c : rangs en %
-                       du VRS et de l'Elo de l'arène, moyenne pondérée)
+                       du VRS et de l'Elo de l'arène, moyenne pondérée), réserve (vrs_reserve.c :
+                       membres d'une playlist absents du VRS du jour ajoutés à 400 points)
 src/data/              lecture/écriture TSV, migration, journaux
 src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en mots,
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
@@ -576,7 +577,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` (comme les modèles) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `vrs_reserve` = playlist de réserve du VRS (id, 0 = aucune), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -632,6 +633,15 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.61 — Réserve du VRS (faite)
+- Le VRS ne connaît que les joueurs des 12 derniers tournois finis : un titre de la Playlist du
+  Gueux qui n'y a pas joué en sortait, et les tournois tirés du VRS ne pouvaient plus
+  l'inviter. « Réserve : playlist » (écran Classement VRS, vue du jour, `vrs_reserve` dans
+  `settings.tsv`) : ses membres absents du VRS du jour y entrent à 400 points (`VRS_LOW`,
+  départ d'un joueur sans résultat ; `vrs_reserve.c`, appelé par `vrs_build`), places
+  recalculées (`vrs_sort_places`). Ni l'historique ni le peak ; rien tant qu'aucun tournoi
+  du type n'est fini. Un joueur tombé sous 400 en jouant reste derrière eux.
 
 ### Phase 4.60 — Tirage par le tier refait à la création (faite)
 - Un ajustement des phases prévues (entrants, modèle, « - N + », source) coche les N premiers

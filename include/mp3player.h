@@ -1374,6 +1374,8 @@ int vrs_peak(library_t *lib, elo_kind_t kind, peak_by_t by, vrs_t **out);
 vrs_t const *vrs_find(vrs_t const *vrs, int nb, int id);
 void vrs_factors(vrs_work_t *work);
 void vrs_head_to_head(vrs_work_t *work);
+void vrs_sort_places(vrs_t *players, int nb);
+int vrs_reserve(library_t *lib, elo_kind_t kind, vrs_t **vrs, int nb);
 int vrs_invite(library_t *lib, vrs_invite_t *inv);
 void vrs_mix(library_t *lib, arena_t const *arena, int weight, vrs_t *vrs,
     int nb);

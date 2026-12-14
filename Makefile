@@ -247,6 +247,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/vrs/vrs_h2h.c\
 		src/library/vrs/vrs_quotas.c\
 		src/library/vrs/vrs_mixed.c\
+		src/library/vrs/vrs_reserve.c\
 		src/library/artists/artists.c\
 		src/library/artists/artists_names.c\
 		src/library/artists/artists_stats.c\

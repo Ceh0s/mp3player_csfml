@@ -60,6 +60,8 @@ void db_parse_setting(library_t *lib, char **fields, int nb)
         lib->settings.vrs_mixed = value != 0;
     if (strcmp(fields[0], "mix_weight") == 0 && value >= 0 && value <= 100)
         lib->settings.mix_weight = value;
+    if (strcmp(fields[0], "vrs_reserve") == 0 && value >= 0)
+        lib->settings.vrs_reserve = value;
     if (strcmp(fields[0], "links_ordered") == 0)
         lib->settings.links_ordered = value != 0;
     if (strcmp(fields[0], "periods_started") == 0)
@@ -118,6 +120,7 @@ int db_save_settings(library_t *lib)
     fprintf(file, "sim_scope\t%d\n", lib->settings.sim_scope);
     fprintf(file, "vrs_mixed\t%d\n", lib->settings.vrs_mixed);
     fprintf(file, "mix_weight\t%d\n", lib->settings.mix_weight);
+    fprintf(file, "vrs_reserve\t%d\n", lib->settings.vrs_reserve);
     fprintf(file, "links_ordered\t%d\n", lib->settings.links_ordered);
     fprintf(file, "periods_started\t%d\n", lib->settings.periods_started);
     for (int i = 0; i < NB_SHORTCUTS; i++)

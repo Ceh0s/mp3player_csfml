@@ -244,6 +244,58 @@ static int mode_row(app_t *app)
     return old[0] != set->vrs_mixed || old[1] != *view;
 }
 
+/*
+** the playlist at index (0 = none, then the playlists in their order)
+*/
+static playlist_t *reserve_at(library_t *lib, int index)
+{
+    playlist_t *list = lib->playlists;
+
+    for (int i = 1; list && i < index; i++)
+        list = list->next;
+    return index > 0 ? list : NULL;
+}
+
+static void reserve_name(app_t *app, int index, char *buf)
+{
+    playlist_t const *list = reserve_at(app->lib, index);
+
+    snprintf(buf, PICK_NAME, "%s", list ? list->name : "aucune");
+}
+
+/*
+** "Réserve : playlist": its members absent from the VRS of today come in
+** it at the lowest points (vrs_reserve.c); returns 1 if it changed
+*/
+static int reserve_row(app_t *app)
+{
+    settings_t *set = &app->lib->settings;
+    playlist_t const *list = playlist_by_id(app->lib, set->vrs_reserve);
+    pick_t pick = {1, 0, &reserve_name};
+    float rect[4] = {1480, 190, 310, 52};
+    char text[96];
+    int chosen = 0;
+
+    for (playlist_t const *p = app->lib->playlists; p; p = p->next) {
+        if (list == p)
+            pick.current = pick.nb;
+        pick.nb++;
+    }
+    snprintf(text, sizeof(text), "Réserve : %s", list ? list->name
+        : "aucune");
+    if (app->wg->mode == WG_DRAW)
+        widget_box(app, rect, 0);
+    chosen = widget_pick_list(app, rect, text, &pick);
+    widget_help(app, rect, "Ses titres absents du VRS y restent, au plus "
+        "bas");
+    if (chosen < 0 || (chosen > 0 ? reserve_at(app->lib, chosen) : NULL)
+        == list)
+        return 0;
+    set->vrs_reserve = chosen > 0 ? reserve_at(app->lib, chosen)->id : 0;
+    db_save_settings(app->lib);
+    return 1;
+}
+
 static void top(app_t *app, tourscene_t *scene)
 {
     board_t *board = board_by_id(app->lib, scene->vrs_board);
@@ -268,6 +320,8 @@ static void top(app_t *app, tourscene_t *scene)
         scene->vrs_board, board ? board->name : "?");
     if (widget_button(app, (float [4]){1400, 190, 52, 52}, ">"))
         scene->vrs_board = next_board(app->lib, board);
+    if (scene->vrs_view == VRS_NOW)
+        changed |= reserve_row(app);
     changed |= old[0] != scene->vrs_kind;
     if (changed || (shows_mixed(app) && old[1] != scene->vrs_board))
         view_load(app);
@@ -316,7 +370,7 @@ static void header(app_t *app)
     title(app, 1130, "Gains", "Récompenses gagnées");
     title(app, 1340, "Gains battus", "Gains des joueurs battus");
     title(app, 1580, "Adversaires", "Joueurs différents battus");
-    widget_text(app, "100 % = niveau du 5e", (float [3]){1580, 208, 16},
+    widget_text(app, "100 % = niveau du 5e", (float [3]){1710, 258, 16},
         &gray);
 }
 

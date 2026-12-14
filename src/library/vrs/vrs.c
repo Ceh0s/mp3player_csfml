@@ -159,13 +159,17 @@ int vrs_build_span(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
 }
 
 /*
-** the VRS of today (the last VRS_WINDOW tournaments)
+** the VRS of today (the last VRS_WINDOW tournaments), with the members of
+** the reserve playlist absent from it (vrs_reserve.c)
 */
 int vrs_build(library_t *lib, elo_kind_t kind, vrs_t **out)
 {
     vrs_span_t now = {0, 0};
+    int nb = vrs_build_span(lib, kind, &now, out);
 
-    return vrs_build_span(lib, kind, &now, out);
+    if (nb < 0)
+        return nb;
+    return vrs_reserve(lib, kind, out, nb);
 }
 
 /*
