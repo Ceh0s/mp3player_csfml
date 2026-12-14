@@ -5,7 +5,7 @@
 ** a template of tournament in the page of the formats: its row in the
 ** list (copy, removal in two clicks), and on the right its name, its
 ** players, its phases (format chosen by < >, settings shown by a click
-** on it, its own tier, entrants by - +, its players and those it sends
+** on it, where the format is also chosen by < > or in the list of all, its own tier, entrants by - +, its players and those it sends
 ** to the next one, set by - + for an elimination, the last one removed,
 ** one added:
 ** also the phases of a tournament being created) and "Enregistrer"
@@ -344,23 +344,56 @@ static void phases(app_t *app, plan_edit_t const *edit)
 }
 
 /*
-** "   -   2 x 16 joueurs" if the phase opened is cut into parts and its
-** players are known (buf : 64 bytes), else ""
+** "2 x 16 joueurs" if the phase opened is cut into parts and its players
+** are known (buf : 64 bytes), else ""
 */
 static void parts_text(plan_edit_t const *edit, char *buf)
 {
     tplan_t const *plan = edit->plan;
     int *players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
-    char parts[48];
-
     buf[0] = '\0';
     if (!players)
         return;
     plan_sizes(plan, players, players + plan->nb_phases);
-    split_text(&plan->phases[*edit->open].fmt, players[*edit->open], parts);
-    if (parts[0] != '\0')
-        snprintf(buf, 64, "   -   %s", parts);
+    split_text(&plan->phases[*edit->open].fmt, players[*edit->open], buf);
     free(players);
+}
+
+static void format_pick_name(app_t *app, int index, char *buf)
+{
+    snprintf(buf, PICK_NAME, "%s", format_at(app->lib, index)->name);
+}
+
+/*
+** "Phase N", then its format changed by < >, or chosen in the list of
+** all of them (a click on its name), then the parts it is cut into
+*/
+static void format_pick(app_t *app, plan_edit_t const *edit, float y)
+{
+    plan_phase_t *ph = &edit->plan->phases[*edit->open];
+    format_t const *from = format_origin(app->lib, &ph->fmt);
+    pick_t pick = {format_count(app->lib), 0, &format_pick_name};
+    char label[TOURNEY_NAME];
+    char text[64];
+    int chosen = 0;
+
+    while (from && pick.current < pick.nb
+        && format_at(app->lib, pick.current) != from)
+        pick.current++;
+    if (pick.current >= pick.nb)
+        pick.current = 0;
+    snprintf(text, sizeof(text), "Phase %d", *edit->open + 1);
+    widget_text(app, text, (float [3]){EDIT_X, y + 12, 24}, &gray);
+    if (widget_button(app, (float [4]){1100, y, 44, 52}, "<"))
+        step_format(app->lib, ph, -1);
+    chosen = widget_pick_list(app, (float [4]){1148, y, 300, 52},
+        format_label(app->lib, &ph->fmt, label), &pick);
+    if (chosen >= 0)
+        format_set(&ph->fmt, format_at(app->lib, chosen));
+    if (widget_button(app, (float [4]){1452, y, 44, 52}, ">"))
+        step_format(app->lib, ph, 1);
+    parts_text(edit, text);
+    widget_fit(app, text, (float [4]){1500, y + 14, 22, 226}, &gray);
 }
 
 /*
@@ -370,14 +403,8 @@ static void parts_text(plan_edit_t const *edit, char *buf)
 static void phase_settings(app_t *app, plan_edit_t const *edit)
 {
     plan_phase_t *ph = &edit->plan->phases[*edit->open];
-    char text[TOURNEY_NAME + 80];
-    char label[TOURNEY_NAME];
-    char parts[64];
 
-    parts_text(edit, parts);
-    snprintf(text, sizeof(text), "Phase %d : %s%s", *edit->open + 1,
-        format_label(app->lib, &ph->fmt, label), parts);
-    widget_fit(app, text, (float [4]){EDIT_X, 292, 24, 700}, &sfWhite);
+    format_pick(app, edit, 280);
     if (widget_icon_tip(app, (float [4]){1736, 286, 44, 44}, ICON_CLOSE,
             "Fermer")) {
         if (!app->tourscene->place_open)

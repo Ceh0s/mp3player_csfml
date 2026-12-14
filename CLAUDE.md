@@ -112,7 +112,8 @@ src/scene/             table des scènes
                        « Sauvegarder le format » : _format_save ;
                        page « Formats » : _format_page, ouverte depuis la liste
                        des tournois ou le crayon d'un format, modèles de tournoi :
-                       _plan_edit, aussi phases prévues à la création :
+                       _plan_edit (format d'une phase choisi aussi dans ses
+                       réglages : « < > » ou liste), aussi phases prévues à la création :
                        _create_phases, têtes de série d'une phase :
                        _placement ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
@@ -631,6 +632,13 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.59 — Format d'une phase prévue choisi dans ses réglages (faite)
+- Les réglages d'une phase prévue (création, modèles) ne disaient que « Bracket libre » pour
+  tous les brackets de l'auteur, et il fallait les fermer pour en changer. Leur titre est
+  devenu « Phase N < format > » : nom du format (`format_label`), « < > » comme sur la
+  ligne de la phase, clic = liste de tous les formats (`format_pick`,
+  `tournament_plan_edit.c`).
 
 ### Phase 4.58 — `Features_and_bugs.md` du 2026-12-10 (neuvième liste, faite)
 Plan : `docs/plans/phase_4.58_suisse_esperluette.md`, un commit par point :
