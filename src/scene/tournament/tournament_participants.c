@@ -6,8 +6,8 @@
 ** sections by the phase where they came in ("En attente" : in none yet),
 ** each in the order of the seeds: image, name, then a band saying how
 ** the player got in ("Invité"); a click on the top of a card unfolds it
-** on two tabs: its stats bars (its rank in the ranking the players came
-** from, in the categories of the pool, or those shown on the page of a
+** on two tabs: its stats bars (its rank in the ranking of the arena,
+** chosen over the list as on the page of a song, in the categories of the pool, or those shown on the page of a
 ** song when it is "Tout confondu"), and the artists of a song or the
 ** songs of an artist; the switch "Tout déplier" unfolds or folds them
 ** all; the stats are read when an unfolded card is drawn for the first
@@ -209,9 +209,7 @@ static void stat_rows(app_t *app, int seed, int const *stats, float const *at)
     float y = 0;
 
     if (values[0] == -3)
-        stat_values_read(app, tournament_board(scene->tour),
-            &scene->ranks[seed],
-            values);
+        stat_values_read(app, app->arena.board, &scene->ranks[seed], values);
     for (int i = 0; i < at[2]; i++) {
         y = at[1] + i * ROW_H;
         if (i % 2 == 0)
@@ -219,7 +217,7 @@ static void stat_rows(app_t *app, int seed, int const *stats, float const *at)
                 &row_color);
         widget_fit(app, stat_name(app->lib, stats[i]),
             (float [4]){at[0] + 14, y + 10, 18, 150}, &gray);
-        stat_bar(app, tournament_board(scene->tour), stats[i], values[stats[i]],
+        stat_bar(app, app->arena.board, stats[i], values[stats[i]],
             (float [4]){at[0] + 176, y + 14, CARD_W - 246, 12});
     }
 }
@@ -305,6 +303,19 @@ static int unfold_switch(app_t *app)
     scene->unfold_all = !scene->unfold_all;
     memset(scene->unfold, scene->unfold_all, scene->tour->nb_players);
     return 1;
+}
+
+/*
+** the ranking the stats are read in: every value is read again
+*/
+static void stats_board(app_t *app)
+{
+    tourscene_t *scene = app->tourscene;
+
+    if (!board_picker(app, 130, 262, (float [2]){22, 620}))
+        return;
+    for (int i = 0; i < scene->tour->nb_players * NB_STATS; i++)
+        scene->stat_vals[i] = -3;
 }
 
 /*
@@ -430,6 +441,7 @@ void tour_participants_view(app_t *app)
     cards_t cards = {NULL, NULL, 0, stats, 0};
 
     cards.nb_stats = stats_shown(app, stats);
+    stats_board(app);
     if (!unfold_switch(app) && sections(scene->tour, &cards) == 0) {
         tour_list_area(app, walk(app, &cards, 0));
         if (scroll_rows_begin(app, &scene->list)) {

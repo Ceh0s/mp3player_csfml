@@ -5,7 +5,7 @@
 ** simulation of the games of a tournament: the category of a game is
 ** drawn as for a real one, its winner at random with the chance given
 ** by the Elo formula, from the ratings of the two players in this
-** category (in the ranking of the tournament), from their VRS points
+** category (in the ranking sim->board), from their VRS points
 ** (VRS_LOW if not in it), the mean of the two chances, or from their
 ** mixed scores (vrs_mixed.c) put on the scale of the VRS; the game is
 ** saved as a real one, marked as simulated
@@ -19,10 +19,10 @@ static double expected(double mine, double other)
     return 1.0 / (1.0 + pow(10.0, (other - mine) / 400.0));
 }
 
-static double rating(library_t *lib, tournament_t const *tour, int id,
-    int category)
+static double rating(library_t *lib, sim_t const *sim, int id, int category)
 {
-    arena_t arena = {tour->kind, tournament_board(tour), category};
+    tournament_t const *tour = sim->tour;
+    arena_t arena = {tour->kind, sim->board, category};
     rank_t rank = {0};
 
     if (tour->kind == KIND_SONG)
@@ -62,8 +62,8 @@ double tournament_sim_chance(library_t *lib, sim_t const *sim,
     double by_vrs = 0;
 
     if (sim->base == SIM_CATEGORIES || sim->base == SIM_BOTH)
-        by_elo = expected(rating(lib, sim->tour, ids[0], category),
-            rating(lib, sim->tour, ids[1], category));
+        by_elo = expected(rating(lib, sim, ids[0], category),
+            rating(lib, sim, ids[1], category));
     if (tournament_flaw(lib, sim->tour, category))
         by_elo = 1 - by_elo;
     if (sim->base != SIM_CATEGORIES)

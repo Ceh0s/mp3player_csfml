@@ -624,6 +624,8 @@ typedef struct settings_s {
     /* playlist whose members absent from the VRS of today come in it at
     VRS_LOW points (vrs_reserve.c), 0 = none */
     int vrs_reserve;
+    /* ranking of the arena (app->arena.board), kept for the next start */
+    int arena_board;
     /* the matches of a free bracket moved by hand snap to a grid */
     int bracket_grid;
     /* the lines of a free bracket through the box of another match */

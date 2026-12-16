@@ -279,6 +279,16 @@ static void base_row(app_t *app, float y)
 }
 
 /*
+** where the Elo of its players are read: the ranking they came from, that
+** of the arena when they came from the VRS (the general one often has
+** very few battles)
+*/
+int tour_elo_board(app_t *app, tournament_t const *tour)
+{
+    return tour->board == BOARD_VRS ? app->arena.board : tour->board;
+}
+
+/*
 ** the match to simulate alone: the one under the keyboard cursor, else
 ** the next one
 */
@@ -297,7 +307,7 @@ static void start(app_t *app)
     if (app->lib->settings.sim_base != SIM_CATEGORIES)
         tour_vrs_load(app, scene->tour->kind);
     if (app->lib->settings.sim_base == SIM_MIXED)
-        tour_vrs_mix(app, tournament_board(scene->tour));
+        tour_vrs_mix(app, tour_elo_board(app, scene->tour));
     scene->sim_tour = scene->tour->id;
     scene->sim_before[0] = scene->tour->nb_games;
     scene->sim_before[1] = scene->tour->nb_phases;
@@ -442,13 +452,14 @@ static int next_match(app_t *app)
 void tour_sim_update(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    sim_t sim = {scene->tour, app->lib->settings.sim_base, scene->vrs,
+    sim_t sim = {scene->tour, app->lib->settings.sim_base, 0, scene->vrs,
         scene->nb_vrs};
     clock_t begin = clock();
     int index = 0;
 
     if (!scene->sim_running)
         return;
+    sim.board = tour_elo_board(app, scene->tour);
     while ((clock() - begin) * 1000 / CLOCKS_PER_SEC < SIM_TICK_MS) {
         index = next_match(app);
         if (index < 0 || tournament_sim_game(app->lib, &sim, &scene->stage,

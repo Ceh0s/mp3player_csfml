@@ -102,6 +102,17 @@ static void draw(app_t *app)
 }
 
 /*
+** the ranking of the arena is changed by several screens: kept here
+*/
+static void keep_arena(app_t *app)
+{
+    if (app->lib->settings.arena_board == app->arena.board)
+        return;
+    app->lib->settings.arena_board = app->arena.board;
+    db_save_settings(app->lib);
+}
+
+/*
 ** the lists that move set the tick back to TICK_SMOOTH (scroll.c)
 */
 static void update(app_t *app)
@@ -114,6 +125,7 @@ static void update(app_t *app)
     loudness_poll(app);
     if (scenes[app->scene].update)
         scenes[app->scene].update(app);
+    keep_arena(app);
     autosave(app);
     window_apply_toggle(app);
 }

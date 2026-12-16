@@ -40,6 +40,8 @@ static int load_shared(app_t *app)
     if (!app->wg)
         return 84;
     srand(time(NULL));
+    if (board_by_id(app->lib, app->lib->settings.arena_board))
+        app->arena.board = app->lib->settings.arena_board;
     app->player->index = -1;
     app->show_images = 1;
     app->dl_range[0] = -1;

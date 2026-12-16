@@ -562,11 +562,13 @@ typedef struct vrs_invite_s {
 
 /*
 ** what a simulated game is drawn by: base (SIM_...), the VRS of the kind
-** of the tournament (SIM_VRS, SIM_BOTH)
+** of the tournament (SIM_VRS, SIM_BOTH); board : the ranking its Elo are
+** read in (tour_elo_board)
 */
 typedef struct sim_s {
     tournament_t *tour;
     int base;
+    int board;
     vrs_t const *vrs;
     int nb_vrs;
 } sim_t;
