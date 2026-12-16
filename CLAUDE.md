@@ -64,6 +64,7 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
            prototypes)
 src/core/              création/destruction de l'app, instance unique,
+                       confirmation de fermeture (quit_ask.c),
                        raccourcis réglables (shortcuts.c),
                        boucle à tick, fenêtre, vue, signaux,
                        nom affiché d'une touche (key_names.c),
@@ -577,7 +578,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` (comme les modèles) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
 | `tournament_games.tsv` | manches votées : tournoi, date, tour, match (3e place = dernier tour, match 1), catégorie (par nom), gagnant, perdant (ids bruts), phase (absente = 0), simulée (1, absente = 0) ; le bracket n'est jamais enregistré, il est rejoué ; « Annuler le dernier vote » retire la dernière ligne ; jamais écrit dans `battles.log` |
-| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `vrs_reserve` = playlist de réserve du VRS (id, 0 = aucune), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
+| `settings.tsv` | paramètres (clé, valeur) : `help` = aide au survol, `dup_remove` = bascule « Supprimer le fichier en trop » des doublons, `shuffle` = lecture aléatoire, `repeat` = boucle (0 non, 1 file, 2 titre), `volume_db` (0 à 100, échelle en dB ; l'ancien `volume` linéaire est converti), `mute`, `ellipsis` = « … » sur les textes trop longs, `dark` = mode sombre, `next_song` / `next_artist` = premier id de musique / d'artiste jamais donné, `battle_match` = rencontres équilibrées en battle, `battle_random` = catégorie tirée à chaque battle, `links_ordered` = réparation unique de l'ordre des artistes faite, `periods_started` = suivi des playlists commencé, `action_key` = touche d'action (code `sfKeyCode`, Tab par défaut), `key_<action>` = touche de chaque raccourci (`shortcuts.c`), `sim_base` = probabilités de la simulation des tournois (0 catégories, 1 VRS, 2 les deux, 3 mixte), `sim_scope` = jusqu'où elle va (0 ce match, 1 une colonne, 2 la phase, 3 le tournoi), `vrs_mixed` = « Classement VRS » en mixte (invitations et têtes de série des tournois tirés du VRS par le score mixte), `mix_weight` = part du VRS dans le mixte (0 à 100), `vrs_reserve` = playlist de réserve du VRS (id, 0 = aucune), `arena_board` = classement de l'arène (battle, classements, stats), `bracket_grid` = matchs d'un bracket libre aimantés sur une grille, `bracket_lines` = ses lignes qui traversent une boîte tracées |
 | `trash/` | fichiers retirés par l'appli, « <date> <nom> », effacés après 30 jours |
 | `.lock` | verrou de l'instance en cours (vide) |
 | `images/.covers_checked` | marque la réparation unique des images décalées (faite) |
@@ -633,6 +634,31 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.63 — Lecteur et clavier (`Features_and_bugs.md` du 2026-12-16, faite)
+Un commit par point :
+- **Titre précédent** : au-delà de 3 s (`PREV_RESTART_MS`) ou sur le premier titre, retour au début
+  du titre ; avant, titre d'avant (comme YouTube Music).
+- **Fin de file** : en aléatoire, boucle désactivée, un nouvel ordre est tiré (`queue_draw_again`,
+  jamais le même titre deux fois de suite) et la lecture continue ; dans l'ordre, elle s'arrête.
+  « Écouter » de la page d'une musique (`player_t.single`) : arrêt à sa fin, sauf boucle active.
+- **Icône boucle** : estompée = non, pleine = file, pleine avec « 1 » au centre = titre.
+- **Barre du bas** de la bibliothèque : clic hors des commandes = « En écoute », clic droit = page
+  de la musique (aussi dans « En écoute », titre en cours et file).
+- **Page Haut / Bas, Début / Fin** : un cran de molette spécial (`app->page_key`, keys.c,
+  `scroll_page`), donc toutes les listes ; Début / Fin restent au curseur d'un champ actif.
+- **Fermeture** : `app_quit` (`src/core/quit_ask.c`), seul moyen de fermer depuis l'interface :
+  demande « Annuler / Continuer » si une musique joue. Ctrl+C ferme directement.
+
+### Phase 4.62 — Bugs (`Features_and_bugs.md` du 2026-12-16, faite)
+- Barre de volume à droite des avis ; ligne des qualifiés d'une suisse dès le début
+  (`one_outgoing`).
+- **Stats des participants vides** : un tournoi du VRS lisait le « Général », qui n'a presque pas
+  de battles par catégorie. Elles sont lues dans le classement de l'arène, choisi au-dessus de la
+  liste (`board_picker`) et gardé dans `settings.tsv` (`arena_board`). La simulation aussi pour un
+  tournoi du VRS (`tour_elo_board`, `sim_t.board`) ; qualité / défaut au vote inchangés.
+- **Retour d'une page** (`tournament_keep.c`, `app->tour_keep`) : page, phase, défilement, cartes
+  dépliées, ou écran « Classement VRS », retrouvés.
 
 ### Phase 4.61 — Réserve du VRS (faite)
 - Le VRS ne connaît que les joueurs des 12 derniers tournois finis : un titre de la Playlist du
