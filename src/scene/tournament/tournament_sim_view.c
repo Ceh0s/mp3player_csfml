@@ -90,13 +90,13 @@ void tour_sim_open(app_t *app)
 }
 
 /*
-** "Ronde 2", "Demi-finales": the name of the column (or of its lower
-** bracket, first when the lower one is simulated alone)
+** "Ronde 2", "Demi-finales": the name of the column (first over the lower
+** bracket simulated alone, if any, else over the first one that has one)
 */
 static void column_name(stage_t const *st, int col, int part, char *buf)
 {
     int lower = (st->fmt.type == FMT_DOUBLE || st->fmt.type == FMT_CUSTOM)
-        && part == PART_LOWER;
+        && part >= PART_LOWER ? part - PART_UPPER : 0;
 
     if (st->nb_parts > 0) {
         if (part > 0 && part <= st->nb_parts)
@@ -104,8 +104,8 @@ static void column_name(stage_t const *st, int col, int part, char *buf)
         lower = 0;
     }
     stage_column_name(st, col, lower, buf);
-    if (strcmp(buf, " ") == 0)
-        stage_column_name(st, col, !lower, buf);
+    for (int k = 0; k <= LOWER_MAX && strcmp(buf, " ") == 0; k++)
+        stage_column_name(st, col, k, buf);
 }
 
 /*

@@ -48,11 +48,24 @@ static void parse_side(bmatch_t *m, int side, char const *text)
 }
 
 /*
+** "b" = 1, "b2" = 2..., 0 for the upper bracket
+*/
+static int parse_lower(char const *text)
+{
+    int lower = text[0] == 'b' ? 1 : 0;
+
+    if (lower && atoi(text + 1) > 1)
+        lower = atoi(text + 1);
+    return lower > LOWER_MAX ? LOWER_MAX : lower;
+}
+
+/*
 ** one match "col,bo,side,side,place,place,condition,height,block,loser"
 ** (condition
 ** "c5" or "-", absent of the lines of before: always played; height
 ** "y120" placed by hand or "-", absent of the lines of before: given by
-** its sources; block "b" in the lower bracket or "-", absent of the lines
+** its sources; block "b" in the lower bracket ("b2", "b3"... in the
+** next ones) or "-", absent of the lines
 ** of before: upper; loser "q" qualified or "-", absent of the lines of
 ** before: out); returns 1 if it is read
 */
@@ -81,7 +94,7 @@ static int parse_match(bmatch_t *m, char *text)
         m->cond = atoi(parts[6] + 1);
     if (parts[6] && parts[7] && parts[7][0] == 'y' && atoi(parts[7] + 1) > 0)
         m->y = atoi(parts[7] + 1);
-    m->lower = parts[8] && parts[8][0] == 'b';
+    m->lower = parts[8] ? parse_lower(parts[8]) : 0;
     m->pass = parts[8] && parts[9] && parts[9][0] == 'q';
     return 1;
 }
@@ -115,7 +128,7 @@ static void parse_bracket(format_t *fmt, char const *field)
 
 /*
 ** names of the columns separated by "|" (empty ones kept), then those of
-** their lower bracket; "-" if none
+** their lower brackets one after the other; "-" if none
 */
 static void parse_names(format_t *fmt, char const *field)
 {
@@ -132,10 +145,9 @@ static void parse_names(format_t *fmt, char const *field)
             continue;
         }
         name[len] = '\0';
-        if (col < fmt->nb_cols)
-            custom_name_column(fmt, col, 0, name);
-        else if (col < 2 * fmt->nb_cols)
-            custom_name_column(fmt, col - fmt->nb_cols, 1, name);
+        if (col < (LOWER_MAX + 1) * fmt->nb_cols)
+            custom_name_column(fmt, col % fmt->nb_cols, col / fmt->nb_cols,
+                name);
         col++;
         len = 0;
         if (field[i] == '\0')
@@ -217,7 +229,10 @@ static void write_bracket(FILE *file, format_t const *fmt)
             fprintf(file, ",y%d", m->y);
         else
             fprintf(file, ",-");
-        fprintf(file, m->lower ? ",b" : ",-");
+        if (m->lower > 1)
+            fprintf(file, ",b%d", m->lower);
+        else
+            fprintf(file, m->lower ? ",b" : ",-");
         fprintf(file, m->pass ? ",q" : ",-");
     }
 }
@@ -230,8 +245,8 @@ static void write_names(FILE *file, format_t const *fmt)
     int nb = fmt->nb_cols;
     int last = -1;
 
-    for (int c = 0; c < 2 * nb && fmt->type == FMT_CUSTOM; c++)
-        if (custom_column_name(fmt, c % nb, c >= nb)[0] != '\0')
+    for (int c = 0; c < (LOWER_MAX + 1) * nb && fmt->type == FMT_CUSTOM; c++)
+        if (custom_column_name(fmt, c % nb, c / nb)[0] != '\0')
             last = c;
     if (last < 0) {
         fprintf(file, "-");
@@ -239,7 +254,7 @@ static void write_names(FILE *file, format_t const *fmt)
     }
     for (int c = 0; c <= last; c++)
         fprintf(file, "%s%s", c > 0 ? "|" : "",
-            custom_column_name(fmt, c % nb, c >= nb));
+            custom_column_name(fmt, c % nb, c / nb));
 }
 
 /*

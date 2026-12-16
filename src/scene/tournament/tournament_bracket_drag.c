@@ -4,7 +4,7 @@
 ** File description:
 ** matches of a free bracket placed by hand in its editor: a match held
 ** and moved follows the mouse (on a grid of half a box if it is on) and
-** goes to the column and the block (upper or lower bracket) it is dropped
+** goes to the column and the block (upper bracket, lower ones) it is dropped
 ** on; the arrows move the match chosen
 ** (up / down by a step, left / right to the next column); a zone drawn
 ** from an empty place groups its matches, moved or removed together
@@ -92,11 +92,11 @@ int tour_bedit_drawn_col(bedit_t const *be, int i)
 */
 static int block_top(bedit_t const *be, int lower)
 {
-    return lower ? roundf(be->stage.lower_y) : 0;
+    return roundf(be->stage.lower_y[lower]);
 }
 
 /*
-** the block of the grouped matches, -1 if they are in both
+** the block of the grouped matches, -1 if they are in several ones
 */
 static int group_block(format_t const *fmt)
 {
@@ -274,7 +274,7 @@ static void drop(bedit_t *be)
 
 /*
 ** the match held follows the mouse: on the grid of the block under it (a
-** group in both blocks does not change of block)
+** group in several blocks does not change of block)
 */
 static void hold(app_t *app, bedit_t *be)
 {
@@ -288,8 +288,7 @@ static void hold(app_t *app, bedit_t *be)
         return;
     be->drag_moved = 1;
     app->scroll_held = 1;
-    be->drag_low = be->stage.lower_y > 0
-        && y >= be->stage.lower_y - CUSTOM_LOWER_GAP / 2;
+    be->drag_low = stage_block_at(&be->stage, y + CUSTOM_LOWER_GAP / 2);
     if (m->grouped && group_block(be->fmt) < 0)
         be->drag_low = m->lower;
     top = block_top(be, be->drag_low);

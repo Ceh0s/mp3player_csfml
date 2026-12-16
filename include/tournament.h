@@ -27,6 +27,8 @@
     /* players of a bracket made by "Partir de..." */
     #define BRACKET_GEN_MAX 4096
     #define COLUMN_NAME 48
+    /* lower brackets of a free bracket at most */
+    #define LOWER_MAX 8
     #define VRS_PRIZE_PER_PLAYER 1000
     /* source of a tournament whose players come from the VRS (never the
     id of a ranking), region of a player who came in by no region */
@@ -86,8 +88,9 @@ typedef enum source_kind_e {
 ** (a reset of the grand final), else it counts as won by its side 1;
 ** -1 = always played; y : middle of its box placed by hand (0 = given
 ** by the matches it comes from; counted from the top of its block);
-** lower : 1 in the lower bracket, drawn under the upper one (in a column
-** the upper matches come first); grouped : in the zone chosen in the
+** lower : 0 in the upper bracket, else the number of its lower bracket (a
+** loser of the lower bracket k may fall into the k + 1), each drawn under
+** the one before (in a column the matches are in the order of the brackets); grouped : in the zone chosen in the
 ** editor (custom_group.c, never saved); pass : 1 if its loser, going
 ** nowhere after it, is qualified for the next phase
 */
@@ -106,11 +109,12 @@ typedef struct bmatch_s {
 
 /*
 ** names given to a column of a free bracket: text over its upper part
-** ("" = "Tour n"), low over its lower bracket ("" = "Bas : Tour n")
+** ("" = "Tour n"), low[k - 1] over its lower bracket k ("" = "Bas : Tour
+** n", "Bas 2 : Tour n")
 */
 typedef struct colname_s {
     char text[COLUMN_NAME];
-    char low[COLUMN_NAME];
+    char low[LOWER_MAX][COLUMN_NAME];
 } colname_t;
 
 /*
@@ -341,6 +345,7 @@ typedef struct tournament_s {
 */
     #define PART_ALL -1
     #define PART_UPPER 1
+    /* the lower bracket k of a free one: PART_LOWER + k - 1 */
     #define PART_LOWER 2
     #define TIER_QUICK 16
 
@@ -477,7 +482,7 @@ typedef struct stage_s {
     int view_cols;
     int follows;
     float height;
-    float lower_y;
+    float lower_y[LOWER_MAX + 1];
     tgroup_t *groups;
     int nb_groups;
     int cap_groups;

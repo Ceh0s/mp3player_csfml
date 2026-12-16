@@ -8,7 +8,7 @@
 ** match; a winner or loser who goes nowhere after its match gets its
 ** place (given by hand, else the automatic one); the drawing follows the
 ** columns, a match at the height of the matches whose winners it takes,
-** the lower bracket (if it has one) under the upper one
+** the lower brackets (if it has some) under the upper one
 */
 
 #include "mp3player.h"
@@ -33,16 +33,21 @@ void custom_used(format_t const *fmt, char *used)
     }
 }
 
-int custom_has_lower(format_t const *fmt)
+/*
+** the number of its last lower bracket, 0 if it has none
+*/
+int custom_lowers(format_t const *fmt)
 {
+    int most = 0;
+
     for (int i = 0; i < fmt->nb_matches; i++)
-        if (fmt->matches[i].lower)
-            return 1;
-    return 0;
+        if (fmt->matches[i].lower > most)
+            most = fmt->matches[i].lower;
+    return most;
 }
 
 /*
-** "Tour 2", "Bas : Tour 2" or the name given (buf : 64 bytes)
+** "Tour 2", "Bas : Tour 2", "Bas 2 : Tour 2" or the name given (buf : 64 bytes)
 */
 void custom_round_name(format_t const *fmt, int col, int lower, char *buf)
 {
@@ -50,29 +55,43 @@ void custom_round_name(format_t const *fmt, int col, int lower, char *buf)
 
     if (name[0] != '\0')
         snprintf(buf, 64, "%s", name);
+    else if (lower > 1)
+        snprintf(buf, 64, "Bas %d : Tour %d", lower, col + 1);
     else
         snprintf(buf, 64, "%sTour %d", lower ? "Bas : " : "", col + 1);
 }
 
 /*
-** with a lower bracket, the upper winners going nowhere are placed before
-** everyone else (as in a double elimination that qualifies players)
+** the winners of a bracket (lower : 0 for the upper one) going nowhere get
+** the next places, the last column first
 */
-static int upper_places(format_t const *fmt, char const *used, int *place)
+static int block_places(format_t const *fmt, char const *used, int lower,
+    int *place, int next)
 {
-    int next = 1;
-
-    if (!custom_has_lower(fmt))
-        return next;
     for (int col = fmt->nb_cols - 1; col >= 0; col--)
         for (int i = 0; i < fmt->nb_matches; i++) {
-            if (fmt->matches[i].col != col || fmt->matches[i].lower
+            if (fmt->matches[i].col != col || fmt->matches[i].lower != lower
                 || used[2 * i])
                 continue;
             place[2 * i] = next++;
             if (!used[2 * i + 1])
                 place[2 * i + 1] = next++;
         }
+    return next;
+}
+
+/*
+** with a lower bracket, the upper winners going nowhere are placed before
+** everyone else (as in a double elimination that qualifies players); with
+** several ones, those of the first lower bracket follow, and so on
+*/
+static int upper_places(format_t const *fmt, char const *used, int *place)
+{
+    int lowers = custom_lowers(fmt);
+    int next = 1;
+
+    for (int k = 0; lowers > 0 && k < lowers; k++)
+        next = block_places(fmt, used, k, place, next);
     return next;
 }
 
@@ -203,7 +222,7 @@ static float match_y(stage_t const *st, int i)
     tmatch_t const *m = &st->m[i];
     bmatch_t const *b = &st->fmt.matches[i];
     int first = i == 0 || b[-1].col != b->col || b[-1].lower != b->lower;
-    float top = b->lower ? st->lower_y : 0;
+    float top = st->lower_y[b->lower];
     float lowest = first ? top + TOUR_UNIT / 2 : st->m[i - 1].y + TOUR_UNIT;
     float sum = 0;
     int nb = 0;
@@ -292,7 +311,7 @@ static void lines(stage_t *st, int i)
 }
 
 /*
-** heights of the matches of a block (lower : 1 for the lower bracket)
+** heights of the matches of a block (lower : 0 for the upper bracket)
 */
 static void block_heights(stage_t *st, int lower)
 {
@@ -306,6 +325,18 @@ static void block_heights(stage_t *st, int lower)
         if (m->y + TOUR_UNIT / 2 + 8 > st->height)
             st->height = m->y + TOUR_UNIT / 2 + 8;
     }
+}
+
+/*
+** the place of the lower bracket k under the others, with room for a match
+** when it is empty
+*/
+void stage_add_lower(stage_t *st, int k)
+{
+    st->lower_y[k] = st->height + CUSTOM_LOWER_GAP;
+    block_heights(st, k);
+    if (st->height < st->lower_y[k])
+        st->height = st->lower_y[k] + TOUR_UNIT;
 }
 
 /*
@@ -338,8 +369,9 @@ void custom_layout(stage_t *st)
                 ? b->value[s] : -1;
     }
     block_heights(st, 0);
-    st->lower_y = custom_has_lower(fmt) ? st->height + CUSTOM_LOWER_GAP : 0;
-    block_heights(st, 1);
+    memset(st->lower_y, 0, sizeof(st->lower_y));
+    for (int k = 1; k <= custom_lowers(fmt); k++)
+        stage_add_lower(st, k);
     for (int i = 0; i < fmt->nb_matches; i++)
         lines(st, i);
     st->cols = fmt->nb_cols > 0 ? fmt->nb_cols : 1;
@@ -374,6 +406,29 @@ static void fill_side(stage_t *st, phase_t const *ph, int i, int s)
 }
 
 /*
+** the byes going out take no place: count[p] loses those of the place p,
+** before[p] = byes at a better place
+*/
+static int *byes_before(stage_t const *st, int const *place, int *count,
+    int top)
+{
+    int *before = calloc(top + 2, sizeof(int));
+    tmatch_t const *m = NULL;
+
+    for (int i = 0; before && i < 2 * st->nb; i++) {
+        m = &st->m[i / 2];
+        if (m->winner < 0 || place[i] <= 0 || place[i] > top
+            || m->ids[i % 2 == 0 ? m->winner : 1 - m->winner] != TOURNEY_BYE)
+            continue;
+        count[place[i]]--;
+        before[place[i] + 1]++;
+    }
+    for (int p = 1; before && p <= top + 1; p++)
+        before[p] += before[p - 1];
+    return before;
+}
+
+/*
 ** a player going nowhere after its match gets its place, shared with
 ** the others at the same one; qualified or out: custom_qualifies
 */
@@ -382,6 +437,7 @@ static int standings(stage_t *st)
     int top = 2 * st->nb + 1;
     int *place = custom_places_new(&st->fmt);
     int *count = calloc(top + 1, sizeof(int));
+    int *before = NULL;
     tmatch_t const *m = NULL;
     tplace_t *p = NULL;
     int seed = 0;
@@ -396,6 +452,7 @@ static int standings(stage_t *st)
     for (int i = 0; i < 2 * st->nb; i++)
         if (place[i] > 0 && place[i] <= top)
             count[place[i]]++;
+    before = byes_before(st, place, count, top);
     st->done = 1;
     for (int i = 0; i < 2 * st->nb; i++) {
         m = &st->m[i / 2];
@@ -406,14 +463,15 @@ static int standings(stage_t *st)
         if (seed < 0)
             continue;
         p = &st->rank[seed];
-        p->place = place[i];
-        p->last = place[i] + count[place[i]] - 1;
+        p->place = place[i] - (before ? before[place[i]] : 0);
+        p->last = p->place + count[place[i]] - 1;
         if (p->last > st->nb_players)
             p->last = st->nb_players;
         p->out = custom_qualifies(&st->fmt, place, i, first) ? 2 : 1;
     }
     free(place);
     free(count);
+    free(before);
     return 0;
 }
 

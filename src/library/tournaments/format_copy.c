@@ -106,9 +106,11 @@ static int same_bracket(format_t const *a, format_t const *b)
     for (int i = 0; i < a->nb_matches; i++)
         if (!same_match(&a->matches[i], &b->matches[i]))
             return 0;
-    for (int c = 0; c < 2 * a->nb_cols; c++)
-        if (strcmp(custom_column_name(a, c / 2, c % 2),
-                custom_column_name(b, c / 2, c % 2)) != 0)
+    for (int c = 0; c < (LOWER_MAX + 1) * a->nb_cols; c++)
+        if (strcmp(custom_column_name(a, c / (LOWER_MAX + 1),
+                    c % (LOWER_MAX + 1)),
+                custom_column_name(b, c / (LOWER_MAX + 1),
+                    c % (LOWER_MAX + 1))) != 0)
             return 0;
     return 1;
 }
@@ -166,14 +168,14 @@ int bracket_resize(format_t *fmt, int nb)
 }
 
 /*
-** the name given to the column col (over its lower bracket if lower is
-** 1), "" if none
+** the name given to the column col (over its lower bracket lower if it
+** is not 0), "" if none
 */
 char const *custom_column_name(format_t const *fmt, int col, int lower)
 {
     if (col < 0 || col >= fmt->nb_names || !fmt->names)
         return "";
-    return lower ? fmt->names[col].low : fmt->names[col].text;
+    return lower ? fmt->names[col].low[lower - 1] : fmt->names[col].text;
 }
 
 /*
@@ -197,7 +199,7 @@ int custom_name_column(format_t *fmt, int col, int lower, char const *name)
         fmt->names = names;
         fmt->nb_names = col + 1;
     }
-    snprintf(lower ? fmt->names[col].low : fmt->names[col].text, COLUMN_NAME,
-        "%s", name);
+    snprintf(lower ? fmt->names[col].low[lower - 1] : fmt->names[col].text,
+        COLUMN_NAME, "%s", name);
     return 0;
 }

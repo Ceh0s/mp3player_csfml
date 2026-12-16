@@ -93,7 +93,7 @@ static void layout_upper(stage_t *st)
     }
     st->base[st->rounds] = st->size - 1;
     st->height = TOUR_UNIT * st->size / 2 + 8;
-    st->lower_y = st->rounds > 1 ? st->height + 70 : 0;
+    st->lower_y[1] = st->rounds > 1 ? st->height + 70 : 0;
 }
 
 static void layout_lower(stage_t *st)
@@ -111,7 +111,7 @@ static void layout_lower(stage_t *st)
             place_match(st, m, st->rounds + j);
             m->match = k;
             m->col = j;
-            m->y = st->lower_y + TOUR_UNIT * (k * level + (level - 1) / 2.0)
+            m->y = st->lower_y[1] + TOUR_UNIT * (k * level + (level - 1) / 2.0)
                 + TOUR_UNIT / 2;
             m->from[0] = j % 2 == 1 ? first - lower_count(st, j) + k : -1;
             if (j > 0 && j % 2 == 0) {
@@ -120,8 +120,8 @@ static void layout_lower(stage_t *st)
             }
         }
     }
-    if (st->lower_y > 0)
-        st->height = st->lower_y + TOUR_UNIT * st->size / 4 + 8;
+    if (st->lower_y[1] > 0)
+        st->height = st->lower_y[1] + TOUR_UNIT * st->size / 4 + 8;
 }
 
 /*

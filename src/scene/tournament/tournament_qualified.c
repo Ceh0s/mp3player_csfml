@@ -16,17 +16,14 @@ static const sfColor line_color = {120, 120, 120, 255};
 static const sfColor green = {90, 190, 110, 255};
 
 /*
-** 1 if a column of the upper (lower = 0) or lower bracket has such a box
+** 1 if a column of the upper (lower = 0) or of a lower bracket has such a box
 */
 int tour_qualified_column(stage_t const *st, int col, int lower)
 {
-    int under = 0;
-
-    for (int i = 0; i < st->nb; i++) {
-        under = st->lower_y > 0 && st->m[i].y >= st->lower_y;
-        if (st->m[i].out_col == col && col > 0 && under == lower)
+    for (int i = 0; i < st->nb; i++)
+        if (st->m[i].out_col == col && col > 0
+            && stage_block_at(st, st->m[i].y) == lower)
             return 1;
-    }
     return 0;
 }
 

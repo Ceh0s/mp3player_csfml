@@ -194,7 +194,7 @@ int stage_play(tournament_t const *tour, phase_t const *ph, stage_t *st)
     st->cols = 1;
     st->view_cols = 1;
     st->height = 0;
-    st->lower_y = 0;
+    memset(st->lower_y, 0, sizeof(st->lower_y));
     st->nb_groups = 0;
     st->fmt = ph->fmt;
     split_resolve(&st->fmt, ph->nb_players);
@@ -219,7 +219,7 @@ int stage_build(tournament_t const *tour, int phase, stage_t *st)
         st->cols = 1;
         st->view_cols = 1;
         st->height = 0;
-        st->lower_y = 0;
+        memset(st->lower_y, 0, sizeof(st->lower_y));
         st->nb_groups = 0;
         return 84;
     }

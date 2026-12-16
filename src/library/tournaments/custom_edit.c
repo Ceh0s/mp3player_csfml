@@ -4,8 +4,8 @@
 ** File description:
 ** changes of a free bracket (its editor): matches added at the bottom of
 ** a column, removed, moved up / down, to the next column or to the other
-** block (upper or lower bracket), the source of a side; the matches stay
-** sorted by column, the upper ones first, and a source is always an
+** blocks (upper bracket, lower ones), the source of a side; the matches stay
+** sorted by column, in the order of the brackets, and a source is always an
 ** earlier match, the references to the matches follow them when they
 ** move; the first problem that keeps it from being played
 */
@@ -62,6 +62,11 @@ static int move(format_t *fmt, int from, int to)
     return 0;
 }
 
+static int block_key(int col, int lower)
+{
+    return (LOWER_MAX + 1) * col + lower;
+}
+
 /*
 ** 1 if the matches are sorted by column then block and every source (and
 ** condition) is earlier
@@ -72,8 +77,8 @@ static int custom_order_ok(format_t const *fmt)
 
     for (int i = 0; i < fmt->nb_matches; i++) {
         m = &fmt->matches[i];
-        if (m->cond >= i || (i > 0 && 2 * m[-1].col + m[-1].lower
-                > 2 * m->col + m->lower))
+        if (m->cond >= i || (i > 0 && block_key(m[-1].col, m[-1].lower)
+                > block_key(m->col, m->lower)))
             return 0;
         for (int s = 0; s < 2; s++)
             if ((m->kind[s] == SRC_WIN || m->kind[s] == SRC_LOSE)
@@ -84,15 +89,40 @@ static int custom_order_ok(format_t const *fmt)
 }
 
 /*
-** index after the last match of the block (lower : 1 for the lower one)
+** matches made in any order put in that of their columns and blocks (kept
+** within a block); returns 84 if the memory is missing
+*/
+int custom_sort(format_t *fmt)
+{
+    int *new_index = malloc((fmt->nb_matches + 1) * sizeof(int));
+    bmatch_t *moved = malloc((fmt->nb_matches + 1) * sizeof(bmatch_t));
+    int nb = 0;
+
+    for (int key = 0; new_index && moved
+        && key < block_key(fmt->nb_cols, 0); key++)
+        for (int i = 0; i < fmt->nb_matches; i++)
+            if (block_key(fmt->matches[i].col, fmt->matches[i].lower)
+                == key) {
+                new_index[i] = nb;
+                nb++;
+            }
+    if (new_index && moved)
+        reorder(fmt, new_index, moved);
+    free(moved);
+    free(new_index);
+    return nb == fmt->nb_matches ? 0 : 84;
+}
+
+/*
+** index after the last match of the block (lower : 0 for the upper one)
 ** of the column col
 */
 static int block_end(format_t const *fmt, int col, int lower)
 {
     int end = 0;
 
-    while (end < fmt->nb_matches && 2 * fmt->matches[end].col
-        + fmt->matches[end].lower <= 2 * col + lower)
+    while (end < fmt->nb_matches && block_key(fmt->matches[end].col,
+            fmt->matches[end].lower) <= block_key(col, lower))
         end++;
     return end;
 }
@@ -102,7 +132,7 @@ static int block_end(format_t const *fmt, int col, int lower)
 */
 static int column_end(format_t const *fmt, int col)
 {
-    return block_end(fmt, col, 1);
+    return block_end(fmt, col, LOWER_MAX);
 }
 
 /*
@@ -207,8 +237,8 @@ int custom_move(format_t *fmt, int i, int step, int col)
     if (col && c + step < 0)
         return i;
     if (col)
-        to = step > 0 ? (low ? block_end(fmt, c + 1, 0)
-            : column_end(fmt, c)) - 1 : block_end(fmt, c - 1, low);
+        to = step > 0 ? block_end(fmt, c + 1, low - 1) - 1
+            : block_end(fmt, c - 1, low);
     else if (to < 0 || to >= fmt->nb_matches || fmt->matches[to].col != c
         || fmt->matches[to].lower != low)
         return i;
@@ -228,15 +258,17 @@ int custom_move(format_t *fmt, int i, int step, int col)
 }
 
 /*
-** to the other block of its column: the top of the lower one or the
-** bottom of the upper one; refused if a source would come after it;
+** to another block of its column: the top of one under its own, the
+** bottom of one over it; refused if a source would come after it;
 ** returns the new index of the match
 */
 int custom_set_lower(format_t *fmt, int i, int lower)
 {
-    int to = block_end(fmt, fmt->matches[i].col, 0) - (lower != 0);
+    int before = fmt->matches[i].lower;
+    int to = lower > before ? block_end(fmt, fmt->matches[i].col, lower - 1)
+        - 1 : block_end(fmt, fmt->matches[i].col, lower);
 
-    if (fmt->matches[i].lower == lower)
+    if (before == lower)
         return i;
     fmt->matches[i].lower = lower;
     if (move(fmt, i, to) == 0) {
@@ -244,7 +276,7 @@ int custom_set_lower(format_t *fmt, int i, int lower)
             return to;
         move(fmt, to, i);
     }
-    fmt->matches[i].lower = !lower;
+    fmt->matches[i].lower = before;
     return i;
 }
 
@@ -307,21 +339,21 @@ int custom_column_size(format_t const *fmt, int col)
     return column_end(fmt, col) - (col > 0 ? column_end(fmt, col - 1) : 0);
 }
 
-int custom_lower_size(format_t const *fmt, int col)
+int custom_lower_size(format_t const *fmt, int col, int lower)
 {
-    return column_end(fmt, col) - block_end(fmt, col, 0);
+    return block_end(fmt, col, lower) - block_end(fmt, col, lower - 1);
 }
 
 /*
-** the lower matches of the column col are taken away, with their name
+** the matches of a lower bracket in the column col are taken away, with their name
 */
-void custom_drop_lower(format_t *fmt, int col)
+void custom_drop_lower(format_t *fmt, int col, int lower)
 {
-    int first = block_end(fmt, col, 0);
+    int first = block_end(fmt, col, lower - 1);
 
-    for (int i = column_end(fmt, col) - 1; i >= first; i--)
+    for (int i = block_end(fmt, col, lower) - 1; i >= first; i--)
         custom_remove(fmt, i);
-    custom_name_column(fmt, col, 1, "");
+    custom_name_column(fmt, col, lower, "");
 }
 
 /*

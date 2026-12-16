@@ -156,14 +156,26 @@ void stage_tag_name(stage_t const *st, int index, char *buf)
 }
 
 /*
-** name of a column of the view, over its upper part or (lower = 1) over
-** its lower bracket (buf : 64 bytes); cut into parts: the first name
+** the bracket drawn at the height y: 0 for the upper one, else the number
+** of the lower one
+*/
+int stage_block_at(stage_t const *st, float y)
+{
+    int block = 0;
+
+    for (int k = 1; k <= LOWER_MAX; k++)
+        if (st->lower_y[k] > 0 && y >= st->lower_y[k])
+            block = k;
+    return block;
+}
+
+/*
+** name of a column of the view, over its upper part (lower = 0) or over a
+** lower bracket (buf : 64 bytes); cut into parts: the first name
 ** found in them
 */
 void stage_column_name(stage_t const *st, int col, int lower, char *buf)
 {
-    int under = 0;
-
     snprintf(buf, 64, " ");
     for (int p = 0; p < st->nb_parts && strcmp(buf, " ") == 0; p++)
         if (col < st->parts[p].cols)
@@ -183,9 +195,8 @@ void stage_column_name(stage_t const *st, int col, int lower, char *buf)
         return;
     }
     for (int i = 0; i < st->nb; i++) {
-        under = st->lower_y > 0 && st->m[i].y >= st->lower_y;
         if (st->m[i].col == col && !st->m[i].tag && !stage_hidden(st, i)
-            && under == lower) {
+            && stage_block_at(st, st->m[i].y) == lower) {
             stage_round_name(st, i, buf);
             return;
         }

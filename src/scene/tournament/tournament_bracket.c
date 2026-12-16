@@ -163,8 +163,8 @@ static int boxes(app_t *app)
 
 /*
 ** the names of the columns over them; one cut on the left or on the
-** right of the phase is not written; y : their top, lower : 1 for those
-** of the lower bracket
+** right of the phase is not written; y : their top, lower : 0 for the
+** upper bracket, else the number of the lower one
 */
 static void titles(app_t *app, stage_t const *st, float y, int lower)
 {
@@ -186,20 +186,29 @@ static void titles(app_t *app, stage_t const *st, float y, int lower)
 }
 
 /*
-** the lower bracket under the upper one: its title and the names of its
+** a lower bracket under the others: its title and the names of its
 ** columns, scrolling with it; top : of the phase (or of its part)
 */
-static void lower_titles(app_t *app, stage_t const *st, float top)
+static void lower_title(app_t *app, stage_t const *st, float top, int lower)
 {
     tourscene_t *scene = app->tourscene;
-    float y = scroll_y(&scene->list, top + st->lower_y);
+    float y = scroll_y(&scene->list, top + st->lower_y[lower]);
+    char text[32] = "Bracket du bas";
 
-    if (st->lower_y <= 0 || app->wg->mode != WG_DRAW
+    if (st->lower_y[lower] <= 0 || app->wg->mode != WG_DRAW
         || !scroll_seen(&scene->list, y - 70, 70))
         return;
-    widget_text(app, "Bracket du bas", (float [3]){130 - scene->x_pos,
+    if (lower > 1)
+        snprintf(text, sizeof(text), "Bracket du bas %d", lower);
+    widget_text(app, text, (float [3]){130 - scene->x_pos,
         y - 70, 24}, &sfWhite);
-    titles(app, st, y - 36, 1);
+    titles(app, st, y - 36, lower);
+}
+
+static void lower_titles(app_t *app, stage_t const *st, float top)
+{
+    for (int k = 1; k <= LOWER_MAX; k++)
+        lower_title(app, st, top, k);
 }
 
 /*

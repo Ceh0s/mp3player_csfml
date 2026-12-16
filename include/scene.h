@@ -658,12 +658,13 @@ typedef enum tour_mode_e {
 ** (no player), list / x : its scroll in height and in width; sel : match
 ** chosen (-1 = none), side : its side waiting for a source (-1 = none),
 ** right : 1 while a right click is read; gen : 1 while "Partir de..."
-** is shown, gen_double / gen_size / gen_third / gen_reset : its choices,
+** is shown, gen_double (0 or the defeats that put out) / gen_size /
+** gen_third / gen_reset : its choices, gen_multi : the last gen_double,
 ** gen_ask : 1 once "Remplacer" was clicked; col_edit : column being
 ** named (-1 = none), col_text : the name typed; col_sel : column chosen
-** by a click on its name (-1 = none), col_low : 1 if it is (or the one
-** named) the lower part of the column; low : 1 if the lower bracket is
-** shown, even empty; del_ask : 1 once Delete was
+** by a click on its name (-1 = none), col_low : lower bracket it is of (or
+** the one named), 0 = the whole column; low : lower brackets shown, even
+** empty, level : the one "Tour du bas" fills; del_ask : 1 once Delete was
 ** pressed on a column that has matches; drag : match held (-1 = none),
 ** drag_moved : 1 once it moved, press : where the mouse was pressed,
 ** drag_y : its height then, drag_dy : how far it is drawn from it,
@@ -697,6 +698,7 @@ typedef struct bedit_s {
     int right;
     int gen;
     int gen_double;
+    int gen_multi;
     int gen_size;
     int gen_third;
     int gen_reset;
@@ -709,6 +711,7 @@ typedef struct bedit_s {
     int col_sel;
     int col_low;
     int low;
+    int level;
     int del_ask;
     int drag;
     int drag_moved;
