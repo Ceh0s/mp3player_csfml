@@ -5,7 +5,7 @@
 ** icons of the bottom bar of the library around play / pause / skip:
 ** stop, back and forward by 10 s, how the queue is played (random
 ** order, repeat: off / the queue / the song, kept in settings.tsv) and
-** the volume (volume_bar.c)
+** the volume (volume_bar.c, on the right of the likes)
 */
 
 #include "mp3player.h"
@@ -58,5 +58,5 @@ void library_play_modes(app_t *app)
 
     moves(app, y);
     modes(app, y);
-    volume_bar(app, (float [4]){1420, y, 420, 56});
+    volume_bar(app, (float [4]){1560, y, 320, 56});
 }
