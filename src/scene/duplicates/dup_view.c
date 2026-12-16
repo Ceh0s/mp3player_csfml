@@ -176,6 +176,8 @@ void dupscene_scroll(app_t *app, float delta)
 {
     scroll_t *rows = &app->dupscene->rows;
 
+    if (scroll_page(app, rows, delta, DUP_ROW_H))
+        return;
     if (app->arrow_key)
         scroll_snap(rows, arrow_target(app, rows->to, delta));
     else

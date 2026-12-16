@@ -59,6 +59,23 @@ void scroll_snap(scroll_t *s, float to)
 }
 
 /*
+** Page Up / Down slides by what is shown less a row, Home and End go to
+** the ends; returns 1 if the notch comes from one of them
+*/
+int scroll_page(app_t *app, scroll_t *s, float delta, float step)
+{
+    float page = s->area[3] - step;
+
+    if (app->page_key == PAGE_NO)
+        return 0;
+    if (app->page_key == PAGE_END)
+        scroll_snap(s, delta > 0 ? 0 : scroll_max(s));
+    else
+        scroll_by(s, -delta * (page > step ? page : step));
+    return 1;
+}
+
+/*
 ** a notch of the wheel slides two rows (step px high); an arrow
 ** (app->arrow_key) goes at once to the top of the next or previous row
 */
@@ -66,6 +83,8 @@ void scroll_wheel(app_t *app, scroll_t *s, float delta, float step)
 {
     float row = 0;
 
+    if (scroll_page(app, s, delta, step))
+        return;
     if (!app->arrow_key || step <= 0) {
         scroll_by(s, -delta * 2 * step);
         return;

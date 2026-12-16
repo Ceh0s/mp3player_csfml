@@ -225,6 +225,10 @@ static void list_key(picker_t *p, sfKeyCode code)
         p->cursor--;
     if (code == sfKeyDown)
         p->cursor++;
+    if (code == sfKeyPageUp)
+        p->cursor -= PICK_SHOWN - 1;
+    if (code == sfKeyPageDown)
+        p->cursor += PICK_SHOWN - 1;
     if (code == sfKeyHome || p->cursor < 0)
         p->cursor = 0;
     if (code == sfKeyEnd || p->cursor >= p->nb)
