@@ -152,7 +152,9 @@ src/scene/             table des scènes
                        fond or / argent / bronze ;
                        « provisoire » tant qu'il n'est pas fini ; Récompense et
                        VRS : points actuels) ; « Classement VRS » (_vrs : musiques
-                       ou artistes, par région) ; création depuis le VRS
+                       ou artistes, par région ; vue « Stats » : _records, ses
+                       filtres : _records_filter) ; brouillon d'une création
+                       quittée (_draft) ; création depuis le VRS
                        (_regions : invités, régions cochées et leurs quotas) ;
                        simulation (_sim_view : fenêtre, déroulé par tick, annulation)
     stats/             statistiques d'écoute : leaderboard des titres ou artistes, par
@@ -278,7 +280,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        d'origine : custom_from.c (départs en bas, demi-finales
                        croisées : custom_hybrid.c), modifié : custom_edit.c,
                        matchs groupés déplacés ensemble : custom_group.c,
-                       tour suivant du bracket du bas : custom_lower.c,
+                       tour suivant d'un bracket du bas : custom_lower.c,
+                       X élimination : custom_multi.c,
                        ronde suisse : stage_swiss.c, appariements :
                        swiss_pairs.c (par bilan : swiss_bilan.c), classement : swiss_standings.c,
                        départages communs : stage_rank.c), lecture
@@ -297,7 +300,8 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        tier d'un tournoi et
                        joueurs qui viennent (tournament_tier.c)
     vrs/               VRS (vrs.c) : fenêtre des tournois finis (ou tous, ou jusqu'à une
-                       date : vrs_span_t), lus une seule fois (vrs_tours.c), peak (vrs_peak.c), prime
+                       date : vrs_span_t), lus une seule fois (vrs_tours.c), peak (vrs_peak.c),
+                       statistiques des joueurs (vrs_records.c), prime
                        offerte, collectée, réseau (vrs_factors.c), tête-à-tête
                        et places (vrs_h2h.c), quotas d'invitation des régions
                        (vrs_quotas.c), classement mixte (vrs_mixed.c : rangs en %
@@ -573,7 +577,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `tournaments.tsv` | tournois : id, nom, type (song/artist), classement source (playlist = id négatif, -1000000 = VRS), catégorie des manches (`random` / `all` = Tout confondu), têtes de série (`elo` / `random` / `vrs` / `mixed`), catégorie du seeding (par nom), date, pool (noms séparés par `\|`, `-` = celles du total), modèle (id, 0 = aucun ; absent des anciennes lignes), dotation en $ (-1 ou absente = 1 000 $ par joueur), tier (0 aucun, 1 à 4 = S à C ; absent = aucun). Ancienne ligne (avec BO et 3e place) : une phase d'élimination directe avec tous les joueurs, réécrite au format actuel |
 | `tournament_phases.tsv` | phases d'un tournoi dans l'ordre : tournoi, phase, copie de son format (nom, type single/double/groups/swiss, BO, BO de la finale, 3e place, reset, taille et nombre de groupes, qualifiés par groupe, victoires / défaites de la suisse, modulable, départages, puis bracket, noms des colonnes et `pairing` : suisse appariée par bilan, 1, absente = 0, puis `qualify` : joueurs qualifiés par une élimination, puissance de 2, aussi 3, 6, 12… en double élimination, absente ou 0 = jusqu'au vainqueur, puis `split` : joueurs au plus par partie, absente ou 0 = sans limite) |
 | `tournament_phase_players.tsv` | joueurs d'une phase : tournoi, phase, tête de série dans la phase, id brut ; un joueur du tournoi dans aucune phase attend (qualifié d'office) |
-| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37, 4.38, 4.44 et 4.47) ; une phase garde sa copie |
+| `tournament_formats.tsv` | formats de l'auteur (id, puis les colonnes du format, dont `bracket` et `columns` d'un bracket libre : voir phases 4.37, 4.38, 4.44, 4.47 et 4.64) ; une phase garde sa copie |
 | `tournament_plans.tsv` / `tournament_plan_phases.tsv` | modèles de tournoi (id, nom) et leurs phases dans l'ordre (modèle, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` : `rank`, `group` ou la liste faite à la main `bloc:rang,…`, bloc -1 = entrant ; absente = `rank`) |
 | `tournament_planned.tsv` | phases prévues par un tournoi (réglées à la création ou copiées de son modèle) : tournoi, phase, entrants, puis les colonnes du format, puis `tier` (0 = celui du tournoi, absent des anciennes lignes), puis `split`, puis `placement` (comme les modèles) ; absent = celles du modèle `plan` |
 | `tournament_players.tsv` | joueurs d'un tournoi : tournoi, tête de série, id brut, moyen d'invitation (`invited` = choisi à la main, `vrs` = par le VRS ; absent des anciennes lignes = `invited`), région de son quota (id de classement, -1000001 = aucune ; absente des anciennes lignes) |
@@ -634,6 +638,41 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.65 — Statistiques du VRS (faite)
+Plan : `docs/plans/phase_4.65_stats_vrs.md`. Vue « Stats » de « Classement VRS », calculée,
+jamais enregistrée :
+- **Calcul** (`vrs_records.c`) : tous les tournois finis lus une fois à l'ouverture avec le VRS
+  d'après chacun (`vrs_hist_t` ; 75 tournois : environ 220 ms, puis 2 ms par filtre). Un
+  tournoi gagné = 1er seul (une dernière phase en groupes ou en suisse peut finir sans
+  vainqueur unique). Gains comptés au jour de fin du tournoi, matchs à leur propre date. Temps
+  dans le top N : du VRS d'après un tournoi jusqu'au suivant (jusqu'à maintenant pour le
+  dernier) ; il ne suit que la période, pas le choix des tournois ni des adversaires.
+- **Colonnes** triées par un clic : gains, tournois gagnés / joués, matchs, % de victoires, temps
+  dans le top N et tournois après lesquels on y était.
+- **Filtres** (`rec_opt_t`, `app->rec_opt`, gardés jusqu'à la fermeture) : période, tournois (un
+  tier ou cochés), joueurs (top actuel ou cochés, plus la région), adversaires (top du VRS juste
+  avant le tournoi du match, ou cochés). Les adversaires ne comptent que pour les matchs.
+- **Face-à-face** : clic sur un joueur = son bilan contre chaque adversaire, mêmes filtres (Échap
+  revient) ; clic droit = sa page.
+
+### Phase 4.64 — Simulation, création retenue, X élimination (faite)
+Plan : `docs/plans/phase_4.64_simulation_creation_x_elim.md` :
+- **Simulation** : « Jusqu'à » et « Fin de la phase » laissent le curseur et la vue en place
+  (`tour_sim_stop`).
+- **Création** (`tournament_draft.c`) : quittée sans lancer, elle est gardée telle quelle
+  (`app->tour_draft`, joueurs et ordre compris) jusqu'au lancement ou à la fermeture ; sinon une
+  nouvelle création reprend les réglages du dernier tournoi. Flèche à côté du titre = tout
+  réinitialiser (deux clics).
+- **X élimination** (bracket libre) : `bmatch_t.lower` = numéro du bracket du bas (0 = haut, 8 au
+  plus, `LOWER_MAX`), chacun sa zone, ses noms de colonnes et sa partie à simuler (« Bas 2 »).
+  Fichier : `b` inchangé pour le premier, puis `b2`, `b3`… ; noms des colonnes : haut, puis bas
+  1, bas 2… « Partir de… » : « < X > élimination » (2 à 9, `custom_multi.c` ; X = 2 =
+  l'ancienne double élimination). Le perdant du bracket k tombe dans le k + 1 ; les vainqueurs
+  remontent par des finales, jouées en un match (deux avec « Reset ») : seuls les finalistes
+  peuvent sortir avant X défaites. Bouton « Bracket » = une zone vide de plus, « Tour du bas N » =
+  son tour suivant. Banc d'essai : 384 tournois au hasard (X de 2 à 9, jusqu'à 64 joueurs),
+  tournois existants identiques.
 
 ### Phase 4.63 — Lecteur et clavier (`Features_and_bugs.md` du 2026-12-16, faite)
 Un commit par point :
