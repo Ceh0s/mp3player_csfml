@@ -12,6 +12,7 @@ SRC_CORE	=	src/core/app_destroy.c\
 		src/core/key_names.c\
 		src/core/keys.c\
 		src/core/loop.c\
+		src/core/quit_ask.c\
 		src/core/signals.c\
 		src/core/view.c\
 		src/core/window.c

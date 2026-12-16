@@ -39,7 +39,7 @@ void scene_back(app_t *app)
     if (app->next_scene != app->scene)
         return;
     if (app->path_len == 0) {
-        sfRenderWindow_close(app->window);
+        app_quit(app);
         return;
     }
     app->path_len--;

@@ -87,7 +87,7 @@ void home_event(app_t *app, sfEvent *event)
     if (id == HOME_PLAY)
         scene_open(app, LIBRARY);
     if (id == HOME_CLOSE)
-        sfRenderWindow_close(app->window);
+        app_quit(app);
     app->wg->mode = WG_CLICK;
     menu(app);
     app->wg->mode = WG_DRAW;

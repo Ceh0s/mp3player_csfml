@@ -68,7 +68,7 @@ static int own_escape(app_t *app)
 static void global_event(app_t *app, sfEvent *event)
 {
     if (event->type == sfEvtClosed)
-        sfRenderWindow_close(app->window);
+        app_quit(app);
     if (event->type == sfEvtResized)
         view_update(app);
     if (event->type != sfEvtKeyPressed)
@@ -98,6 +98,7 @@ static void draw(app_t *app)
     scenes[app->scene].draw(app);
     focus_check(app);
     picker_draw(app);
+    quit_draw(app);
     sfRenderWindow_display(app->window);
 }
 
@@ -161,6 +162,8 @@ static void poll_events(app_t *app)
     while (sfRenderWindow_pollEvent(app->window, &event)) {
         left_button(app, &event);
         if (key_repeated(app, &event))
+            continue;
+        if (quit_event(app, &event))
             continue;
         if (event.type == sfEvtMouseButtonPressed
             && event.mouseButton.button == sfMouseLeft)
