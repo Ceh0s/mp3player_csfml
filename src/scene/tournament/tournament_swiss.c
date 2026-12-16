@@ -3,17 +3,30 @@
 ** mp3player
 ** File description:
 ** a swiss phase: its table on the left of the rounds (the ones out in
-** gray), a line under the qualified ones once it is over
+** gray), a line under the qualified places
 */
 
 #include "mp3player.h"
 
+/*
+** the qualified ones once it is over, before that as many as expected
+** (none if it is not known: not as many wins as losses)
+*/
+static int qualified_count(stage_t const *st)
+{
+    int nb = 0;
+
+    if (!st->done)
+        return one_outgoing(&st->fmt, st->nb_players, NULL);
+    for (int i = 0; i < st->nb_players; i++)
+        nb += st->rank[i].out == 2;
+    return nb;
+}
+
 static void table(app_t *app, stage_t const *st, float top)
 {
-    int qualified = 0;
+    int qualified = qualified_count(st);
 
-    for (int i = 0; i < st->nb_players && st->done; i++)
-        qualified += st->rank[i].out == 2;
     tour_table(app, st, (int [4]){0, st->nb_players, st->nb_players,
         qualified}, scroll_y(&app->tourscene->list, top));
 }
