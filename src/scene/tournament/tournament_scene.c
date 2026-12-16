@@ -82,7 +82,7 @@ static void escape(app_t *app)
         scene_back(app);
     else if (scene->mode == TOUR_MATCH)
         tour_match_leave(app);
-    else
+    else if (scene->mode != TOUR_VRS || !tour_records_back(app))
         tour_back_to_list(app);
 }
 
@@ -206,6 +206,8 @@ void tour_event(app_t *app, sfEvent *event)
     }
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_CREATE)
         tour_create_text(app, event->text.unicode);
+    if (event->type == sfEvtTextEntered && scene->mode == TOUR_VRS)
+        tour_records_type(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->mode == TOUR_BEDIT)
         tour_bedit_type(app, event->text.unicode);
     if (event->type == sfEvtTextEntered && scene->renaming)
@@ -293,6 +295,7 @@ void tour_destroy(app_t *app)
         return;
     preview_stop(app);
     tour_keep_save(app);
+    tour_records_free(scene);
     if (scene->bg)
         sfSprite_destroy(scene->bg);
     if (scene->bg_texture)

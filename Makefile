@@ -59,6 +59,8 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_standings.c\
 		src/scene/tournament/tournament_view.c\
 		src/scene/tournament/tournament_vrs.c\
+		src/scene/tournament/tournament_records.c\
+		src/scene/tournament/tournament_records_filter.c\
 		src/scene/tournament/tournament_regions.c\
 		src/scene/tournament/tournament_sim_view.c\
 		src/scene/tournament/tournament_follow.c\
@@ -247,6 +249,7 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/vrs/vrs.c\
 		src/library/vrs/vrs_tours.c\
 		src/library/vrs/vrs_peak.c\
+		src/library/vrs/vrs_records.c\
 		src/library/vrs/vrs_factors.c\
 		src/library/vrs/vrs_h2h.c\
 		src/library/vrs/vrs_quotas.c\

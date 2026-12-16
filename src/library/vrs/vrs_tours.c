@@ -76,7 +76,7 @@ static int read_matches(library_t *lib, vrs_tour_t *read)
 }
 
 /*
-** the prize of each player, from the final standings
+** the prize and the places of each player, from the final standings
 */
 static int read_prizes(library_t *lib, vrs_tour_t *read,
     tfinal_t const *final)
@@ -88,6 +88,8 @@ static int read_prizes(library_t *lib, vrs_tour_t *read,
         return 84;
     for (int i = 0; i < tour->nb_players; i++) {
         read->prizes[i].a = subject_resolve(lib, tour->kind, final[i].id);
+        read->prizes[i].b = final[i].place;
+        read->prizes[i].order = final[i].last;
         read->prizes[i].value = tournament_prize(tour, final[i].place,
             final[i].last);
     }

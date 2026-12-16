@@ -809,7 +809,8 @@ typedef struct tour_keep_s {
 typedef enum vrs_view_e {
     VRS_NOW,
     VRS_HISTORY,
-    VRS_PEAK
+    VRS_PEAK,
+    VRS_STATS
 } vrs_view_t;
 
 typedef struct tour_cand_s {
@@ -858,6 +859,60 @@ typedef struct tour_draft_s {
     int first_n;
     int drawn_tier;
 } tour_draft_t;
+
+/*
+** filters and sort of the statistics of the VRS, kept until the app closes
+** (app->rec_opt); kind : what they are about (the ids chosen by hand are
+** forgotten when it changes), from / to : dates typed; tours / who /
+** versus : what is kept of the tournaments, the players shown and their
+** opponents (REC_TOP : tier of the tournaments, top of the players), top :
+** the one whose time is shown, duel : player whose opponents are shown (0
+** = none)
+*/
+typedef enum rec_pick_e {
+    REC_ALL,
+    REC_TOP,
+    REC_HAND
+} rec_pick_t;
+
+typedef struct rec_choice_s {
+    rec_pick_t pick;
+    int top;
+    int *ids;
+    int nb;
+} rec_choice_t;
+
+typedef enum rec_sort_e {
+    REC_PRIZE,
+    REC_WON,
+    REC_MATCHES,
+    REC_RATIO,
+    REC_TIME,
+    REC_TOURS
+} rec_sort_t;
+
+typedef struct rec_opt_s {
+    int kind;
+    char from[12];
+    char to[12];
+    rec_choice_t tours;
+    rec_choice_t who;
+    rec_choice_t versus;
+    int top;
+    rec_sort_t sort;
+    int ascending;
+    int duel;
+} rec_opt_t;
+
+/*
+** list of a filter open instead of the statistics
+*/
+typedef enum rec_panel_e {
+    RPANEL_NONE,
+    RPANEL_TOURS,
+    RPANEL_WHO,
+    RPANEL_VERSUS
+} rec_panel_t;
 
 /*
 ** tournaments screen: list, creation, bracket of one, match in play
@@ -983,6 +1038,19 @@ typedef struct tourscene_s {
     (peak_by : what its records are of) */
     int vrs_view;
     peak_by_t peak_by;
+    /* "Stats" (tournament_records.c): everything read once, the rows shown
+    (of players, or of the opponents of one), every player for the lists of
+    the filters, the filter open, the date typed in (1 or 2), dirty : 1 to
+    make the rows again */
+    vrs_hist_t hist;
+    vrs_rec_t *recs;
+    int nb_recs;
+    vrs_rec_t *rec_all;
+    int nb_rec_all;
+    rec_panel_t rec_panel;
+    int rec_focus;
+    int rec_dirty;
+    float rec_scroll;
     int *vrs_rows;
     int nb_vrs_rows;
     int regions[MAX_REGIONS];

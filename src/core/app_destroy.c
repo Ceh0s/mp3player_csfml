@@ -51,6 +51,7 @@ int app_destroy(app_t *app, int rtn_value)
     scenes[app->scene].destroy(app);
     free(app->picker.names);
     tour_draft_drop(app);
+    rec_opt_clear(&app->rec_opt);
     free(app->tour_keep.unfold);
     free(app->tour_keep.card_tab);
     destroy_download(app);

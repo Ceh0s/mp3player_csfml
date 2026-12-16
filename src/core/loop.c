@@ -40,6 +40,8 @@ static int typing(app_t *app)
                     || app->tourscene->plan_open))
             || app->tourscene->fmt_saving
             || app->tourscene->renaming
+            || (app->tourscene->mode == TOUR_VRS
+                && app->tourscene->rec_focus)
             || (app->tourscene->mode == TOUR_BEDIT
                 && app->tourscene->bedit.col_edit >= 0));
     if (scene == SETTINGS)

@@ -56,7 +56,8 @@ typedef enum page_key_e {
 ** edit_artist : artist whose page the edit scene opens on (no song)
 ** dl_range : duration range typed last on the download screen (seconds,
 ** -1 = no limit), kept until the app closes
-** stats_opt : choices of the statistics screen, kept until the app closes
+** stats_opt / rec_opt : choices of the statistics screen and of those of
+** the VRS, kept until the app closes
 ** tourney_open : id of the tournament whose bracket is shown, shown again
 ** when coming back from a page (0 = the list)
 ** tour_keep : the tournament screen as it was left, tour_draft : the
@@ -133,6 +134,7 @@ struct app_s {
     arena_t arena;
     search_t search;
     stats_opt_t stats_opt;
+    rec_opt_t rec_opt;
     widgets_t *wg;
     library_t *lib;
     player_t *player;

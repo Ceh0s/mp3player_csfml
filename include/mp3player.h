@@ -506,6 +506,16 @@ int tour_sim_undoable(tourscene_t const *scene);
 void tour_sim_undo(app_t *app);
 void tour_vrs_open(app_t *app);
 void tour_vrs_view(app_t *app);
+int *tour_region_members(app_t *app, elo_kind_t kind, int board, int *nb);
+void tour_records_load(app_t *app);
+void tour_records_build(app_t *app);
+void tour_records_free(tourscene_t *scene);
+void tour_records_view(app_t *app);
+int tour_records_back(app_t *app);
+void tour_records_type(app_t *app, sfUint32 code);
+void tour_records_filters(app_t *app);
+void tour_records_panel(app_t *app);
+void rec_opt_clear(rec_opt_t *opt);
 void vrs_points_text(vrs_t const *vrs, int nb, int id, char *buf,
     size_t size);
 void tour_show_phase(app_t *app, int phase);
@@ -1387,6 +1397,13 @@ int vrs_tours_read(library_t *lib, elo_kind_t kind, vrs_span_t const *span,
     vrs_tour_t **out);
 void vrs_tours_free(vrs_tour_t *tours, int nb);
 int vrs_from_tours(vrs_tour_t const *tours, int nb, int whole, vrs_t **out);
+int vrs_hist_read(library_t *lib, elo_kind_t kind, vrs_hist_t *hist);
+void vrs_hist_free(vrs_hist_t *hist);
+int vrs_day_place(vrs_hist_t const *hist, int day, int id);
+int vrs_records(vrs_hist_t const *hist, rec_filter_t const *f,
+    vrs_rec_t **out);
+int vrs_duels(vrs_hist_t const *hist, rec_filter_t const *f, int id,
+    vrs_rec_t **out);
 int vrs_peak(library_t *lib, elo_kind_t kind, peak_by_t by, vrs_t **out);
 vrs_t const *vrs_find(vrs_t const *vrs, int nb, int id);
 void vrs_factors(vrs_work_t *work);

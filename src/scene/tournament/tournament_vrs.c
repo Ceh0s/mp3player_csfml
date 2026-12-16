@@ -9,7 +9,8 @@
 ** counts written under its name; or the mixed ranking (vrs_mixed.c: part of the
 ** VRS, Elo in a category of the region); or the historical ranking
 ** (every tournament in full) or the peak ranking (vrs_peak.c: the best
-** points, lead or sum of both reached, and the best place); right click : the page of the
+** points, lead or sum of both reached, and the best place); or the
+** statistics of the players (tournament_records.c); right click : the page of the
 ** song or artist
 */
 
@@ -88,6 +89,11 @@ static void view_load(app_t *app)
     tourscene_t *scene = app->tourscene;
     vrs_span_t all = {0, 1};
 
+    tour_records_free(scene);
+    if (scene->vrs_view == VRS_STATS) {
+        tour_records_load(app);
+        return;
+    }
     if (scene->vrs_view == VRS_NOW) {
         tour_vrs_load(app, scene->vrs_kind);
         if (app->lib->settings.vrs_mixed)
@@ -120,15 +126,43 @@ static void keep_rows(tourscene_t *scene, int const *members, int nb)
 }
 
 /*
+** ids of the songs or artists of a ranking, sorted (to free); NULL for the
+** general one (all of them) or if the memory is missing
+*/
+int *tour_region_members(app_t *app, elo_kind_t kind, int board, int *nb)
+{
+    arena_t arena = {kind, board, CAT_ALL};
+    pool_t pool = {NULL, 0};
+    int *members = NULL;
+
+    *nb = 0;
+    if (board == BOARD_GENERAL)
+        return NULL;
+    pool_build(app->lib, &arena, &pool);
+    members = malloc((pool.nb + 1) * sizeof(int));
+    for (int i = 0; members && i < pool.nb; i++)
+        members[i] = rank_id(&pool.items[i]);
+    if (members)
+        qsort(members, pool.nb, sizeof(int), &by_int);
+    *nb = pool.nb;
+    free(pool.items);
+    return members;
+}
+
+/*
 ** the rows of the region chosen, by their points or their mixed scores
 */
 static void region_rows(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
-    arena_t arena = {scene->vrs_kind, scene->vrs_board, CAT_ALL};
-    pool_t pool = {NULL, 0};
     int *members = NULL;
+    int nb = 0;
 
+    if (scene->vrs_view == VRS_STATS) {
+        scroll_jump(&scene->list, 0);
+        tour_records_build(app);
+        return;
+    }
     free(scene->vrs_rows);
     scene->vrs_rows = malloc((scene->nb_vrs + 1) * sizeof(int));
     scene->nb_vrs_rows = 0;
@@ -139,16 +173,11 @@ static void region_rows(app_t *app)
         keep_rows(scene, NULL, 0);
         return;
     }
-    pool_build(app->lib, &arena, &pool);
-    members = malloc((pool.nb + 1) * sizeof(int));
-    for (int i = 0; members && i < pool.nb; i++)
-        members[i] = rank_id(&pool.items[i]);
-    if (members) {
-        qsort(members, pool.nb, sizeof(int), &by_int);
-        keep_rows(scene, members, pool.nb);
-    }
+    members = tour_region_members(app, scene->vrs_kind, scene->vrs_board,
+        &nb);
+    if (members)
+        keep_rows(scene, members, nb);
     free(members);
-    free(pool.items);
 }
 
 void tour_vrs_open(app_t *app)
@@ -192,22 +221,22 @@ static int mix_row(app_t *app)
     int old[2] = {set->mix_weight, *cat};
     int typed = 0;
 
-    if (widget_button(app, (float [4]){560, 110, 48, 52}, "-")
+    if (widget_button(app, (float [4]){450, 110, 48, 52}, "-")
         && set->mix_weight > 0)
         set->mix_weight -= 10;
-    widget_text(app, "VRS", (float [3]){620, 120, 24}, &sfWhite);
-    typed = widget_pick_number(app, (float [4]){670, 110, 56, 52},
+    widget_text(app, "VRS", (float [3]){508, 120, 24}, &sfWhite);
+    typed = widget_pick_number(app, (float [4]){556, 110, 56, 52},
         set->mix_weight, 0, 100);
     if (typed >= 0)
         set->mix_weight = typed;
-    widget_text(app, "%", (float [3]){728, 120, 24}, &sfWhite);
-    if (widget_button(app, (float [4]){760, 110, 48, 52}, "+")
+    widget_text(app, "%", (float [3]){614, 120, 24}, &sfWhite);
+    if (widget_button(app, (float [4]){644, 110, 48, 52}, "+")
         && set->mix_weight < 100)
         set->mix_weight += 10;
-    if (widget_button(app, (float [4]){830, 110, 52, 52}, "<"))
+    if (widget_button(app, (float [4]){706, 110, 52, 52}, "<"))
         *cat = tour_next_category(app->lib, *cat, -1);
-    *cat = tour_category_pick(app, (float [4]){886, 110, 316, 52}, *cat);
-    if (widget_button(app, (float [4]){1210, 110, 52, 52}, ">"))
+    *cat = tour_category_pick(app, (float [4]){762, 110, 330, 52}, *cat);
+    if (widget_button(app, (float [4]){1098, 110, 52, 52}, ">"))
         *cat = tour_next_category(app->lib, *cat, 1);
     if (old[0] == set->mix_weight && old[1] == *cat)
         return 0;
@@ -225,7 +254,7 @@ static int peak_row(app_t *app)
     peak_by_t old = *by;
 
     for (int i = 0; i < 3; i++)
-        if (tour_choice(app, (float [4]){700 + i * 170, 110, 160, 52},
+        if (tour_choice(app, (float [4]){640 + i * 170, 110, 160, 52},
                 names[i], (int)old == i))
             *by = i;
     return *by != old;
@@ -233,7 +262,7 @@ static int peak_row(app_t *app)
 
 /*
 ** "VRS" or "Mixte" (kept: it also chooses how the tournaments from the
-** VRS invite and seed), "Historique", "Peak"; returns 1 if it changed
+** VRS invite and seed), "Historique", "Peak", "Stats"; returns 1 if it changed
 */
 static int mode_row(app_t *app)
 {
@@ -241,22 +270,25 @@ static int mode_row(app_t *app)
     int *view = &app->tourscene->vrs_view;
     int old[2] = {set->vrs_mixed, *view};
 
-    if (tour_choice(app, (float [4]){1290, 110, 100, 52}, "VRS",
+    if (tour_choice(app, (float [4]){1170, 110, 100, 52}, "VRS",
             *view == VRS_NOW && !set->vrs_mixed)) {
         set->vrs_mixed = 0;
         *view = VRS_NOW;
     }
-    if (tour_choice(app, (float [4]){1400, 110, 110, 52}, "Mixte",
+    if (tour_choice(app, (float [4]){1280, 110, 110, 52}, "Mixte",
             *view == VRS_NOW && set->vrs_mixed)) {
         set->vrs_mixed = 1;
         *view = VRS_NOW;
     }
-    if (tour_choice(app, (float [4]){1520, 110, 160, 52}, "Historique",
+    if (tour_choice(app, (float [4]){1400, 110, 160, 52}, "Historique",
             *view == VRS_HISTORY))
         *view = VRS_HISTORY;
-    if (tour_choice(app, (float [4]){1690, 110, 100, 52}, "Peak",
+    if (tour_choice(app, (float [4]){1570, 110, 100, 52}, "Peak",
             *view == VRS_PEAK))
         *view = VRS_PEAK;
+    if (tour_choice(app, (float [4]){1680, 110, 110, 52}, "Stats",
+            *view == VRS_STATS))
+        *view = VRS_STATS;
     if (old[0] != set->vrs_mixed)
         db_save_settings(app->lib);
     return old[0] != set->vrs_mixed || old[1] != *view;
@@ -543,6 +575,10 @@ void tour_vrs_view(app_t *app)
     top(app, scene);
     if (scene->mode != TOUR_VRS)
         return;
+    if (scene->vrs_view == VRS_STATS) {
+        tour_records_view(app);
+        return;
+    }
     if (scene->nb_vrs_rows == 0)
         widget_text(app, scene->nb_vrs == 0 ? "Aucun tournoi terminé."
             : "Personne de cette région.", (float [3]){130, TOUR_TOP, 26},

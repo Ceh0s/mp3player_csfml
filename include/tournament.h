@@ -579,8 +579,8 @@ typedef struct sim_s {
 } sim_t;
 
 /*
-** a result kept while the VRS is built: a prize (a = player, value) or a
-** match (a = winner, b = loser, value = weight of its tournament, date;
+** a result kept while the VRS is built: a prize (a = player, value, b to
+** order = its places) or a match (a = winner, b = loser, value = weight of its tournament, date;
 ** order : its place in the reading, to keep the order of equal dates)
 */
 typedef struct vrs_entry_s {
@@ -605,6 +605,66 @@ typedef struct vrs_tour_s {
     int nb_matches;
     int cap_matches;
 } vrs_tour_t;
+
+/*
+** the VRS after a tournament (ended at end), its players sorted by id
+*/
+typedef struct vrs_day_s {
+    long end;
+    vrs_t *players;
+    int nb;
+} vrs_day_t;
+
+/*
+** every finished tournament of a kind (the most recent first), the VRS
+** after each of them (days, oldest first); before[i] : day of the VRS
+** known when the tournament i started, -1 if none (vrs_records.c)
+*/
+typedef struct vrs_hist_s {
+    vrs_tour_t *tours;
+    int nb_tours;
+    int *before;
+    vrs_day_t *days;
+    int nb_days;
+} vrs_hist_t;
+
+/*
+** what counts in the statistics: from / to : dates (0 = no limit), tier
+** (0 = all of them), tours : ids of tournaments (NULL = all of them),
+** versus : ids of the opponents (NULL = all of them), versus_top : only
+** those in this top of the VRS when the tournament started (0 = all of
+** them), top : the top whose time is counted
+*/
+typedef struct rec_filter_s {
+    long from;
+    long to;
+    int tier;
+    int const *tours;
+    int nb_tours;
+    int const *versus;
+    int nb_versus;
+    int versus_top;
+    int top;
+} rec_filter_t;
+
+/*
+** statistics of a player (or its matches against one opponent, last : date
+** of the last one); won : tournaments won alone, top_time : seconds in
+** the top, top_tours : tournaments after which it was in it, key : what
+** the list is sorted by
+*/
+typedef struct vrs_rec_s {
+    int id;
+    double prize;
+    int won;
+    int played;
+    int wins;
+    int losses;
+    long top_time;
+    int top_tours;
+    long last;
+    double key;
+} vrs_rec_t;
 
 /*
 ** the VRS being built: its players (by id), the prizes and the matches
