@@ -3,7 +3,8 @@
 ** mp3player
 ** File description:
 ** bottom bar of the library screen: current song (its cover, title and
-** artists; a click opens its page), progress and time
+** artists), progress and time; a click out of its buttons opens "En
+** écoute", a right click the page of the song
 */
 
 #include "mp3player.h"
@@ -12,7 +13,6 @@ static const float bar_rect[4] = {0, 926, VIEW_W, 154};
 static const float progress_rect[4] = {460, 944, 1000, 6};
 static const float seek_rect[4] = {460, 930, 1000, 34};
 static const float cover_rect[4] = {40, 956, 100, 100};
-static const float song_rect[4] = {40, 950, 580, 112};
 static const float text_x = 160;
 
 int bar_create(app_t *app)
@@ -56,8 +56,7 @@ int bar_seek(app_t *app)
 }
 
 /*
-** the song playing: its cover, drawn with the widgets, and a click on it
-** (cover, title or artists) opens its page; returns 1 if it was opened
+** the cover of the song playing, drawn with the widgets
 */
 void bar_cover(app_t *app)
 {
@@ -70,15 +69,20 @@ void bar_cover(app_t *app)
     widget_image(app, image_get(app, &rank, 1), cover, 0);
 }
 
-int bar_open_song(app_t *app)
+int bar_hit(app_t *app)
+{
+    return mouse_in_rect(app, (float [4]){app->view_rect.left, bar_rect[1]
+            + app->extra_h, app->view_rect.width, bar_rect[3]});
+}
+
+/*
+** a right click on the bar: the page of the song playing
+*/
+void bar_open_song(app_t *app)
 {
     rank_t rank = {app->player->song, NULL, 0, 0, 0, 0, 0};
-    float zone[4] = {song_rect[0], song_rect[1] + app->extra_h,
-        song_rect[2], song_rect[3]};
 
-    if (!rank.song || !mouse_in_rect(app, zone))
-        return 0;
-    return page_open(app, &rank);
+    page_open(app, &rank);
 }
 
 static void update_labels(app_t *app)

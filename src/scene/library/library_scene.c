@@ -70,7 +70,7 @@ static void click(app_t *app)
     int row = app->libscene->selecting ? select_row(app) : list_click(app);
 
     if (id == LIB_CLOSE)
-        sfRenderWindow_close(app->window);
+        app_quit(app);
     if (id == LIB_BACK)
         scene_back(app);
     if (id == LIB_PLAY || id == LIB_PAUSE)
@@ -158,6 +158,10 @@ static void right_click(app_t *app)
 {
     int row = list_click(app);
 
+    if (bar_hit(app) && !app->libscene->sel.open) {
+        bar_open_song(app);
+        return;
+    }
     if (row == -1 || app->libscene->sel.open)
         return;
     app->edit_song = app->libscene->view[row];
@@ -166,22 +170,29 @@ static void right_click(app_t *app)
 
 /*
 ** the release of a dragged song is not a click; the actions window
-** takes the clicks while it is open
+** takes the clicks while it is open; a click on the bar out of its
+** buttons opens "En écoute"
 */
 static void left_release(app_t *app)
 {
+    int seek = 0;
+
     if (app->libscene->sel.open) {
         app->wg->mode = WG_CLICK;
         library_actions(app);
         app->wg->mode = WG_DRAW;
         return;
     }
-    if (drag_release(app) || bar_open_song(app))
+    if (drag_release(app))
         return;
-    if (bar_seek(app) == 0)
+    seek = bar_seek(app);
+    if (!seek)
         click(app);
     app->wg->mode = WG_CLICK;
     widgets(app);
+    if (app->wg->mode == WG_CLICK && !seek && bar_hit(app)
+        && ui_hit(app, app->libscene->ui) == -1)
+        scene_open(app, NOW_PLAYING);
     app->wg->mode = WG_DRAW;
 }
 

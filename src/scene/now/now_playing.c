@@ -4,7 +4,8 @@
 ** File description:
 ** "En écoute" (shortcut Q, from every screen where nothing is typed):
 ** the song playing in big on the left, the queue on the right (a click
-** plays a song of it), the controls of the player at the bottom
+** plays a song of it), the controls of the player at the bottom; a right
+** click on a song opens its page
 */
 
 #include "mp3player.h"
@@ -44,6 +45,8 @@ static void current(app_t *app)
             &gray);
         return;
     }
+    if (mouse_in_rect(app, (float [4]){130, 140, 640, 730}))
+        app->now->hover = rank;
     widget_image(app, image_get(app, &rank, 0), (float [4]){130, 140, 600,
         600}, 0);
     widget_fit(app, song_title(rank.song), (float [4]){130, 770, 38, 640},
@@ -65,6 +68,8 @@ static void queue_row(app_t *app, int i, float y)
     }
     if (app->wg->mode != WG_DRAW)
         return;
+    if (mouse_in_rect(app, row))
+        app->now->hover = rank;
     if (i == player->index)
         widget_box(app, row, 1);
     widget_image(app, image_get(app, &rank, 1), (float [4]){828, y + 4, 50,
@@ -156,6 +161,9 @@ void now_event(app_t *app, sfEvent *event)
     if (event->type == sfEvtMouseWheelScrolled)
         scroll_wheel(app, &app->now->list, event->mouseWheelScroll.delta,
             NOW_ROW);
+    if (event->type == sfEvtMouseButtonReleased
+        && event->mouseButton.button == sfMouseRight)
+        page_open(app, &app->now->hover);
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;
@@ -184,6 +192,7 @@ void now_draw(app_t *app)
     background_draw(app, app->now->bg);
     sfRenderWindow_drawRectangleShape(app->window, app->now->bar, NULL);
     app->wg->mode = WG_DRAW;
+    memset(&app->now->hover, 0, sizeof(rank_t));
     view(app);
     widget_tip_draw(app);
 }
