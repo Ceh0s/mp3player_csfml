@@ -410,6 +410,10 @@ static int next_phase(app_t *app)
     return 0;
 }
 
+/*
+** the screen only goes to the next match after a single one simulated, or
+** to the last phase added; else it stays where it was
+*/
 void tour_sim_stop(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
@@ -419,6 +423,9 @@ void tour_sim_stop(app_t *app)
     scene->sim_after[0] = scene->tour->nb_games;
     scene->sim_after[1] = scene->tour->nb_phases;
     db_save_tournaments(app->lib);
+    if (scene->sim_scope != SIM_MATCH
+        && scene->tour->nb_phases == scene->sim_before[1])
+        return;
     scene->cursor = stage_next(&scene->stage);
     tour_follow(app, 0);
 }
