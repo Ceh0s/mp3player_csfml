@@ -56,6 +56,7 @@ static void listen(app_t *app, song_t *song)
     }
     player_queue(app, 0, "");
     player_play_song(app, song);
+    player->single = 1;
 }
 
 /*

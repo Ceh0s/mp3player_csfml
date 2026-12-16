@@ -32,8 +32,9 @@ static void count_time(app_t *app, song_t *song)
 
 /*
 ** the song after index once one ended: the same one (REPEAT_ONE), the
-** first one after the last (REPEAT_QUEUE, drawn again if random), or
-** nb (none)
+** first one after the last (REPEAT_QUEUE), another order drawn after it
+** if random (repeated or not), or nb (none: the end of the queue, or of a
+** song played alone from its page)
 */
 static int next_song(app_t *app, int index)
 {
@@ -42,11 +43,14 @@ static int next_song(app_t *app, int index)
 
     if (settings->repeat == REPEAT_ONE)
         return index;
-    if (index + 1 < player->nb || settings->repeat != REPEAT_QUEUE)
+    if (player->single && settings->repeat == REPEAT_OFF)
+        return player->nb;
+    if (index + 1 < player->nb)
         return index + 1;
-    if (settings->shuffle)
-        queue_shuffle(player->queue, player->nb, NULL);
-    return 0;
+    if (settings->shuffle && (player->nb > 1
+            || settings->repeat == REPEAT_QUEUE))
+        return queue_draw_again(player, index);
+    return settings->repeat == REPEAT_QUEUE ? 0 : player->nb;
 }
 
 /*

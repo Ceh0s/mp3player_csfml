@@ -36,6 +36,20 @@ static void set_current(player_t *player, song_t *song, int index)
     player->song = song;
     player->session_ms = 0;
     player->carry_us = 0;
+    player->single = 0;
+}
+
+/*
+** "titre précédent" once the song has started for good, or on the first
+** one: back to its start; returns 1 if it was done
+*/
+static int restarted(player_t *player, int target)
+{
+    if (!player->music || (target >= 0 && sfTime_asMilliseconds(
+                sfMusic_getPlayingOffset(player->music)) < PREV_RESTART_MS))
+        return 0;
+    sfMusic_setPlayingOffset(player->music, sfMilliseconds(0));
+    return 1;
 }
 
 void player_play(app_t *app, int index)
@@ -94,7 +108,8 @@ void player_toggle(app_t *app)
 
 /*
 ** with the queue repeated, the last song is followed by the first one
-** and the first one preceded by the last one
+** and the first one preceded by the last one; in a random order another
+** one is drawn after the last song
 */
 void player_skip(app_t *app, int direction)
 {
@@ -103,6 +118,11 @@ void player_skip(app_t *app, int direction)
 
     if (app->lib->settings.repeat == REPEAT_QUEUE && player->nb > 0)
         target = (target + player->nb) % player->nb;
+    if (direction < 0 && restarted(player, target))
+        return;
+    if (direction > 0 && player->index >= player->nb - 1
+        && app->lib->settings.shuffle && player->nb > 1)
+        target = queue_draw_again(player, player->index);
     if (!player->music || target < 0 || target >= player->nb)
         return;
     player_play(app, target);

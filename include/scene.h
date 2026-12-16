@@ -77,7 +77,8 @@ typedef struct setscene_s {
 
 /*
 ** "En écoute": its background, the bar at the bottom, the scroll of the
-** queue; jumped : 1 once the song playing was shown in it
+** queue; jumped : 1 once the song playing was shown in it;
+** hover : the song under the mouse
 */
 typedef struct nowscene_s {
     sfTexture *bg_texture;
@@ -85,6 +86,7 @@ typedef struct nowscene_s {
     sfRectangleShape *bar;
     scroll_t list;
     int jumped;
+    rank_t hover;
 } nowscene_t;
 
 typedef struct home_s {

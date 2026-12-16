@@ -40,6 +40,25 @@ void queue_shuffle(song_t **queue, int nb, song_t const *first)
     }
 }
 
+/*
+** a new order once the last song (at index) is over, not starting with
+** it; returns the index of the next song (0)
+*/
+int queue_draw_again(player_t *player, int index)
+{
+    song_t const *last = index >= 0 && index < player->nb
+        ? player->queue[index] : NULL;
+    int other = 0;
+
+    shuffle(player->queue, player->nb);
+    if (player->nb > 1 && player->queue[0] == last) {
+        other = 1 + rand() % (player->nb - 1);
+        player->queue[0] = player->queue[other];
+        player->queue[other] = (song_t *)last;
+    }
+    return 0;
+}
+
 static int has(song_t *const *songs, int nb, song_t const *song)
 {
     for (int i = 0; i < nb; i++)

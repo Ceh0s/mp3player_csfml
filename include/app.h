@@ -18,6 +18,25 @@
     #define NB_FALLBACK 2
 
 /*
+** window asking before closing (quit_ask.c): its cursor
+*/
+typedef enum quit_ask_e {
+    QUIT_NO,
+    QUIT_CANCEL,
+    QUIT_CLOSE
+} quit_ask_t;
+
+/*
+** key read as a notch of the wheel: an arrow (PAGE_NO), Page Up / Page
+** Down, Home / End (scroll_wheel)
+*/
+typedef enum page_key_e {
+    PAGE_NO,
+    PAGE_STEP,
+    PAGE_END
+} page_key_t;
+
+/*
 ** arena : ranking, kind and category chosen in the battle and rankings
 ** screens, kept when going from one to the other
 ** sync_playlist : playlist whose address the download screen downloads
@@ -52,6 +71,8 @@ struct app_s {
     int relayout;
     int fullscreen;
     int toggle_fullscreen;
+    quit_ask_t quit_ask;
+    long quit_blink;
     sfFont *font;
     sfFont *fallback[NB_FALLBACK];
     sfText *run_text;
@@ -72,6 +93,7 @@ struct app_s {
     /* left button held, as the events say (loop.c) */
     int left_down;
     int arrow_key;
+    page_key_t page_key;
     scene_id_t scene;
     scene_id_t next_scene;
     scene_id_t path[NB_SCENES];

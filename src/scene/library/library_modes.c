@@ -28,15 +28,15 @@ static void moves(app_t *app, float y)
 }
 
 /*
-** repeat: dimmed when off, outlined for the queue, filled (with a "1")
-** for the song
+** repeat: dimmed when off, filled for the queue, with a "1" in the middle
+** of the loop for the song
 */
 static void modes(app_t *app, float y)
 {
     settings_t const *set = &app->lib->settings;
     float shuffle[4] = {1236, y, 56, 56};
     float repeat[4] = {1308, y, 56, 56};
-    int states[3] = {ICON_DIM, ICON_OUTLINE, ICON_FILLED};
+    int states[3] = {ICON_DIM, ICON_FILLED, ICON_FILLED};
     char const *repeats[3] = {"Boucle : non", "Boucle : file",
         "Boucle : titre"};
 
@@ -49,7 +49,8 @@ static void modes(app_t *app, float y)
     if (widget_icon(app, repeat, ICON_REPEAT, states[set->repeat]))
         player_repeat_next(app);
     if (set->repeat == REPEAT_ONE)
-        widget_text(app, "1", (float [3]){1358, y - 8, 20}, &sfWhite);
+        widget_text(app, "1", (float [3]){1336 - widget_text_width(app, "1",
+            16) / 2, y + 18, 16}, &(sfColor){20, 20, 20, 255});
 }
 
 void library_play_modes(app_t *app)

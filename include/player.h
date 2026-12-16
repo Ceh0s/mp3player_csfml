@@ -22,6 +22,8 @@ typedef enum end_reason_e {
 ** playlist_id (0 = every present song), rebuilt when the library changes,
 ** filter : text searched in the library when the queue was chosen
 ** index : position of the current song in the queue (-1 if none)
+** single : 1 if the song was played alone from its page (nothing after
+** it, unless repeated)
 ** preview / preview_song : song listened to in a battle (counts nothing)
 ** resume : 1 if the music was playing before the preview (goes on after)
 ** drag : 1 while the cursor of its bar is held (listen_bar.c), was_down :
@@ -54,6 +56,7 @@ typedef struct player_s {
     int playlist_id;
     char filter[NAME_LEN];
     int index;
+    int single;
     long session_ms;
     long carry_us;
     sfMusic *preview;

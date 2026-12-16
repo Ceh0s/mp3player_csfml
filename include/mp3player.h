@@ -36,6 +36,8 @@
     /* the volume bar goes from VOLUME_DB_RANGE dB below the file to it */
     #define VOLUME_DB_RANGE 50.0f
     #define SEEK_MS 10000
+    /* past it, "titre précédent" starts the song again */
+    #define PREV_RESTART_MS 3000
 
     #define MUSIC_DIR "music"
     #define DATA_DIR "data"
@@ -267,6 +269,9 @@ extern const scene_t scenes[NB_SCENES];
 app_t *app_create(void);
 int app_destroy(app_t *app, int rtn_value);
 int loop_run(app_t *app);
+void app_quit(app_t *app);
+int quit_event(app_t *app, sfEvent const *event);
+void quit_draw(app_t *app);
 int key_repeated(app_t *app, sfEvent const *event);
 void arrow_scroll(app_t *app, sfEvent *event);
 int window_create(app_t *app);
@@ -328,7 +333,8 @@ void list_draw(app_t *app);
 int bar_create(app_t *app);
 int bar_seek(app_t *app);
 void bar_cover(app_t *app);
-int bar_open_song(app_t *app);
+int bar_hit(app_t *app);
+void bar_open_song(app_t *app);
 void bar_update(app_t *app);
 void bar_draw(app_t *app);
 void bar_layout(app_t *app);
@@ -795,6 +801,7 @@ sfColor dark_soften(app_t const *app, sfColor color);
 void scroll_frame(scroll_t *s, float const *area, float content);
 void scroll_by(scroll_t *s, float pixels);
 void scroll_snap(scroll_t *s, float to);
+int scroll_page(app_t *app, scroll_t *s, float delta, float step);
 void scroll_wheel(app_t *app, scroll_t *s, float delta, float step);
 void scroll_jump(scroll_t *s, float pixels);
 void scroll_jump_end(scroll_t *s);
@@ -885,6 +892,7 @@ int player_volume_from_linear(int linear);
 void volume_bar(app_t *app, float const *rect);
 void player_volume_step(app_t *app, int step);
 void player_mute_toggle(app_t *app);
+int queue_draw_again(player_t *player, int index);
 void queue_shuffle(song_t **queue, int nb, song_t const *first);
 int queue_keep_order(song_t **fresh, int nb, player_t const *old);
 void library_play_modes(app_t *app);
