@@ -164,6 +164,24 @@ void tour_vrs_open(app_t *app)
 }
 
 /*
+** shown again as it was left (tournament_keep.c)
+*/
+void tour_vrs_restore(app_t *app, vrs_keep_t const *keep)
+{
+    tourscene_t *scene = app->tourscene;
+
+    scene->mode = TOUR_VRS;
+    scene->vrs_kind = keep->kind;
+    scene->vrs_board = board_by_id(app->lib, keep->board) ? keep->board
+        : BOARD_GENERAL;
+    scene->vrs_view = keep->view;
+    scene->peak_by = keep->peak_by;
+    view_load(app);
+    region_rows(app);
+    scroll_jump(&scene->list, keep->scroll);
+}
+
+/*
 ** the mixed ranking: part of the VRS (by 10 %), category of the Elo (the
 ** one of the arena, TOTAL too); returns 1 if one changed
 */

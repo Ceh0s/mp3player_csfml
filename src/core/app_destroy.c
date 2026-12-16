@@ -50,6 +50,8 @@ int app_destroy(app_t *app, int rtn_value)
         return rtn_value;
     scenes[app->scene].destroy(app);
     free(app->picker.names);
+    free(app->tour_keep.unfold);
+    free(app->tour_keep.card_tab);
     destroy_download(app);
     if (app->player)
         loudness_cancel(app);

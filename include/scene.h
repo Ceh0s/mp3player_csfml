@@ -759,6 +759,37 @@ typedef enum tour_page_e {
 } tour_page_t;
 
 /*
+** "Classement VRS" as it was left
+*/
+typedef struct vrs_keep_s {
+    int kind;
+    int board;
+    int view;
+    int peak_by;
+    float scroll;
+} vrs_keep_t;
+
+/*
+** the tournament screen as it was left (tournament_keep.c), shown again
+** when coming back from a page: mode (TOUR_LIST : nothing to show), id
+** of the tournament, what was shown of it; unfold / card_tab : of its
+** nb players (allocated)
+*/
+typedef struct tour_keep_s {
+    int mode;
+    int tour;
+    int page;
+    int tab;
+    float scroll;
+    float x;
+    int nb;
+    int unfold_all;
+    char *unfold;
+    char *card_tab;
+    vrs_keep_t vrs;
+} tour_keep_t;
+
+/*
 ** a song or an artist that may play in the tournament being created or
 ** in the phase being added; note : where it comes from (phase); vrs :
 ** its index in the VRS when the players come from it, else -1; entry :

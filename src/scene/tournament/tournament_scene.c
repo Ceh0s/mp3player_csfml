@@ -10,7 +10,7 @@
 #include "mp3player.h"
 
 /*
-** back from a page, the bracket shown before is shown again
+** back from a page, what was shown before is shown again
 */
 int tour_init(app_t *app)
 {
@@ -33,8 +33,9 @@ int tour_init(app_t *app)
     app->tourscene->info = -1;
     app->tourscene->champion = TOURNEY_TBD;
     tour = tournament_by_id(app->lib, app->tourney_open);
-    if (tour)
-        return tour_open(app, tour);
+    if (tour && tour_open(app, tour) == 84)
+        return 84;
+    tour_keep_restore(app);
     return 0;
 }
 
@@ -291,6 +292,7 @@ void tour_destroy(app_t *app)
     if (!scene)
         return;
     preview_stop(app);
+    tour_keep_save(app);
     if (scene->bg)
         sfSprite_destroy(scene->bg);
     if (scene->bg_texture)

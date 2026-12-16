@@ -40,6 +40,7 @@
 ** stats_opt : choices of the statistics screen, kept until the app closes
 ** tourney_open : id of the tournament whose bracket is shown, shown again
 ** when coming back from a page (0 = the list)
+** tour_keep : the tournament screen as it was left
 ** sim_keep : choices of the window of the simulation, kept until the app
 ** closes
 */
@@ -90,6 +91,7 @@ struct app_s {
     tourscene_t *tourscene;
     int tourney_open;
     sim_keep_t sim_keep;
+    tour_keep_t tour_keep;
     song_t *edit_song;
     int battle_keep[2];
     ranking_keep_t ranking_keep;
