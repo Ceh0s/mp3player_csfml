@@ -4,8 +4,8 @@
 ** File description:
 ** the tournament screen is shown again as it was left when coming back
 ** from a page (right click on a name) or from "En écoute": the phase or
-** the tab shown, its place, the unfolded cards, or "Classement VRS"
-** (app->tour_keep)
+** the tab shown, its place, the unfolded cards, the creation, or
+** "Classement VRS" (app->tour_keep)
 */
 
 #include "mp3player.h"
@@ -46,6 +46,9 @@ void tour_keep_save(app_t *app)
     memset(keep, 0, sizeof(tour_keep_t));
     if (scene->tour && scene->mode == TOUR_BRACKET)
         keep_tournament(app);
+    if (scene->creating)
+        keep->mode = TOUR_CREATE;
+    tour_draft_keep(app);
     if (scene->mode == TOUR_VRS) {
         keep->mode = TOUR_VRS;
         keep->vrs = (vrs_keep_t){scene->vrs_kind, scene->vrs_board,
@@ -81,6 +84,10 @@ void tour_keep_restore(app_t *app)
     tourscene_t *scene = app->tourscene;
     tour_keep_t const *keep = &app->tour_keep;
 
+    if (keep->mode == TOUR_CREATE) {
+        tour_create_start(app);
+        return;
+    }
     if (keep->mode == TOUR_VRS) {
         tour_vrs_restore(app, &keep->vrs);
         return;

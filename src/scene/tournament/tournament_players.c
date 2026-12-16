@@ -602,6 +602,7 @@ void tour_create_done(app_t *app)
     if (plan_copy(&tour->planned, &scene->draft_plan) == 84)
         plan_phases_free(&tour->planned);
     tour_draft_plan_set(scene, NULL);
+    scene->creating = 0;
     tour->prize = atol(scene->prize);
     tour->tier = scene->draft.tier;
     for (int i = 0; i < scene->nb_cands; i++) {

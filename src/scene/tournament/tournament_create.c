@@ -14,6 +14,10 @@
 
 static const sfColor gray = {180, 180, 180, 255};
 
+/*
+** the creation left before, else the settings of the last tournament,
+** else the default ones
+*/
 void tour_create_start(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
@@ -38,6 +42,10 @@ void tour_create_start(app_t *app)
         scene->pool[i] = i != CAT_ALL && i < app->lib->nb_cats
             && category_rated(app->lib, i);
     scene->mode = TOUR_CREATE;
+    scene->creating = 1;
+    scene->reset_ask = 0;
+    if (tour_draft_back(app) || tour_draft_last(app))
+        return;
     scene->quick = TIER_QUICK;
     tour_candidates(app);
     if (scene->quick > scene->nb_cands)
@@ -127,8 +135,9 @@ static void vrs_row(app_t *app, tourscene_t *scene)
 ** the seeding by the VRS (or the mixed ranking, when "Classement VRS"
 ** shows it) goes with it, the Elo with a ranking
 */
-static void source_seeding(app_t *app, tourscene_t *scene)
+void tour_source_seeding(app_t *app)
 {
+    tourscene_t *scene = app->tourscene;
     int vrs = scene->draft.board == BOARD_VRS;
 
     if (vrs && scene->draft.seeding != 0)
@@ -187,7 +196,7 @@ static void players(app_t *app, tournament_t *draft)
     if (widget_button(app, (float [4]){838, 422, 52, 52}, ">"))
         draft->board = next_source(app->lib, draft->board, 1);
     if (old[0] != (int)draft->kind || old[1] != draft->board) {
-        source_seeding(app, app->tourscene);
+        tour_source_seeding(app);
         tour_candidates(app);
         tour_plan_checks(app);
     }
@@ -542,12 +551,34 @@ void tour_create_back(app_t *app)
     scroll_jump(&scene->list, 0);
 }
 
+/*
+** the settings of the last tournament again, asked twice
+*/
+static void reset_button(app_t *app, tourscene_t *scene)
+{
+    if (!scene->reset_ask) {
+        scene->reset_ask = widget_icon_tip(app, (float [4]){440, 112, 48,
+            48}, ICON_UNDO, "Réinitialiser");
+        return;
+    }
+    if (!widget_button(app, (float [4]){440, 112, 300, 52},
+            "Tout réinitialiser")) {
+        if (app->wg->mode == WG_CLICK)
+            scene->reset_ask = 0;
+        return;
+    }
+    scene->creating = 0;
+    tour_create_start(app);
+    app->wg->mode = WG_IDLE;
+}
+
 void tour_create_view(app_t *app)
 {
     tourscene_t *scene = app->tourscene;
 
     widget_text(app, "Nouveau tournoi", (float [3]){130, 115, 40},
         &sfWhite);
+    reset_button(app, scene);
     fields(app, scene);
     players(app, &scene->draft);
     tier_row(app, &scene->draft);

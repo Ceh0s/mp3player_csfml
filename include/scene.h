@@ -835,6 +835,28 @@ typedef enum picked_e {
 } picked_t;
 
 /*
+** a creation left before its launch (tournament_draft.c): set : 1 if there
+** is one; draft : its settings (the pool and the seeding by names), plan :
+** its phases, cands : its nb players in their order, of these ids
+*/
+typedef struct tour_draft_s {
+    int set;
+    tournament_t draft;
+    tplan_t plan;
+    tour_cand_t *cands;
+    int *ids;
+    int nb;
+    char prize[16];
+    int prize_typed;
+    int regions[MAX_REGIONS];
+    int nb_regions;
+    int quick;
+    picked_t picked;
+    int first_n;
+    int drawn_tier;
+} tour_draft_t;
+
+/*
 ** tournaments screen: list, creation, bracket of one, match in play
 ** draft : settings of the tournament being created (players unused),
 ** seed_cat : category of its seeding (CAT_TOTAL allowed)
@@ -983,6 +1005,10 @@ typedef struct tourscene_s {
     int first_n;
     int drawn_tier;
     tplan_t draft_plan;
+    /* creating : 1 while the draft is the one shown (its format editor
+    included), reset_ask : 1 once "Réinitialiser" was clicked */
+    int creating;
+    int reset_ask;
     int phases_open;
     int draft_phase;
     /* origins : who the seeds of the planned phase shown will be (empty

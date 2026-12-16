@@ -59,7 +59,8 @@ typedef enum page_key_e {
 ** stats_opt : choices of the statistics screen, kept until the app closes
 ** tourney_open : id of the tournament whose bracket is shown, shown again
 ** when coming back from a page (0 = the list)
-** tour_keep : the tournament screen as it was left
+** tour_keep : the tournament screen as it was left, tour_draft : the
+** tournament being created (not launched yet)
 ** sim_keep : choices of the window of the simulation, kept until the app
 ** closes
 */
@@ -114,6 +115,7 @@ struct app_s {
     int tourney_open;
     sim_keep_t sim_keep;
     tour_keep_t tour_keep;
+    tour_draft_t tour_draft;
     song_t *edit_song;
     int battle_keep[2];
     ranking_keep_t ranking_keep;
