@@ -867,7 +867,9 @@ typedef struct tour_draft_s {
 ** versus : what is kept of the tournaments, the players shown and their
 ** opponents (REC_TOP : tier of the tournaments, top of the players), top :
 ** the one whose time is shown, duel : player whose opponents are shown (0
-** = none)
+** = none); keys : the columns sorted by, the first one before the others
+** (Shift + click adds one), asc : 1 if this one goes up, nb_keys : their
+** number
 */
 typedef enum rec_pick_e {
     REC_ALL,
@@ -899,8 +901,9 @@ typedef struct rec_opt_s {
     rec_choice_t who;
     rec_choice_t versus;
     int top;
-    rec_sort_t sort;
-    int ascending;
+    rec_sort_t keys[REC_KEYS];
+    int asc[REC_KEYS];
+    int nb_keys;
     int duel;
 } rec_opt_t;
 

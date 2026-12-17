@@ -28,6 +28,8 @@ void rec_opt_clear(rec_opt_t *opt)
     opt->who.top = 10;
     opt->versus.top = 10;
     opt->top = 10;
+    opt->keys[0] = REC_PRIZE;
+    opt->nb_keys = 1;
 }
 
 static int chosen_at(rec_choice_t const *choice, int id)

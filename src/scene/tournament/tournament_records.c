@@ -4,7 +4,8 @@
 ** File description:
 ** "Stats" of "Classement VRS": a row by player (prize money, tournaments
 ** won and played, matches, time and tournaments in the top N of the VRS),
-** a click on the name of a column sorts by it (again: the other way); a
+** a click on the name of a column sorts by it (again: the other way),
+** Shift + click adds it to break the ties of the columns before; a
 ** click on a player shows its matches against each opponent (head to
 ** head); the filters: tournament_records_filter.c
 */
@@ -51,15 +52,17 @@ static double sort_value(vrs_rec_t const *rec, rec_sort_t sort)
 }
 
 /*
-** by the column chosen, then the prize money, then the wins
+** by the columns chosen, one after the other, then the prize money, then
+** the wins
 */
 static int by_key(void const *a, void const *b)
 {
     vrs_rec_t const *left = a;
     vrs_rec_t const *right = b;
 
-    if (left->key != right->key)
-        return left->key < right->key ? 1 : -1;
+    for (int k = 0; k < REC_KEYS; k++)
+        if (left->keys[k] != right->keys[k])
+            return left->keys[k] < right->keys[k] ? 1 : -1;
     if (left->prize != right->prize)
         return left->prize < right->prize ? 1 : -1;
     if (left->wins != right->wins)
@@ -70,8 +73,9 @@ static int by_key(void const *a, void const *b)
 static void sort_rows(vrs_rec_t *recs, int nb, rec_opt_t const *opt)
 {
     for (int i = 0; i < nb; i++)
-        recs[i].key = sort_value(&recs[i], opt->sort)
-            * (opt->ascending ? -1 : 1);
+        for (int k = 0; k < REC_KEYS; k++)
+            recs[i].keys[k] = k < opt->nb_keys ? sort_value(&recs[i],
+                opt->keys[k]) * (opt->asc[k] ? -1 : 1) : 0;
     qsort(recs, nb, sizeof(vrs_rec_t), &by_key);
 }
 
@@ -254,35 +258,76 @@ static void ratio_text(vrs_rec_t const *rec, char *buf, size_t size)
 }
 
 /*
-** the name of a column and the way it is sorted
+** where the column is among the keys of the sort, -1 if it is not one
+*/
+static int key_of(rec_opt_t const *opt, rec_sort_t sort)
+{
+    for (int k = 0; k < opt->nb_keys; k++)
+        if (opt->keys[k] == sort)
+            return k;
+    return -1;
+}
+
+/*
+** click: the column alone (again: the other way); Shift + click: added
+** after the others (again: the other way)
+*/
+static void column_click(rec_opt_t *opt, rec_sort_t sort)
+{
+    int k = key_of(opt, sort);
+    int shift = sfKeyboard_isKeyPressed(sfKeyLShift)
+        || sfKeyboard_isKeyPressed(sfKeyRShift);
+
+    if (k >= 0 && (shift || opt->nb_keys == 1)) {
+        opt->asc[k] = !opt->asc[k];
+        return;
+    }
+    if (!shift || opt->nb_keys >= REC_KEYS)
+        opt->nb_keys = 0;
+    opt->keys[opt->nb_keys] = sort;
+    opt->asc[opt->nb_keys] = 0;
+    opt->nb_keys++;
+}
+
+/*
+** the name of a column, the way it is sorted, and its rank among the
+** columns sorted by when there are several
 */
 static void column(app_t *app, char const *name, float x, rec_sort_t sort)
 {
     rec_opt_t *opt = &app->rec_opt;
     float width = widget_text_width(app, name, 20);
-    int on = opt->sort == sort;
+    int k = key_of(opt, sort);
+    char rank[8];
 
     if (app->wg->mode == WG_CLICK && mouse_in_rect(app, (float [4]){x - 6,
-            REC_HEAD - 6, width + 44, 38})) {
-        opt->ascending = on ? !opt->ascending : 0;
-        opt->sort = sort;
+            REC_HEAD - 6, width + 56, 38})) {
+        column_click(opt, sort);
         app->tourscene->rec_dirty = 1;
         app->wg->mode = WG_IDLE;
         return;
     }
     if (app->wg->mode != WG_DRAW)
         return;
-    widget_text(app, name, (float [3]){x, REC_HEAD, 20}, on ? &sfWhite
+    widget_text(app, name, (float [3]){x, REC_HEAD, 20}, k >= 0 ? &sfWhite
         : &gray);
     widget_icon(app, (float [4]){x + width + 6, REC_HEAD, 24, 24},
-        on && opt->ascending ? ICON_ASC : ICON_DESC,
-        on ? ICON_FILLED : ICON_DIM);
+        k >= 0 && opt->asc[k] ? ICON_ASC : ICON_DESC,
+        k >= 0 ? ICON_FILLED : ICON_DIM);
+    if (k < 0 || opt->nb_keys < 2)
+        return;
+    snprintf(rank, sizeof(rank), "%d", k + 1);
+    widget_text(app, rank, (float [3]){x + width + 32, REC_HEAD + 6, 16},
+        &sfWhite);
 }
 
 static void header(app_t *app)
 {
     char text[32];
 
+    if (app->wg->mode == WG_DRAW)
+        widget_text(app, "Maj + clic : départager par une autre colonne",
+            (float [3]){130, REC_HEAD + 2, 18}, &gray);
     column(app, "Gains", 780, REC_PRIZE);
     column(app, "Tournois gagnés", 930, REC_WON);
     column(app, "Matchs", 1140, REC_MATCHES);

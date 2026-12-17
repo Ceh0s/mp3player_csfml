@@ -650,9 +650,11 @@ typedef struct rec_filter_s {
 /*
 ** statistics of a player (or its matches against one opponent, last : date
 ** of the last one); won : tournaments won alone, top_time : seconds in
-** the top, top_tours : tournaments after which it was in it, key : what
-** the list is sorted by
+** the top, top_tours : tournaments after which it was in it, keys : what
+** the list is sorted by, column after column (REC_KEYS : one per column)
 */
+    #define REC_KEYS 6
+
 typedef struct vrs_rec_s {
     int id;
     double prize;
@@ -663,7 +665,7 @@ typedef struct vrs_rec_s {
     long top_time;
     int top_tours;
     long last;
-    double key;
+    double keys[REC_KEYS];
 } vrs_rec_t;
 
 /*
