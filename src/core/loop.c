@@ -79,7 +79,7 @@ static void global_event(app_t *app, sfEvent *event)
         app->toggle_fullscreen = 1;
     if (event->key.code == sfKeyEscape && !own_escape(app))
         scene_back(app);
-    if (!typing(app))
+    if (!typing(app) && !event->key.control)
         shortcut_run(app, event->key.code);
 }
 
@@ -96,6 +96,7 @@ static void draw(app_t *app)
 {
     sfRenderWindow_clear(app->window, sfBlack);
     app->search.shown = 0;
+    app->search.find = 0;
     app->wg->caret.shown = 0;
     scenes[app->scene].draw(app);
     focus_check(app);

@@ -95,6 +95,10 @@ static void player(app_t *app, tfinal_t const *f, float y)
     if (mouse_in_rect(app, (float [4]){BLOCK_X, y, BLOCK_W, ROW_H})
         && (rank->song || rank->artist))
         scene->hover = *rank;
+    tour_find_fill(app, rank, (float [4]){400, y, BLOCK_W + BLOCK_X - 400,
+        ROW_H});
+    tour_find_frame(app, f - scene->final, (float [4]){400, y,
+        BLOCK_W + BLOCK_X - 400, ROW_H});
     if (rank->song || rank->artist) {
         widget_image(app, image_get(app, rank, 1), (float [4]){420, y + 4,
             56, 56}, rank->artist != NULL);
@@ -200,6 +204,9 @@ void tour_standings_view(app_t *app)
     height = 0;
     for (int i = 0, k = 0; i < nb; i += size, k++) {
         size = block_size(scene, i);
+        for (int p = 0; p < size; p++)
+            tour_find_add(app, &scene->ranks[scene->final[i + p].seed],
+                (float [2]){height + BLOCK_PAD + p * ROW_H, ROW_H}, i + p);
         y = scroll_y(&scene->list, height);
         if (scroll_seen(&scene->list, y, block_h(size)))
             block(app, i, size, y, k % 2);

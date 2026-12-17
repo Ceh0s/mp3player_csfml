@@ -64,6 +64,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_regions.c\
 		src/scene/tournament/tournament_sim_view.c\
 		src/scene/tournament/tournament_follow.c\
+		src/scene/tournament/tournament_find.c\
 		src/scene/tournament/tournament_navigate.c\
 		src/scene/battle/battle_listen.c\
 		src/scene/battle/battle_scene.c\

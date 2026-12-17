@@ -528,6 +528,8 @@ static void row(app_t *app, int i, float y)
     char text[32];
 
     tour_rank_of(app->lib, scene->vrs_kind, v->id, &rank);
+    tour_find_fill(app, &rank, (float [4]){124, y, 1660, ROW_H});
+    tour_find_frame(app, i, (float [4]){124, y, 1660, ROW_H});
     snprintf(text, sizeof(text), "%d", region_place(app, i));
     widget_text(app, text, (float [3]){150, y + 16, 26}, &sfWhite);
     if (!rank.song && !rank.artist)
@@ -553,10 +555,27 @@ static void row(app_t *app, int i, float y)
     factor(app, v->network, 1580, y);
 }
 
+/*
+** the rows found by the search (tournament_find.c)
+*/
+static void find_rows(app_t *app, tourscene_t *scene)
+{
+    rank_t rank;
+
+    if (!tour_find_on(app))
+        return;
+    for (int i = 0; i < scene->nb_vrs_rows; i++) {
+        tour_rank_of(app->lib, scene->vrs_kind,
+            scene->vrs[scene->vrs_rows[i]].id, &rank);
+        tour_find_add(app, &rank, (float [2]){i * ROW_H, ROW_H}, i);
+    }
+}
+
 static void rows(app_t *app, tourscene_t *scene)
 {
     float y = 0;
 
+    find_rows(app, scene);
     tour_list_area(app, scene->nb_vrs_rows * ROW_H);
     if (!scroll_rows_begin(app, &scene->list))
         return;
@@ -575,6 +594,7 @@ void tour_vrs_view(app_t *app)
     top(app, scene);
     if (scene->mode != TOUR_VRS)
         return;
+    tour_find_bottom(app);
     if (scene->vrs_view == VRS_STATS) {
         tour_records_view(app);
         return;

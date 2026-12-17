@@ -35,6 +35,7 @@ static void row(app_t *app, tplace_t const *p, int const *k_lit,
 
     if (k < k_lit[1] && p->out != 1)
         color = &sfWhite;
+    tour_find_fill(app, rank, rect);
     snprintf(text, sizeof(text), "%d", k + 1);
     widget_text(app, text, (float [3]){rect[0] + 10, rect[1] + 6, 20}, &gray);
     if (rank) {

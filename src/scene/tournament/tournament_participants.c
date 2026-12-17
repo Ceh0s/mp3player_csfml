@@ -272,6 +272,9 @@ static int card(app_t *app, int seed, cards_t const *cards, float *at)
         return 1;
     }
     widget_rect(app, (float [4]){at[0], at[1], CARD_W, h}, &card_color);
+    tour_find_fill(app, &scene->ranks[seed], (float [4]){at[0], at[1],
+        CARD_W, HEAD_H});
+    tour_find_frame(app, seed, (float [4]){at[0], at[1], CARD_W, h});
     head(app, seed, at);
     widget_rect(app, (float [4]){at[0] + 8, at[1] + HEAD_H, CARD_W - 16,
         BAND_H - 4}, &band_color);
@@ -424,6 +427,9 @@ static float walk(app_t *app, cards_t const *cards, int draw)
         total += TITLE_H;
         for (int i = cards->start[k]; i < end; i += COLUMNS) {
             h = row_height(app, cards, i, end);
+            for (int c = i; !draw && c < i + COLUMNS && c < end; c++)
+                tour_find_add(app, &app->tourscene->ranks[cards->order[c]],
+                    (float [2]){total, h}, cards->order[c]);
             if (draw && scroll_seen(list, scroll_y(list, total), h)
                 && draw_row(app, cards, (int [2]){i, end},
                     scroll_y(list, total)))

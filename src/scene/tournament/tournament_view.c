@@ -127,22 +127,32 @@ static int next(app_t *app, tourscene_t *scene)
 }
 
 /*
-** the gestures that are not seen: right click, the action key
+** the gestures that are not seen: right click, Ctrl+F, the action key;
+** the field of the search in their place while it is open
 */
 static void keys_help(app_t *app, tourscene_t const *scene, float y)
 {
     char line[96];
     char key[32];
 
+    if (scene->find_open) {
+        tour_find_view(app, (float [4]){620, y, 400, 56});
+        return;
+    }
+    if (app->wg->mode != WG_DRAW)
+        return;
     widget_text(app, "Clic droit sur un nom : sa page",
-        (float [3]){620, y + 2, 20}, &gray);
+        (float [3]){620, y - 6, 18}, &gray);
+    widget_text(app, "Ctrl+F : rechercher", (float [3]){620, y + 17, 18},
+        &gray);
+    if (scene->page != TOUR_PAGE_PHASE || stage_next(&scene->stage) < 0)
+        return;
     if (scene->navigate)
         snprintf(line, sizeof(line), "Entrée : jouer ce match");
     else
         snprintf(line, sizeof(line), "%s : choisir un match au clavier",
             key_name(app->lib->settings.keys[SC_ACTION], key));
-    if (stage_next(&scene->stage) >= 0)
-        widget_text(app, line, (float [3]){620, y + 30, 20}, &gray);
+    widget_text(app, line, (float [3]){620, y + 40, 18}, &gray);
 }
 
 /*
@@ -213,11 +223,7 @@ static int bottom(app_t *app, tourscene_t *scene)
     simulate(app, scene, y);
     if (scene->sim_open)
         return 0;
-    if (scene->page == TOUR_PAGE_PHASE)
-        keys_help(app, scene, y);
-    else
-        widget_text(app, "Clic droit sur un nom : sa page",
-            (float [3]){620, y + 2, 20}, &gray);
+    keys_help(app, scene, y);
     if (!widget_icon_button(app, (float [4]){1380, y, 400, 56}, ICON_TRASH,
             scene->remove_ask ? "Confirmer la suppression"
             : "Supprimer le tournoi"))

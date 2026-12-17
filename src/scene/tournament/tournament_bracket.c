@@ -7,7 +7,8 @@
 ** comes from, the image of each player before its name; a match ready
 ** to be played is framed, a click plays it;
 ** the match of the cursor has a white frame (blinking while the arrows
-** move it); wider than the screen, it also scrolls in width (x_pos)
+** move it); wider than the screen, it also scrolls in width (x_pos);
+** the sides found by the search are lit (tournament_find.c)
 */
 
 #include "mp3player.h"
@@ -68,6 +69,8 @@ static void side(app_t *app, int index, int s, float const *box)
             (float [3]){box[0] + x + 2, y, 22}, &gray);
         return;
     }
+    tour_find_fill(app, rank, (float [4]){box[0] + 2, box[1] + 2 + s * 30,
+        box[2] - 4, 30});
     snprintf(text, sizeof(text), "%d", m->seeds[s] + 1);
     widget_text(app, text, (float [3]){box[0] + 8, y + 3, 18}, &gray);
     widget_image(app, image_get(app, rank, 1), (float [4]){box[0] + x,
@@ -129,6 +132,7 @@ static int match_box(app_t *app, int index, float const *box)
     side(app, index, 1, box);
     if (index == app->tourscene->cursor)
         cursor_frame(app, box);
+    tour_find_frame(app, index, box);
     return 0;
 }
 

@@ -122,7 +122,8 @@ src/scene/             table des scènes
                        vide _preview ; « + » quand la dernière est finie), tableaux des groupes (_groups, aussi
                        celui de la suisse : _swiss), page d'un tournoi
                        (_view : prochain match ou vainqueur, annuler le dernier
-                       vote, suppression en deux clics, crayon = renommer), bracket
+                       vote, suppression en deux clics, crayon = renommer ;
+                       Ctrl+F, aussi dans « Classement VRS » : _find), bracket
                        éditeur d'un bracket libre (_bracket_edit : aperçu,
                        clic puis Maj + clic, Suppr, noms des colonnes ;
                        joueurs de départ à placer : _bracket_starts ;
@@ -475,6 +476,13 @@ Principes en place :
   classements (trois onglets, vrai rang gardé), liste du téléchargement. Clic dessus = elle
   reçoit les touches (Espace compris), Entrée ou un clic ailleurs les rend ; Échap la vide
   d'abord. Le glisser-déposer est coupé pendant une recherche.
+  **Ctrl+F des tournois** (`tournament_find.c`, page d'un tournoi et « Classement VRS ») :
+  rien n'est filtré, les lignes et côtés de match trouvés sont surlignés ; le résultat
+  courant (cadre orange) est amené en vue, Entrée = suivant, Maj + Entrée = précédent
+  (`search_t.find` / `step`), « 2 / 5 » dans le champ, placé en bas de l'écran. Les écrans
+  donnent leurs résultats en se dessinant (`tour_find_add`), une phase les siens par colonne
+  puis hauteur ; changer d'onglet ou de vue repart du premier. Pas de raccourci du lecteur
+  avec Ctrl tenu.
 - **Arène** (`app->arena`) : type (musiques/artistes) + classement + catégorie, partagée par
   les scènes battle et classements.
 - **Catégories** : le tableau `const` de `elo_categories.c` donne les `NB_BUILTIN` catégories
@@ -638,6 +646,16 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.66 — Tri sur plusieurs colonnes, Ctrl+F (faite)
+Plan : `docs/plans/phase_4.66_tri_multiple_recherche.md` (`Features_and_bugs.md` du
+2026-12-17), un commit par point :
+- **Stats du VRS** : clic sur une colonne = tri par elle seule (encore : l'autre sens),
+  Maj + clic = colonne ajoutée pour départager celles d'avant (encore : son sens), jusqu'à 6
+  (`rec_opt_t.keys` / `asc` / `nb_keys`, `vrs_rec_t.keys`) ; rang de chaque colonne écrit
+  à côté de sa flèche dès qu'il y en a deux.
+- **Ctrl+F** dans les phases, Participants, Classement et « Classement VRS » (voir
+  « Recherche »).
 
 ### Phase 4.65 — Statistiques du VRS (faite)
 Plan : `docs/plans/phase_4.65_stats_vrs.md`. Vue « Stats » de « Classement VRS », calculée,

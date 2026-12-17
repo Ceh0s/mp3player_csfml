@@ -75,10 +75,10 @@ static void go_x(tourscene_t *scene, float target, int slide)
 }
 
 /*
-** the match of the cursor is brought to the middle of the screen if it
-** is not wholly seen (where the screen goes, not where it is now)
+** the match m is brought to the middle of the screen if it is not wholly
+** seen (where the screen goes, not where it is now)
 */
-void tour_follow(app_t *app, int slide)
+void tour_follow_match(app_t *app, int m, int slide)
 {
     tourscene_t *scene = app->tourscene;
     stage_t const *st = &scene->stage;
@@ -86,14 +86,22 @@ void tour_follow(app_t *app, int slide)
     float y = 0;
     float x = 0;
 
-    if (scene->cursor < 0 || scene->cursor >= st->nb)
+    if (m < 0 || m >= st->nb)
         return;
     tour_bracket_frame(app);
-    y = st->m[scene->cursor].y;
+    y = st->m[m].y;
     if (y - TOUR_BOX_H / 2 - 38 < scene->list.to
         || y + TOUR_BOX_H / 2 + 8 > scene->list.to + scene->list.area[3])
         go_y(&scene->list, y - scene->list.area[3] / 2, slide);
-    x = 130 + st->m[scene->cursor].col * width - area_x;
+    x = 130 + st->m[m].col * width - area_x;
     if (x - 8 < scene->x_to || x + width - 32 > scene->x_to + area_w)
         go_x(scene, x + (width - 40) / 2 - area_w / 2, slide);
+}
+
+/*
+** the same for the match of the cursor
+*/
+void tour_follow(app_t *app, int slide)
+{
+    tour_follow_match(app, app->tourscene->cursor, slide);
 }

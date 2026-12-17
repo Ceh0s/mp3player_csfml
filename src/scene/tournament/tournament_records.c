@@ -406,6 +406,8 @@ static void row(app_t *app, int i, float y)
     tour_rank_of(app->lib, scene->vrs_kind, rec->id, &rank);
     if (!rank.song && !rank.artist)
         return;
+    tour_find_fill(app, &rank, (float [4]){124, y, 1660, REC_ROW});
+    tour_find_frame(app, i, (float [4]){124, y, 1660, REC_ROW});
     if (mouse_in_rect(app, line)) {
         scene->hover = rank;
         widget_rect(app, (float [4]){124, y, 1660, REC_ROW},
@@ -423,12 +425,28 @@ static void row(app_t *app, int i, float y)
         numbers(app, rec, y);
 }
 
+/*
+** the rows found by the search (tournament_find.c)
+*/
+static void find_rows(app_t *app, tourscene_t *scene)
+{
+    rank_t rank;
+
+    if (!tour_find_on(app))
+        return;
+    for (int i = 0; i < scene->nb_recs; i++) {
+        tour_rank_of(app->lib, scene->vrs_kind, scene->recs[i].id, &rank);
+        tour_find_add(app, &rank, (float [2]){i * REC_ROW, REC_ROW}, i);
+    }
+}
+
 static void rows(app_t *app, float top)
 {
     tourscene_t *scene = app->tourscene;
     float area[4] = {120, top, 1690, CONTENT_BOTTOM + app->extra_h - top};
     float y = 0;
 
+    find_rows(app, scene);
     scroll_frame(&scene->list, area, scene->nb_recs * REC_ROW);
     scroll_bar_draw(app, &scene->list);
     if (!scroll_rows_begin(app, &scene->list))

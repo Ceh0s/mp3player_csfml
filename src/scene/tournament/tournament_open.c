@@ -126,6 +126,7 @@ void tour_back_to_list(app_t *app)
     preview_stop(app);
     tour_draft_keep(app);
     tour_records_free(scene);
+    tour_find_close(app);
     scene->mode = TOUR_LIST;
     scene->tour = NULL;
     tour_draft_plan_set(scene, NULL);

@@ -31,6 +31,17 @@ void search_field(app_t *app, float const *rect)
 }
 
 /*
+** the field of a search that frames its results one after the other:
+** Enter goes to the next one, Shift + Enter to the one before
+*/
+void search_find_field(app_t *app, float const *rect)
+{
+    search_field(app, rect);
+    if (app->wg->mode == WG_DRAW)
+        app->search.find = 1;
+}
+
+/*
 ** keys of the field; returns 1 if the event is used here
 */
 static int search_key(app_t *app, search_t *search, sfEvent const *event)
@@ -47,6 +58,10 @@ static int search_key(app_t *app, search_t *search, sfEvent const *event)
     }
     if (!search->focus)
         return 0;
+    if (enter && search->find) {
+        search->step = event->key.shift ? -1 : 1;
+        return 1;
+    }
     if (escape || enter)
         search->focus = 0;
     if (event->type == sfEvtTextEntered)

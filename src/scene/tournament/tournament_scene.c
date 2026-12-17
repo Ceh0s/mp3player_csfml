@@ -62,6 +62,9 @@ static void escape(app_t *app)
         scene->fmt_saving = NULL;
     else if (scene->renaming)
         tour_rename_end(app, 0);
+    else if (scene->find_open && (scene->mode == TOUR_BRACKET
+            || scene->mode == TOUR_VRS))
+        tour_find_close(app);
     else if (scene->mode == TOUR_BEDIT && scene->bedit.col_edit >= 0)
         tour_bedit_name_end(app, 0);
     else if (scene->mode == TOUR_BEDIT && !tour_bedit_deselect(app))
@@ -129,10 +132,13 @@ static void bracket_key(app_t *app, sfKeyCode code)
             * tour_column_w(&scene->stage));
 }
 
-static void key(app_t *app, sfKeyCode code)
+static void key(app_t *app, sfKeyEvent const *event)
 {
     tourscene_t *scene = app->tourscene;
+    sfKeyCode code = event->code;
 
+    if (tour_find_key(app, event))
+        return;
     if (code == sfKeyEscape) {
         escape(app);
         return;
@@ -221,7 +227,7 @@ void tour_event(app_t *app, sfEvent *event)
         text_input_n(app, scene->fmt_edit.name, TOURNEY_NAME,
             event->text.unicode);
     if (event->type == sfEvtKeyPressed)
-        key(app, event->key.code);
+        key(app, &event->key);
     if (event->type == sfEvtMouseWheelScrolled)
         wheel(app, &event->mouseWheelScroll);
     if (event->type == sfEvtMouseButtonReleased
@@ -264,6 +270,7 @@ void tour_update(app_t *app)
         scroll_update(app, &scene->bedit.list);
     }
     tour_sim_update(app);
+    tour_find_update(app);
     if (scene->navigate)
         scene->blink = (scene->blink + app->delta_us) % FOCUS_BLINK;
 }
@@ -275,7 +282,9 @@ void tour_draw(app_t *app)
         NULL);
     app->wg->mode = WG_DRAW;
     memset(&app->tourscene->hover, 0, sizeof(rank_t));
+    tour_find_begin(app);
     build(app);
+    tour_find_end(app);
     widget_tip_draw(app);
 }
 
@@ -313,6 +322,7 @@ void tour_destroy(app_t *app)
     free(scene->vrs_rows);
     free(scene->invited);
     free(scene->region_of);
+    free(scene->hits);
     plan_phases_free(&scene->plan_edit);
     plan_phases_free(&scene->draft_plan);
     format_clear(&scene->fmt);

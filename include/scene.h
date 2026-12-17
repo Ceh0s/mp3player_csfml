@@ -53,7 +53,9 @@ typedef struct scene_s {
 ** search field shared by the screens with a long list (one at a time,
 ** emptied when the screen changes): text typed, focus : 1 while it
 ** receives the keys, shown : 1 if the screen drew it at the last frame,
-** rect : where, changed : 1 after a change (cleared by the screen)
+** rect : where, changed : 1 after a change (cleared by the screen);
+** find : 1 if the field drawn finds the next result with Enter (it keeps
+** the keys), step : +1 (Enter) or -1 (Shift + Enter) not read yet
 */
 typedef struct search_s {
     char text[NAME_LEN];
@@ -61,6 +63,8 @@ typedef struct search_s {
     int shown;
     float rect[4];
     int changed;
+    int find;
+    int step;
 } search_t;
 
 /*
@@ -918,6 +922,18 @@ typedef enum rec_panel_e {
 } rec_panel_t;
 
 /*
+** a result of the search of a tournament (Ctrl+F): where it is in the
+** list that scrolls (y, h), key : what is drawn there (match, row, seed),
+** col : column of a match (-1 in a list)
+*/
+typedef struct find_hit_s {
+    float y;
+    float h;
+    int key;
+    int col;
+} find_hit_t;
+
+/*
 ** tournaments screen: list, creation, bracket of one, match in play
 ** draft : settings of the tournament being created (players unused),
 ** seed_cat : category of its seeding (CAT_TOTAL allowed)
@@ -1089,11 +1105,24 @@ typedef struct tourscene_s {
     for a phase launched), place_open : 1 while the list of the seeds of a
     phase is shown instead of its settings, place_edit : this list while it
     is drawn, cand_blocks : groups or parts of the phase before the one
-    being added */
+    being added; find_open : 1 while the search (Ctrl+F) is shown, find_cur
+    : its result framed (find_key : what it is), find_count : the number of
+    results at the last drawing, find_jump : 1 when the list must go to it,
+    find_sig : what was shown when the results were found (another tab or
+    view starts again from the first), hits : the results (tournament_find.c) */
     origins_t origins;
     int place_open;
     origins_t *place_edit;
     int cand_blocks;
+    int find_open;
+    int find_cur;
+    int find_key;
+    int find_count;
+    int find_jump;
+    int find_sig;
+    find_hit_t *hits;
+    int nb_hits;
+    int hits_cap;
 } tourscene_t;
 
 #endif
