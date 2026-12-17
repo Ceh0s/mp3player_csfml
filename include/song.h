@@ -113,6 +113,7 @@ typedef struct link_s {
 } link_t;
 
     #define NAME_LEN 256
+    #define VIDEO_ID 64
 
 /*
 ** an artist and its role, as edited in the edit screen
@@ -142,17 +143,73 @@ typedef struct playlist_s {
 ** (id from ALBUM_FIRST, kept while the album stays the same, so that the
 ** player can play it; name = the tag), core : the name cleaned (the same
 ** album written another way), artist : its main artist (0 = several:
-** a compilation); no year: the tag gives the date of the upload
+** a compilation); info : its page on YouTube Music if read (NULL if
+** not, album_fetch.c), tracks : the song of each of its tracks (NULL =
+** not in the library), found : how many are; list.songs is then in the
+** order of the tracks (album_order.c). The tag gives no year (only the
+** date of the upload), the page does
 */
     #define ALBUM_FIRST 1000000000
     #define ALBUM_ARTISTS 8
+    #define ALBUM_BROWSE 64
+
+/*
+** a track of an album on YouTube Music: video played (empty if none),
+** title, and its title cleaned (dup_core) to find it in the library
+*/
+typedef struct album_track_s {
+    char video[VIDEO_ID];
+    char *title;
+    char core[NAME_LEN];
+} album_track_t;
+
+/*
+** what the page of an album on YouTube Music gave (album_tracks.tsv),
+** found by the cleaned tag and the main artist of the album: browse :
+** id of its page ("-" if not found), year : of its release (0 if
+** unknown), tried : date of the search, tracks : in their order
+*/
+typedef struct album_info_s {
+    char *core;
+    int artist;
+    char browse[ALBUM_BROWSE];
+    int year;
+    long tried;
+    album_track_t *tracks;
+    int nb;
+    struct album_info_s *next;
+} album_info_t;
 
 typedef struct album_s {
     playlist_t list;
     char *core;
     int artist;
+    album_info_t *info;
+    struct song_s **tracks;
+    int found;
     struct album_s *next;
 } album_t;
+
+/*
+** search of an album on YouTube Music (album_fetch.c), by curl in a child
+** process, one at a time: pid (0 = none), step : ALBUM_STEP_NEXT (page
+** of a song of the album: gives the id of the album's page) then
+** ALBUM_STEP_BROWSE (that page), core / artist : the album searched,
+** browse : id of its page, curl : 0 not looked for, 1 found, -1 missing,
+** rest_us : time before the next search
+*/
+    #define ALBUM_STEP_NEXT 1
+    #define ALBUM_STEP_BROWSE 2
+
+typedef struct album_job_s {
+    int pid;
+    int step;
+    char *core;
+    int artist;
+    char browse[ALBUM_BROWSE];
+    int curl;
+    long rest_us;
+} album_job_t;
 
 /*
 ** a present song with an album tag, while the albums are made:
@@ -266,7 +323,6 @@ typedef struct sort_item_s {
     int known;
 } sort_item_t;
 
-    #define VIDEO_ID 64
     #define COVER_SIG 16
     #define SUGGEST_MAX 12
     #define SUG_VISIBLE 0
@@ -677,6 +733,7 @@ typedef struct library_s {
     elo_t *elo;
     playlist_t *playlists;
     album_t *albums;
+    album_info_t *album_infos;
     board_t *boards;
     view_sort_t *sorts;
     rejected_t *rejected;
@@ -708,6 +765,7 @@ typedef struct library_s {
     int next_plan;
     int envelopes_changed;
     int loudness_changed;
+    int albums_changed;
     song_t **present;
     int nb;
     int next_song;

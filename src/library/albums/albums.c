@@ -38,6 +38,7 @@ void albums_free(album_t *album)
         next = album->next;
         free(album->list.name);
         free(album->list.songs);
+        free(album->tracks);
         free(album->core);
         free(album);
         album = next;
@@ -144,6 +145,7 @@ void albums_build(library_t *lib)
         status = album_find(lib, &list, run + i, len);
     }
     if (run && status == 0) {
+        album_order(lib, list);
         albums_free(lib->albums);
         lib->albums = list;
     } else

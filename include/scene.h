@@ -108,12 +108,27 @@ typedef struct nowscene_s {
     #define ALBUM_LIST_X 640
     #define ALBUM_ROW 64
 
+/*
+** a line of an open album: a song, its track on YouTube Music if known;
+** song NULL = a track missing from the library (album_page.c)
+*/
+typedef struct album_row_s {
+    song_t *song;
+    album_track_t const *track;
+} album_row_t;
+
+/*
+** view : songs of the album open, rows : its lines (tracks in their
+** order, missing ones included, then the songs not on its page)
+*/
 typedef struct albumscene_s {
     sfTexture *bg_texture;
     sfSprite *bg;
     scroll_t list;
     song_t **view;
     int nb_view;
+    album_row_t *rows;
+    int nb_rows;
     rank_t hover;
 } albumscene_t;
 

@@ -11,28 +11,6 @@
 
 #include "mp3player.h"
 
-static char *read_file(char const *path)
-{
-    FILE *file = fopen(path, "r");
-    char *buf = NULL;
-    long size = 0;
-
-    if (!file)
-        return NULL;
-    fseek(file, 0, SEEK_END);
-    size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    buf = size > 0 ? malloc(size + 1) : NULL;
-    if (buf && fread(buf, 1, size, file) != (size_t)size) {
-        free(buf);
-        buf = NULL;
-    }
-    if (buf)
-        buf[size] = '\0';
-    fclose(file);
-    return buf;
-}
-
 /*
 ** a value of the page, up to its closing quote
 */
@@ -111,7 +89,7 @@ static char *swap_item(app_t *app, char *like)
 */
 int swap_read(app_t *app)
 {
-    char *buf = read_file(DL_SWAP_FILE);
+    char *buf = file_read(DL_SWAP_FILE);
     char *like = buf ? strstr(buf, DL_LIKE_KEY) : NULL;
     char *token = NULL;
 

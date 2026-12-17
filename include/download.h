@@ -26,6 +26,7 @@
     #define DL_SWAP_FILE "data/ytm_page.json"
     #define DL_YTM_SITE "https://music.youtube.com"
     #define DL_YTM_API DL_YTM_SITE "/youtubei/v1/browse?prettyPrint=false"
+    #define DL_YTM_NEXT DL_YTM_SITE "/youtubei/v1/next?prettyPrint=false"
     #define DL_YTM_CLIENT_1 "{\"context\":{\"client\":{\"clientName\":"
     #define DL_YTM_CLIENT_2 "\"WEB_REMIX\",\"clientVersion\":"
     #define DL_YTM_CLIENT_3 "\"1.20251101.01.00\","

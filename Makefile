@@ -271,6 +271,10 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/albums/album_songs.c\
 		src/library/albums/album_find.c\
 		src/library/albums/albums.c\
+		src/library/albums/album_infos.c\
+		src/library/albums/album_json.c\
+		src/library/albums/album_fetch.c\
+		src/library/albums/album_order.c\
 		src/scene/albums/albums_scene.c\
 		src/scene/albums/albums_grid.c\
 		src/scene/albums/album_page.c\
@@ -365,6 +369,7 @@ SRC_DATA	=	src/data/db_all.c\
 		src/data/db_tournaments.c\
 		src/data/db_tournaments_save.c\
 		src/data/db_dups.c\
+		src/data/db_album_tracks.c\
 		src/data/db_elo.c\
 		src/data/db_merge.c\
 		src/data/db_migrate.c\
@@ -388,6 +393,7 @@ SRC_DATA	=	src/data/db_all.c\
 		src/data/tsv.c
 
 SRC_UTILS	=	src/utils/str_split.c\
+		src/utils/file_read.c\
 		src/utils/str_utils.c\
 		src/utils/text_input.c\
 		src/utils/text_caret.c\

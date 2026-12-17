@@ -29,7 +29,8 @@ l'en-tête Epitech avec une description utile, pas de variable globale non `cons
 `ffmpeg`), installé à part (`sudo pacman -S yt-dlp`). Ce n'est pas une bibliothèque liée :
 sans lui, l'appli fonctionne et l'écran de téléchargement l'indique. De même, `curl`
 (présent sur Arch, pacman en dépend) lit les pages d'une playlist sur YouTube Music ;
-sans lui, aucune vidéo n'est remplacée (voir Téléchargement). `ffmpeg` mesure aussi
+sans lui, aucune vidéo n'est remplacée (voir Téléchargement) et les albums restent
+triés par titre. `ffmpeg` mesure aussi
 l'intensité des fichiers (égalisation, `loudness.c`) ; sans lui, tout est joué tel quel.
 
 ### Textes de l'interface (depuis le 2026-11-25)
@@ -227,7 +228,10 @@ src/download/          téléchargement par yt-dlp : lancement (liste ou vidéo)
                        lecture des pages : swap_parse.c)
 src/library/           chargement / rafraîchissement / destruction de la bibliothèque
     albums/            albums trouvés dans les tags (voir phase 4.67), refaits à
-                       chaque library_refresh, jamais enregistrés
+                       chaque library_refresh, jamais enregistrés ; ordre des
+                       pistes et année lus sur YouTube Music (album_fetch.c,
+                       réponses : album_json.c, rattachement : album_order.c,
+                       album_tracks.tsv : album_infos.c ; phase 4.68)
     file/              fichiers sur disque : validation mp3, empreinte audio, scan du
                        dossier, durées, fichiers au son identique à un autre
                        (same_files.c : même empreinte, gardés à part), oubli des
@@ -584,6 +588,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `song_notes.tsv` | où et quand une musique a été trouvée (id brut, deux textes libres) |
 | `playlist_history.tsv` | périodes d'une musique dans une playlist : playlist, id brut, début (0 = inconnu), fin (0 = en cours, -1 = inconnue), origine du début (unknown/auto/import/hand), « depuis le début » (auto/yes/no) |
 | `video_aliases.tsv` | vidéo gardée par une playlist du site → vidéo jouée à sa place (lue à la synchronisation, sert à l'import Takeout) |
+| `album_tracks.tsv` | pistes des albums lues sur YouTube Music : ligne `album` (tag nettoyé, artiste principal (0 = compilation), id de la page `MPREb_…` ou `-` si introuvable, année ou 0, date de l'essai), puis une ligne `track` par piste dans l'ordre (mêmes clés, vidéo jouée ou `-`, titre) ; écrit avec les sauvegardes quand un album a été cherché |
 | `excluded.tsv` | vidéos exclues, jamais retéléchargées : id, date, titre, archivée (absente des anciens fichiers) |
 | `unavailable.tsv` | anciennes versions de titres republiés (seul « This video is not available », souvent Home, NCS…) : id, date, titre, ligne d'erreur de yt-dlp, archivée (« Vider la liste », absente des anciens fichiers) ; sautées aux téléchargements suivants, « Retenter » dans l'onglet « Indisponibles » ; les autres échecs sont retentés |
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
@@ -654,6 +659,26 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.68 — Ordre des pistes des albums (faite)
+Plan : demande de l'auteur du 2026-12-17 (récupérer l'ordre comme celui d'une playlist).
+- **Récupération** (`album_fetch.c`, toute seule, en tâche de fond comme `loudness.c` : un
+  `curl` à la fois, suivi à chaque tick, jamais pendant un téléchargement, 2 s entre deux
+  albums) : `youtubei/v1/next` sur la vidéo d'un titre de l'album (une auto-générée
+  d'abord) donne l'id de la page de l'album (`MPREb_…`), puis `youtubei/v1/browse` sur
+  cette page donne l'année (en-tête « Album • 2005 ») et les pistes dans l'ordre (titre,
+  `videoId` de `playlistItemData`), réponse écrite dans `data/ytm_album.json` puis
+  effacée. Gardé dans `album_tracks.tsv` (jamais redemandé) ; échec réseau : rien
+  d'écrit, nouvel essai 5 min après ; album sans page : `-`, retenté après 30 jours.
+- **Rattachement** (`album_order.c`, dans `albums_build`) : un titre est la piste dont
+  la vidéo est celle d'un de ses fichiers (ou jouée à sa place, `video_aliases.tsv`),
+  sinon dont le titre a le même cœur (`dup_core`) : la vidéo d'un album diffère souvent
+  de celle téléchargée. `list.songs` suit les pistes, les titres absents de la page
+  après ; le lecteur joue donc l'album dans l'ordre.
+- **Écran** : pistes manquantes en gris à leur place (ni pochette ni clic), « 2005 ·
+  2 / 15 titres · 8 min », « 2 / 15 titres » aussi sur la grille.
+  Mesuré sur la bibliothèque : 33 albums sur 34 trouvés en 100 s (« The Losers Club »
+  n'a pas de page).
+
 ### Phase 4.67 — Fermeture pendant un téléchargement, albums (`Features_and_bugs.md` du 2026-12-17, faite)
 Un commit par point :
 - **Fermeture** : un téléchargement en cours (`download.queue` non vide) demande aussi
@@ -668,9 +693,9 @@ Un commit par point :
   sur la bibliothèque : 34 albums, 0,9 ms. Les homonymes (« Voodoo » de Lil Texas et de
   Martin Garrix) restent des singles. `album_t.list` est une playlist (id à partir de
   `ALBUM_FIRST`, gardé tant que l'album est retrouvé) : le lecteur la joue
-  (`playlist_or_album`) ; son tri n'est pas écrit dans `playlist_sorts.tsv`. Ordre des
-  titres = par titre (les tags n'ont pas de numéro de piste) ; pas d'année (le tag donne
-  la date de mise en ligne).
+  (`playlist_or_album`) ; son tri n'est pas écrit dans `playlist_sorts.tsv`. Les tags
+  n'ont ni numéro de piste ni année de sortie (seulement la date de mise en ligne) :
+  ordre et année viennent de YouTube Music (phase 4.68).
 
 ### Phase 4.66 — Tri sur plusieurs colonnes, Ctrl+F (faite)
 Plan : `docs/plans/phase_4.66_tri_multiple_recherche.md` (`Features_and_bugs.md` du

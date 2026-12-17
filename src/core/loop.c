@@ -127,6 +127,7 @@ static void update(app_t *app)
     player_update(app);
     download_poll(app);
     loudness_poll(app);
+    album_fetch_poll(app);
     if (scenes[app->scene].update)
         scenes[app->scene].update(app);
     keep_arena(app);

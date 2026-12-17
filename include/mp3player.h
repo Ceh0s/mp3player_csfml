@@ -94,6 +94,8 @@
     #define SOURCES_DB "data/playlist_sources.tsv"
     #define ENVELOPES_DB "data/envelopes.tsv"
     #define LOUDNESS_DB "data/loudness.tsv"
+    #define ALBUM_TRACKS_DB "data/album_tracks.tsv"
+    #define ALBUM_PAGE_FILE "data/ytm_album.json"
     #define NOT_DUPS_DB "data/not_duplicates.tsv"
     #define TOURNEYS_DB "data/tournaments.tsv"
     #define TOURNEY_PLAYERS_DB "data/tournament_players.tsv"
@@ -140,6 +142,7 @@
     #define SOURCES_COLUMNS "playlist_id\turl\tmin_s\tmax_s\treport_absent"
     #define ENVELOPES_COLUMNS "hash\tenvelope"
     #define LOUDNESS_COLUMNS "hash\tlufs"
+    #define ALBUM_TRACKS_COLUMNS "kind\talbum\tartist\tpage_or_video\tyear_or_title\tdate"
     #define NOT_DUPS_COLUMNS "song_a\tsong_b"
     #define TIES_COLUMNS "board\tkind\tid\tposition"
     #define TOURNEYS_COLS_1 "id\tname\tkind\tboard\tdraw\tseeding"
@@ -306,6 +309,8 @@ void albums_destroy(app_t *app);
 void albums_grid(app_t *app);
 void album_page(app_t *app);
 int album_show(app_t *app, int id);
+void album_rows(app_t *app);
+void album_count_text(album_t const *album, int nb, char *out, int size);
 int settings_init(app_t *app);
 void settings_event(app_t *app, sfEvent *event);
 void settings_draw(app_t *app);
@@ -749,6 +754,7 @@ int download_start(app_t *app, char const *text, dl_options_t const *opt);
 int download_begin(app_t *app, char **queue, dl_options_t const *opt);
 int download_launch(app_t *app, char const *url, dl_step_t step);
 int program_found(char const *name);
+char *file_read(char const *path);
 void swap_exec(download_t const *dl, char const *url);
 void download_list_done(app_t *app, int success);
 void download_swap_done(app_t *app, int success);
@@ -1093,6 +1099,18 @@ void albums_build(library_t *lib);
 void albums_free(album_t *album);
 album_t *album_by_id(library_t *lib, int id);
 playlist_t *playlist_or_album(library_t *lib, int id);
+album_info_t *album_info_find(library_t *lib, char const *core, int artist);
+album_info_t *album_info_add(library_t *lib, char const *core, int artist);
+int album_track_add(album_info_t *info, char const *video,
+    char const *title);
+void album_infos_free(library_t *lib);
+void album_order(library_t *lib, album_t *list);
+void album_fetch_poll(app_t *app);
+void album_fetch_cancel(app_t *app);
+int album_page_read(album_info_t *info, char *name, size_t size);
+int album_next_read(char *browse, size_t size);
+void db_parse_album_track(library_t *lib, char **fields, int nb);
+int db_save_album_tracks(library_t *lib);
 void dup_artists(library_t *lib, song_t const *song, char const *prefix,
     char *out);
 int dup_artists_meet(char const *a, char const *b);

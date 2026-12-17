@@ -9,27 +9,71 @@
 
 #include "mp3player.h"
 
+static int seen_in_tracks(album_t const *album, song_t const *song)
+{
+    for (int t = 0; album->info && t < album->info->nb; t++)
+        if (album->tracks[t] == song)
+            return 1;
+    return 0;
+}
+
 /*
-** id 0 shows every album; an album no longer found too; returns 84 if
-** the memory is full
+** the tracks of the album in their order (the missing ones too), then
+** its songs that are not on its page
+*/
+static void make_rows(albumscene_t *scene, album_t const *album)
+{
+    int size = scene->nb_view + (album->info ? album->info->nb : 0);
+
+    scene->rows = malloc(sizeof(album_row_t) * (size + 1));
+    if (!scene->rows)
+        return;
+    for (int t = 0; album->info && t < album->info->nb; t++) {
+        scene->rows[scene->nb_rows].song = album->tracks[t];
+        scene->rows[scene->nb_rows].track = &album->info->tracks[t];
+        scene->nb_rows++;
+    }
+    for (int i = 0; i < scene->nb_view; i++)
+        if (!seen_in_tracks(album, scene->view[i])) {
+            scene->rows[scene->nb_rows].song = scene->view[i];
+            scene->rows[scene->nb_rows].track = NULL;
+            scene->nb_rows++;
+        }
+}
+
+/*
+** the songs and lines of the album open made again, the place in the
+** list kept (its tracks were just read on YouTube Music)
+*/
+void album_rows(app_t *app)
+{
+    albumscene_t *scene = app->albums;
+    album_t *album = album_by_id(app->lib, app->album_open);
+
+    free(scene->view);
+    free(scene->rows);
+    scene->view = NULL;
+    scene->rows = NULL;
+    scene->nb_view = 0;
+    scene->nb_rows = 0;
+    if (!album)
+        return;
+    scene->view = malloc(sizeof(song_t *) * (app->lib->nb + 1));
+    if (!scene->view)
+        return;
+    scene->nb_view = playlist_sorted_view(app->lib, &album->list,
+        scene->view);
+    make_rows(scene, album);
+}
+
+/*
+** id 0 shows every album; an album no longer found too
 */
 int album_show(app_t *app, int id)
 {
-    albumscene_t *scene = app->albums;
-    album_t *album = album_by_id(app->lib, id);
-
-    free(scene->view);
-    scene->view = NULL;
-    scene->nb_view = 0;
-    scroll_jump(&scene->list, 0);
-    app->album_open = album ? id : 0;
-    if (!album)
-        return 0;
-    scene->view = malloc(sizeof(song_t *) * (app->lib->nb + 1));
-    if (!scene->view)
-        return 84;
-    scene->nb_view = playlist_sorted_view(app->lib, &album->list,
-        scene->view);
+    scroll_jump(&app->albums->list, 0);
+    app->album_open = album_by_id(app->lib, id) ? id : 0;
+    album_rows(app);
     return 0;
 }
 
@@ -112,6 +156,7 @@ void albums_destroy(app_t *app)
     if (app->albums->bg_texture)
         sfTexture_destroy(app->albums->bg_texture);
     free(app->albums->view);
+    free(app->albums->rows);
     free(app->albums);
     app->albums = NULL;
 }

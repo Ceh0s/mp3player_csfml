@@ -20,15 +20,30 @@ static int count_albums(library_t *lib)
 }
 
 /*
+** "15 titres", or "6 / 15 titres" when the library has only some of the
+** tracks of the album (nb : songs of the album in the library)
+*/
+void album_count_text(album_t const *album, int nb, char *out, int size)
+{
+    if (album->info && album->found < album->info->nb)
+        snprintf(out, size, "%d / %d titres", album->found,
+            album->info->nb);
+    else
+        snprintf(out, size, "%d titres", nb);
+}
+
+/*
 ** "C418 · 15 titres", or several artists
 */
 static void artist_line(app_t *app, album_t const *album, char *out,
     int size)
 {
     artist_t *artist = artist_by_id(app->lib, album->artist);
+    char count[64];
 
-    snprintf(out, size, "%s · %d titres", artist ? artist->name
-        : "Artistes variés", album->list.nb);
+    album_count_text(album, album->list.nb, count, sizeof(count));
+    snprintf(out, size, "%s · %s", artist ? artist->name
+        : "Artistes variés", count);
 }
 
 static void card(app_t *app, album_t const *album, float x, float y)
