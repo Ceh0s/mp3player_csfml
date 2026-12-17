@@ -2,9 +2,9 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** closing the app while a music plays asks first: a window over any
-** screen takes every event, its cursor on "Annuler" (arrows, Enter;
-** Escape cancels); nothing is asked when no music plays
+** closing the app while a music plays or a download runs asks first:
+** a window over any screen takes every event, its cursor on "Annuler"
+** (arrows, Enter; Escape cancels); nothing is asked otherwise
 */
 
 #include "mp3player.h"
@@ -17,9 +17,19 @@ static int is_playing(sfMusic *music)
     return music && sfMusic_getStatus(music) == sfPlaying;
 }
 
+/*
+** a download runs while its queue of links is not empty (download_cancel
+** stops yt-dlp when the app closes)
+*/
+static int is_downloading(app_t *app)
+{
+    return app->download.queue != NULL;
+}
+
 void app_quit(app_t *app)
 {
-    if (!is_playing(app->player->music) && !is_playing(app->player->preview)) {
+    if (!is_playing(app->player->music) && !is_playing(app->player->preview)
+        && !is_downloading(app)) {
         sfRenderWindow_close(app->window);
         return;
     }
@@ -79,6 +89,8 @@ void quit_draw(app_t *app)
 
     if (app->quit_ask == QUIT_NO)
         return;
+    if (is_downloading(app))
+        text = "Un téléchargement est en cours. Quitter ?";
     app->wg->mode = WG_DRAW;
     widget_rect(app, (float [4]){view.left, view.top, view.width,
         view.height}, &shade);
