@@ -53,6 +53,8 @@ typedef enum page_key_e {
 ** of their songs (elo_mean.c, only when arena.kind is KIND_ARTIST)
 ** catlist : list of the categories and window of their description
 ** library_keep : place and search of the library when it was left
+** album_open : id of the album shown by the albums screen, shown again
+** when coming back from a page (0 = every album)
 ** edit_artist : artist whose page the edit scene opens on (no song)
 ** dl_range : duration range typed last on the download screen (seconds,
 ** -1 = no limit), kept until the app closes
@@ -111,6 +113,7 @@ struct app_s {
     dupscene_t *dupscene;
     setscene_t *settings;
     nowscene_t *now;
+    albumscene_t *albums;
     statscene_t *stats;
     tourscene_t *tourscene;
     int tourney_open;
@@ -131,6 +134,7 @@ struct app_s {
     long dup_since;
     int library_tab;
     library_keep_t library_keep;
+    int album_open;
     arena_t arena;
     search_t search;
     stats_opt_t stats_opt;

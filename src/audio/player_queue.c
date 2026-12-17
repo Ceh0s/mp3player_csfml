@@ -2,8 +2,8 @@
 ** EPITECH PROJECT, 2025
 ** mp3player
 ** File description:
-** queue of the player: the songs of the playlist being played, in its
-** order ("Tous les titres" = every present song), only those matching
+** queue of the player: the songs of the playlist (or album) being
+** played, in its order ("Tous les titres" = every present song), only those matching
 ** the search of the library when the song was chosen (filter), in a
 ** random order if asked (player_shuffle.c)
 */
@@ -32,7 +32,7 @@ static void order(app_t *app, song_t **queue, int nb, int keep)
 static int queue_build(app_t *app, int keep)
 {
     player_t *player = app->player;
-    playlist_t *playlist = playlist_by_id(app->lib, player->playlist_id);
+    playlist_t *playlist = playlist_or_album(app->lib, player->playlist_id);
     song_t **queue = malloc(sizeof(song_t *) * (app->lib->nb + 1));
     int nb = 0;
 

@@ -33,7 +33,9 @@ const scene_t scenes[NB_SCENES] = {
     {TOURNAMENT, &tour_init, &tour_event, &tour_update, &tour_draw,
         &tour_layout, &tour_destroy},
     {NOW_PLAYING, &now_init, &now_event, &now_update, &now_draw,
-        &now_layout, &now_destroy}
+        &now_layout, &now_destroy},
+    {ALBUMS, &albums_init, &albums_event, &albums_update, &albums_draw,
+        &albums_layout, &albums_destroy}
 };
 
 /*

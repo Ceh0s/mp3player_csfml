@@ -268,6 +268,12 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/duplicates/dup_clean.c\
 		src/library/duplicates/dup_core.c\
 		src/library/duplicates/dup_find.c\
+		src/library/albums/album_songs.c\
+		src/library/albums/album_find.c\
+		src/library/albums/albums.c\
+		src/scene/albums/albums_scene.c\
+		src/scene/albums/albums_grid.c\
+		src/scene/albums/album_page.c\
 		src/library/duplicates/dup_groups.c\
 		src/library/duplicates/envelopes.c\
 		src/library/duplicates/not_dup.c\

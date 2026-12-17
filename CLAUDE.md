@@ -52,8 +52,8 @@ l'interface les exemples donnés par l'auteur pour expliquer une demande.
 main.c
 include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t, ranking_t,
            pledit_t, boards_t, dlscene_t, dupscene_t, setscene_t, selection_t,
-           tourscene_t)  song.h
-           (song_t, fprint_t, artist_t, link_t, playlist_t, board_t, rule_t, rejected_t,
+           tourscene_t, albumscene_t)  song.h
+           (song_t, fprint_t, artist_t, link_t, playlist_t, album_t, album_song_t, board_t, rule_t, rejected_t,
            source_t, note_t, period_t, video_alias_t, envelope_t, not_dup_t, dup_info_t, dup_pair_t, like_t, tie_order_t,
            suggest_t, sug_state_t, settings_t, library_t, id3_tag_t)  tournament.h
            (tournament_t, format_t, phase_t, tgame_t, tmatch_t, tplace_t, stage_t,
@@ -64,7 +64,8 @@ include/   app.h (app_t)  scene.h (scènes, home_t, libscene_t, edit_t, battle_t
            player.h  ui.h (ui_def_t, ui_t, widgets_t, image_t)  mp3player.h (constantes,
            prototypes)
 src/core/              création/destruction de l'app, instance unique,
-                       confirmation de fermeture (quit_ask.c),
+                       confirmation de fermeture (quit_ask.c : musique en cours
+                       ou téléchargement),
                        raccourcis réglables (shortcuts.c),
                        boucle à tick, fenêtre, vue, signaux,
                        nom affiché d'une touche (key_names.c),
@@ -75,6 +76,10 @@ src/core/              création/destruction de l'app, instance unique,
 src/scene/             table des scènes
     now/               « En écoute » (Q) : titre en cours en grand, file de
                        lecture, barre de lecture
+    albums/            « Albums » (bouton de la bibliothèque) : pochettes
+                       (albums_grid), album ouvert (album_page : Lire /
+                       Aléatoire, clic = jouer l'album depuis ce titre, clic
+                       droit = sa page ; app->album_open gardé au retour)
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
                        Tournois / Classements / Statistiques / Doublons / Paramètres)
     library/           liste des musiques + barre de lecture (pochette du titre en
@@ -221,6 +226,8 @@ src/download/          téléchargement par yt-dlp : lancement (liste ou vidéo)
                        vidéo jouée à la place par YouTube Music (download_swap.c,
                        lecture des pages : swap_parse.c)
 src/library/           chargement / rafraîchissement / destruction de la bibliothèque
+    albums/            albums trouvés dans les tags (voir phase 4.67), refaits à
+                       chaque library_refresh, jamais enregistrés
     file/              fichiers sur disque : validation mp3, empreinte audio, scan du
                        dossier, durées, fichiers au son identique à un autre
                        (same_files.c : même empreinte, gardés à part), oubli des
@@ -313,7 +320,7 @@ src/utils/             UTF-8 (pas à pas : utf8_step.c), chaînes, découpage en
                        saisie de texte au curseur (text_caret.c : flèches, Début, Fin,
                        Suppr, Maj = sélection, Ctrl = mot par mot ; text_input.c :
                        Ctrl+A / C / X / V, la frappe remplace la sélection)
-assets/       atlas.png (46 icônes 256 px sur 10 colonnes : contours, puis les mêmes
+assets/       atlas.png (47 icônes 256 px sur 10 colonnes : contours, puis les mêmes
               en disque plein à l'indice + NB_ICONS, enum icon_e de ui.h ; refait par
               tools/atlas/make_atlas.sh), fonds JPEG, font.ttf,
               font_jp.otf (Noto Sans JP Medium, licence OFL : japonais, chinois,
@@ -646,6 +653,24 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.67 — Fermeture pendant un téléchargement, albums (`Features_and_bugs.md` du 2026-12-17, faite)
+Un commit par point :
+- **Fermeture** : un téléchargement en cours (`download.queue` non vide) demande aussi
+  « Annuler / Continuer » (`app_quit`).
+- **Albums** (`src/library/albums/`, calculés, jamais enregistrés) : tag album d'origine
+  (`song_t.album`, écrit par yt-dlp pour les versions de YouTube Music), sinon celui
+  d'une musique fusionnée dedans. Par tag nettoyé (`dup_clean`) : les titres qui
+  partagent un artiste principal sont groupés ; un groupe de 2 titres ou plus est un
+  album, sauf si chaque titre (sans parenthèses, `dup_core`) est le nom de l'album (un
+  single et ses versions : « All I Need » + « Extended Mix ») ; les titres restés seuls
+  au titre différent, à 2 ou plus, forment une compilation (« Artistes variés »). Mesuré
+  sur la bibliothèque : 34 albums, 0,9 ms. Les homonymes (« Voodoo » de Lil Texas et de
+  Martin Garrix) restent des singles. `album_t.list` est une playlist (id à partir de
+  `ALBUM_FIRST`, gardé tant que l'album est retrouvé) : le lecteur la joue
+  (`playlist_or_album`) ; son tri n'est pas écrit dans `playlist_sorts.tsv`. Ordre des
+  titres = par titre (les tags n'ont pas de numéro de piste) ; pas d'année (le tag donne
+  la date de mise en ligne).
 
 ### Phase 4.66 — Tri sur plusieurs colonnes, Ctrl+F (faite)
 Plan : `docs/plans/phase_4.66_tri_multiple_recherche.md` (`Features_and_bugs.md` du

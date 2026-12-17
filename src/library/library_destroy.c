@@ -72,6 +72,7 @@ void library_destroy(library_t *lib)
     destroy_links(lib->links);
     elo_clear(lib);
     playlist_remove(lib, NULL);
+    albums_free(lib->albums);
     sort_remove(lib, -1);
     board_remove(lib, NULL);
     destroy_videos(lib);

@@ -98,14 +98,20 @@ static void open_board(app_t *app)
 
 /*
 ** shortcuts (icons) to the download, statistics, battle and rankings
-** screens (those two on the playlist of the tab); a playlist linked to an address can be downloaded again (its
-** address is shown over the icon)
+** screens (those two on the playlist of the tab); a playlist linked to an
+** address can be downloaded again (its address is shown over the icon);
+** "Albums" opens the albums found in the tags, all of them
 */
 static void shortcuts(app_t *app)
 {
     float sync[4] = {1505, 20, 56, 56};
     source_t *src = source_get(app->lib, app->libscene->playlist_id);
 
+    if (widget_icon_button(app, (float [4]){810, 20, 220, 56}, ICON_ALBUM,
+            "Albums")) {
+        app->album_open = 0;
+        scene_open(app, ALBUMS);
+    }
     if (src && widget_icon_tip(app, sync, ICON_SYNC, src->url)) {
         app->sync_playlist = src->playlist_id;
         scene_open(app, DOWNLOAD);

@@ -74,8 +74,9 @@ int db_save_sorts(library_t *lib)
     if (!file)
         return 84;
     for (view_sort_t *sort = lib->sorts; sort; sort = sort->next)
-        fprintf(file, "%d\t%s\t%s\n", sort->playlist_id,
-            sort_def(sort->key)->name, sort->desc ? "desc" : "asc");
+        if (sort->playlist_id < ALBUM_FIRST)
+            fprintf(file, "%d\t%s\t%s\n", sort->playlist_id,
+                sort_def(sort->key)->name, sort->desc ? "desc" : "asc");
     if (tsv_commit(file, SORTS_DB) == 84)
         return 84;
     return save_custom(lib);

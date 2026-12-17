@@ -36,6 +36,7 @@ typedef enum scene_id_e {
     STATS,
     TOURNAMENT,
     NOW_PLAYING,
+    ALBUMS,
     NB_SCENES
 } scene_id_t;
 
@@ -92,6 +93,29 @@ typedef struct nowscene_s {
     int jumped;
     rank_t hover;
 } nowscene_t;
+
+/*
+** "Albums" (from the library): the albums found in the tags (albums.c)
+** as covers, or the songs of the one open (app->album_open);
+** list : scroll of the covers or of the songs, view / nb_view : the
+** songs of the album open, hover : the song under the mouse
+*/
+    #define ALBUM_X 130
+    #define ALBUM_TOP 120
+    #define ALBUM_COLS 6
+    #define ALBUM_CARD_W 280
+    #define ALBUM_CARD_H 330
+    #define ALBUM_LIST_X 640
+    #define ALBUM_ROW 64
+
+typedef struct albumscene_s {
+    sfTexture *bg_texture;
+    sfSprite *bg;
+    scroll_t list;
+    song_t **view;
+    int nb_view;
+    rank_t hover;
+} albumscene_t;
 
 typedef struct home_s {
     sfTexture *bg_texture;

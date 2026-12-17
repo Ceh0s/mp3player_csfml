@@ -19,3 +19,4 @@ dice
 skip
 ban
 bracket
+album

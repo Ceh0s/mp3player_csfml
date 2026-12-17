@@ -64,7 +64,7 @@ static int own_escape(app_t *app)
         return app->settings && app->settings->wait_key;
     return scene == EDIT || scene == BOARDS || scene == DOWNLOAD
         || scene == RANKING || scene == LIBRARY || scene == STATS
-        || scene == TOURNAMENT;
+        || scene == TOURNAMENT || scene == ALBUMS;
 }
 
 static void global_event(app_t *app, sfEvent *event)

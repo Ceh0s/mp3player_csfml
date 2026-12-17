@@ -137,6 +137,42 @@ typedef struct playlist_s {
 } playlist_t;
 
 /*
+** an album found in the tags (albums.c, album_find.c): never saved, made
+** again after each change of the songs. list : its songs as a playlist
+** (id from ALBUM_FIRST, kept while the album stays the same, so that the
+** player can play it; name = the tag), core : the name cleaned (the same
+** album written another way), artist : its main artist (0 = several:
+** a compilation); no year: the tag gives the date of the upload
+*/
+    #define ALBUM_FIRST 1000000000
+    #define ALBUM_ARTISTS 8
+
+typedef struct album_s {
+    playlist_t list;
+    char *core;
+    int artist;
+    struct album_s *next;
+} album_t;
+
+/*
+** a present song with an album tag, while the albums are made:
+** name : its tag, or that of a song merged into it (NULL if none),
+** core : the name cleaned, single : its title is the name of the album,
+** artists : its main artists, order : its place in lib->present (title
+** order), group : index of the song it is grouped with (album_find.c)
+*/
+typedef struct album_song_s {
+    song_t *song;
+    char const *name;
+    char core[NAME_LEN];
+    int single;
+    int artists[ALBUM_ARTISTS];
+    int nb_artists;
+    int order;
+    int group;
+} album_song_t;
+
+/*
 ** like (value 1) or dislike (-1) of a song (raw id) or an artist
 */
 typedef struct like_s {
@@ -640,6 +676,7 @@ typedef struct library_s {
     link_t *links;
     elo_t *elo;
     playlist_t *playlists;
+    album_t *albums;
     board_t *boards;
     view_sort_t *sorts;
     rejected_t *rejected;
@@ -677,6 +714,7 @@ typedef struct library_s {
     int next_artist;
     int next_playlist;
     int next_board;
+    int next_album;
     int migrated;
     int cats_merged;
 } library_t;

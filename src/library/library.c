@@ -78,6 +78,7 @@ int library_refresh(library_t *lib)
     if (build_present(lib) == 84)
         return 84;
     library_fill_durations(lib);
+    albums_build(lib);
     return 0;
 }
 
