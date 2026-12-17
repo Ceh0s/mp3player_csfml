@@ -18,6 +18,7 @@ void tour_draft_plan_set(tourscene_t *scene, tplan_t const *plan)
     plan_phases_free(&scene->draft_plan);
     memset(&scene->draft_plan, 0, sizeof(tplan_t));
     scene->draft_phase = -1;
+    scroll_jump(&scene->plan_rows, 0);
     if (plan && plan_copy(&scene->draft_plan, plan) == 84)
         plan_phases_free(&scene->draft_plan);
 }

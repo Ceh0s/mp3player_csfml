@@ -6,8 +6,9 @@
 ** list (copy, removal in two clicks), and on the right its name, its
 ** players, its phases (format chosen by < >, settings shown by a click
 ** on it, where the format is also chosen by < > or in the list of all, its own tier, entrants by - +, its players and those it sends
-** to the next one, set by - + for an elimination, the last one removed,
-** one added:
+** to the next one, set by - + for an elimination, any one removed, as
+** many as wanted by - N +, dragged to another place
+** (tournament_plan_drag.c), in a list that scrolls:
 ** also the phases of a tournament being created) and "Enregistrer"
 */
 
@@ -15,10 +16,8 @@
 
 static const sfColor gray = {180, 180, 180, 255};
 
-    #define EDIT_X 1000
-    #define PLAN_TOP 330
-    #define PLAN_ROW 60
-    #define PLAN_MAX 7
+    #define EDIT_X PLAN_X
+    #define PLAN_MAX 64
 
 /*
 ** plan opened in the editor (its own copy); a format opened is closed
@@ -37,6 +36,7 @@ void tour_plan_open(app_t *app, tplan_t const *plan)
     }
     scene->plan_open = 1;
     scene->plan_phase = -1;
+    scroll_jump(&scene->plan_rows, 0);
 }
 
 /*
@@ -245,7 +245,7 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
 {
     tplan_t *plan = edit->plan;
     plan_phase_t *ph = &plan->phases[k];
-    float y = PLAN_TOP + k * PLAN_ROW;
+    float y = scroll_y(&app->tourscene->plan_rows, k * PLAN_ROW);
     char text[32];
     char label[TOURNEY_NAME];
 
@@ -264,9 +264,9 @@ static int phase_row(app_t *app, plan_edit_t const *edit, int k,
     phase_tier(app, ph, y);
     entrants(app, ph, k == 0 ? 2 : 0, y);
     sizes(app, ph, size, y);
-    if (k == plan->nb_phases - 1 && k >= edit->least && widget_icon_tip(app,
-            (float [4]){1860, y + 4, 44, 44}, ICON_TRASH, "Retirer")) {
-        plan_phase_drop(plan);
+    if (plan->nb_phases > edit->least && widget_icon_tip(app,
+            (float [4]){1850, y + 6, 40, 40}, ICON_TRASH, "Retirer")) {
+        plan_phase_remove(plan, k);
         return 1;
     }
     return 0;
@@ -312,35 +312,85 @@ static void phase_add(plan_edit_t const *edit)
         plan_phase_add(plan, &plan->phases[plan->nb_phases - 1].fmt, 0);
 }
 
-static void phases(app_t *app, plan_edit_t const *edit)
+/*
+** "- N +" phases, N typed too: phases added after the last one, or the
+** last ones removed (never under edit->least), then the players
+*/
+static void phase_count(app_t *app, plan_edit_t const *edit)
 {
     tplan_t *plan = edit->plan;
-    char text[32];
-    float y = PLAN_TOP + plan->nb_phases * PLAN_ROW;
-    int *players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
-    int *exact = players ? players + plan->nb_phases : NULL;
-    int short_at = 0;
+    int want = plan->nb_phases;
+    int typed = 0;
+    char text[48];
 
-    if (!players)
-        return;
-    short_at = plan_sizes(plan, players, exact);
-    snprintf(text, sizeof(text), "%d joueurs", plan_total(plan));
-    widget_text(app, text, (float [3]){EDIT_X, 290, 22}, &gray);
-    widget_text(app, "Tier", (float [3]){1356, 290, 22}, &gray);
-    widget_text(app, "Entrants", (float [3]){1430, 290, 22}, &gray);
-    widget_text(app, "Joueurs", (float [3]){1596, 290, 22}, &gray);
-    widget_text(app, "Sortants", (float [3]){1700, 290, 22}, &gray);
-    for (int k = 0; k < plan->nb_phases; k++)
-        if (phase_row(app, edit, k, (int [3]){players[k], exact[k],
-                k == plan->nb_phases - 1})) {
-            free(players);
-            return;
+    if (widget_button(app, (float [4]){EDIT_X, 280, 44, 44}, "-"))
+        want--;
+    typed = widget_pick_number(app, (float [4]){EDIT_X + 46, 280, 52, 44},
+        plan->nb_phases, edit->least, PLAN_MAX);
+    if (typed >= 0)
+        want = typed;
+    if (widget_button(app, (float [4]){EDIT_X + 100, 280, 44, 44}, "+"))
+        want++;
+    while (want > plan->nb_phases && plan->nb_phases < PLAN_MAX)
+        phase_add(edit);
+    while (want < plan->nb_phases && plan->nb_phases > edit->least)
+        plan_phase_drop(plan);
+    snprintf(text, sizeof(text), "phases  ·  %d joueurs", plan_total(plan));
+    widget_fit(app, text, (float [4]){EDIT_X + 156, 290, 22, 190}, &gray);
+}
+
+/*
+** the rows of the phases, then the first problem and "+", in a list
+** that scrolls above the bottom buttons; returns 1 if the phases changed
+*/
+static int phase_rows(app_t *app, plan_edit_t const *edit, int *players,
+    int *exact)
+{
+    tplan_t *plan = edit->plan;
+    scroll_t *rows = &app->tourscene->plan_rows;
+    int short_at = plan_sizes(plan, players, exact);
+    float y = 0;
+
+    scroll_frame(rows, (float [4]){EDIT_X - 10, PLAN_TOP, 902,
+        790 + app->extra_h - PLAN_TOP}, (plan->nb_phases + 2) * PLAN_ROW);
+    scroll_bar_draw(app, rows);
+    if (!scroll_rows_begin(app, rows))
+        return 0;
+    for (int k = 0; k < plan->nb_phases; k++) {
+        y = scroll_y(rows, k * PLAN_ROW);
+        if (scroll_seen(rows, y, 52) && phase_row(app, edit, k,
+                (int [3]){players[k], exact[k], k == plan->nb_phases - 1})) {
+            scroll_rows_end(app);
+            return 1;
         }
-    free(players);
+    }
+    y = scroll_y(rows, plan->nb_phases * PLAN_ROW);
     problems(app, plan, short_at, y + 60);
     if (plan->nb_phases < PLAN_MAX && widget_icon_tip(app, (float [4]){EDIT_X,
             y + 4, 44, 44}, ICON_PLUS, "Ajouter une phase"))
         phase_add(edit);
+    tour_plan_drag_draw(app);
+    scroll_rows_end(app);
+    return 0;
+}
+
+static void phases(app_t *app, plan_edit_t const *edit)
+{
+    tplan_t *plan = edit->plan;
+    int *players = NULL;
+
+    tour_plan_drop(app, plan);
+    app->tourscene->plan_seen = plan;
+    phase_count(app, edit);
+    players = malloc((2 * plan->nb_phases + 1) * sizeof(int));
+    if (!players)
+        return;
+    widget_text(app, "Tier", (float [3]){1356, 290, 22}, &gray);
+    widget_text(app, "Entrants", (float [3]){1430, 290, 22}, &gray);
+    widget_text(app, "Joueurs", (float [3]){1596, 290, 22}, &gray);
+    widget_text(app, "Sortants", (float [3]){1700, 290, 22}, &gray);
+    phase_rows(app, edit, players, players + plan->nb_phases);
+    free(players);
 }
 
 /*

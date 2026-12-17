@@ -120,7 +120,9 @@ src/scene/             table des scènes
                        page « Formats » : _format_page, ouverte depuis la liste
                        des tournois ou le crayon d'un format, modèles de tournoi :
                        _plan_edit (format d'une phase choisi aussi dans ses
-                       réglages : « < > » ou liste), aussi phases prévues à la création :
+                       réglages : « < > » ou liste ; « - N + » phases, corbeille
+                       par ligne, liste qui défile, « Phase N » glissé = phase
+                       déplacée : _plan_drag), aussi phases prévues à la création :
                        _create_phases, têtes de série d'une phase :
                        _placement ; joueurs : qualifiés
                        d'office puis classement de la phase d'avant, N premiers /
@@ -658,6 +660,20 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.69 — Dotation, phases sans limite (`Features_and_bugs.md` du 2026-12-17, faite)
+Un commit par point :
+- **Dotation** (`tournament_prize_pool`) à droite de chaque ligne de la liste des tournois
+  et sur la ligne des en-têtes de l'onglet Classement (« Dotation : 256 000 $ »).
+- **Phases** d'un modèle ou d'un tournoi en création (`tournament_plan_edit.c`) : plus de
+  limite de 7 (64 au plus, `PLAN_MAX`), lignes dans une liste qui défile
+  (`tourscene_t.plan_rows`) ; « - N + » au-dessus (N tapable : copies de la dernière
+  ajoutées, ou les dernières retirées), corbeille sur chaque ligne (`plan_phase_remove`).
+  Glisser « Phase N » sur une autre ligne la déplace (`tournament_plan_drag.c`, choix de
+  l'auteur ; trait jaune, défilement près des bords, Échap annule ; `plan_phase_move`) :
+  entrants et tier suivent leur phase, une liste de têtes de série « À la main » dont la
+  phase d'avant change repasse à « Classement ». Le déplacement est fait au dessin
+  suivant, par l'éditeur, pour que la création voie ses phases changer comme sur un clic.
 
 ### Phase 4.68 — Ordre des pistes des albums (faite)
 Plan : demande de l'auteur du 2026-12-17 (récupérer l'ordre comme celui d'une playlist).
@@ -1377,7 +1393,8 @@ sous-étapes commitées à part :
 7. **Modèles de tournoi** (`tplan_t`, `plans.c`, `db_plans.c`, éditeur
    `tournament_plan_edit.c`, section « Modèles » de la page des formats) : phases dans
    l'ordre, chacune avec une copie de son format (« < > » parmi la liste, clic = ses
-   réglages) et ses entrants (joueurs qui entrent à cette phase, au plus 7 phases). À la
+   réglages) et ses entrants (joueurs qui entrent à cette phase ; au plus 7 phases
+   jusqu'à la 4.69). À la
    création d'un tournoi, « Modèle : … » coche les N premières têtes de série (N = somme
    des entrants, exigée) et lance la phase 1 avec ses entrants (les têtes de série les
    plus basses). Le tournoi garde l'id du modèle (`tournament_t.plan`) : le « + » arrive

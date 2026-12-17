@@ -194,6 +194,10 @@
     #define LIST_RIGHT 1830
     #define SCROLL_US 70000.0
     #define DRAG_SPEED 600
+    #define PLAN_X 1000
+    #define PLAN_TOP 330
+    #define PLAN_ROW 60
+    #define PLAN_HANDLE_W 95
     #define PANEL_X 87
     #define PANEL_W 1745
     #define SLIDER_X 1846
@@ -1387,6 +1391,13 @@ int phase_outgoing(format_t const *fmt, int nb, int *exact);
 int plan_sizes(tplan_t const *plan, int *players, int *exact);
 int plan_phase_add(tplan_t *plan, format_t const *fmt, int entrants);
 void plan_phase_drop(tplan_t *plan);
+void plan_phase_remove(tplan_t *plan, int k);
+void plan_phase_move(tplan_t *plan, int from, int place);
+void tour_plan_press(app_t *app);
+int tour_plan_release(app_t *app);
+void tour_plan_drop(app_t *app, tplan_t *plan);
+void tour_plan_drag_draw(app_t *app);
+void tour_plan_drag_scroll(app_t *app);
 int placement_set(plan_phase_t *ph, origin_t const *list, int nb);
 void placement_order(plan_phase_t const *ph, origins_t *origins);
 int placement_real(plan_phase_t const *ph, stage_t const *st,

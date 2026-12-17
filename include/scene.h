@@ -1001,7 +1001,11 @@ typedef struct find_hit_s {
 ** screen the page goes back to), plan_edit : template opened instead
 ** (its own phases; plan_open : 1 while it is shown, plan_phase : its
 ** phase whose settings are shown, -1 = its list, plan_ask : template
-** whose removal was asked), flist : scroll of the list of the formats,
+** whose removal was asked), plan_rows : scroll of the phases of the
+** template or of the creation, plan_seen : the phases drawn by the last
+** image (NULL = none), plan_drag : phase held + 1 (0 = none), plan_drop :
+** place where it was let go + 1, moved at the next image
+** (tournament_plan_drag.c), flist : scroll of the list of the formats,
 ** fmt_pick : id of the format of the list it comes from, fmt_saving :
 ** format whose name is typed to keep it in the list (NULL = none),
 ** save_name : this name, save_rect : where it is typed
@@ -1067,6 +1071,10 @@ typedef struct tourscene_s {
     int plan_open;
     int plan_phase;
     int plan_ask;
+    scroll_t plan_rows;
+    tplan_t *plan_seen;
+    int plan_drag;
+    int plan_drop;
     tour_mode_t fmt_from;
     bedit_t bedit;
     scroll_t flist;

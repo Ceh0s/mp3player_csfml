@@ -4,7 +4,7 @@
 ** File description:
 ** templates of tournaments (lib->plans, tournament_plans.tsv): a list of
 ** phases, each with its format and its entrants; a template copied,
-** added, removed, and its phases added or removed at the end
+** added, removed, and its phases added at the end, removed or moved
 */
 
 #include "mp3player.h"
@@ -62,6 +62,61 @@ void plan_phase_drop(tplan_t *plan)
     plan->nb_phases--;
     format_clear(&plan->phases[plan->nb_phases].fmt);
     free(plan->phases[plan->nb_phases].hand);
+}
+
+/*
+** the phase whose phase before changed: a list of seeds made by hand
+** named the results of the other one, it goes back to "Classement"
+*/
+static void placement_reset(tplan_t *plan, int k)
+{
+    if (k < 0 || k >= plan->nb_phases
+        || plan->phases[k].placement != PLACE_HAND)
+        return;
+    plan->phases[k].placement = PLACE_RANK;
+    free(plan->phases[k].hand);
+    plan->phases[k].hand = NULL;
+    plan->phases[k].nb_hand = 0;
+}
+
+/*
+** the phase k taken away, those after it move up
+*/
+void plan_phase_remove(tplan_t *plan, int k)
+{
+    if (k < 0 || k >= plan->nb_phases)
+        return;
+    format_clear(&plan->phases[k].fmt);
+    free(plan->phases[k].hand);
+    memmove(&plan->phases[k], &plan->phases[k + 1],
+        (plan->nb_phases - k - 1) * sizeof(plan_phase_t));
+    plan->nb_phases--;
+    placement_reset(plan, k);
+}
+
+/*
+** the phase from put before the phase at place (0 to nb_phases: at the
+** end); the phases whose phase before changed lose a list made by hand
+*/
+void plan_phase_move(tplan_t *plan, int from, int place)
+{
+    plan_phase_t moved;
+    int to = place > from ? place - 1 : place;
+
+    if (from < 0 || from >= plan->nb_phases || to == from || to < 0
+        || to >= plan->nb_phases)
+        return;
+    moved = plan->phases[from];
+    if (to > from)
+        memmove(&plan->phases[from], &plan->phases[from + 1],
+            (to - from) * sizeof(plan_phase_t));
+    else
+        memmove(&plan->phases[to + 1], &plan->phases[to],
+            (from - to) * sizeof(plan_phase_t));
+    plan->phases[to] = moved;
+    for (int k = (to < from ? to : from); k <= (to < from ? from : to) + 1;
+        k++)
+        placement_reset(plan, k);
 }
 
 /*

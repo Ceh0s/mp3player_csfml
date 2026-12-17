@@ -39,6 +39,7 @@ SRC_SCENE	=	src/scene/scene_nav.c\
 		src/scene/tournament/tournament_format_page.c\
 		src/scene/tournament/tournament_format_save.c\
 		src/scene/tournament/tournament_plan_edit.c\
+		src/scene/tournament/tournament_plan_drag.c\
 		src/scene/tournament/tournament_format_panel.c\
 		src/scene/tournament/tournament_groups.c\
 		src/scene/tournament/tournament_swiss.c\

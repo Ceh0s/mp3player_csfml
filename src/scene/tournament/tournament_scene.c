@@ -188,6 +188,10 @@ static void wheel(app_t *app, sfMouseWheelScrollEvent const *event)
             scroll_wheel(app, &scene->bedit.list, event->delta, TOUR_UNIT);
         return;
     }
+    if (scene->plan_seen && app->mouse.x >= scene->plan_rows.area[0]) {
+        scroll_wheel(app, &scene->plan_rows, event->delta, PLAN_ROW);
+        return;
+    }
     if (scene->mode == TOUR_BRACKET && scene->page == TOUR_PAGE_PHASE
         && across && !app->arrow_key) {
         tour_x_by(app, -event->delta * tour_column_w(&scene->stage) / 2);
@@ -226,6 +230,11 @@ void tour_event(app_t *app, sfEvent *event)
         && scene->fmt_open)
         text_input_n(app, scene->fmt_edit.name, TOURNEY_NAME,
             event->text.unicode);
+    if (event->type == sfEvtKeyPressed && event->key.code == sfKeyEscape
+        && scene->plan_drag) {
+        scene->plan_drag = 0;
+        return;
+    }
     if (event->type == sfEvtKeyPressed)
         key(app, &event->key);
     if (event->type == sfEvtMouseWheelScrolled)
@@ -243,8 +252,11 @@ void tour_event(app_t *app, sfEvent *event)
     if (event->type == sfEvtMouseButtonReleased
         && event->mouseButton.button == sfMouseRight)
         tour_right_click(app);
+    if (event->type == sfEvtMouseButtonPressed
+        && event->mouseButton.button == sfMouseLeft)
+        tour_plan_press(app);
     if (event->type != sfEvtMouseButtonReleased
-        || event->mouseButton.button != sfMouseLeft)
+        || event->mouseButton.button != sfMouseLeft || tour_plan_release(app))
         return;
     tour_format_save_click(app);
     app->wg->mode = WG_CLICK;
@@ -261,6 +273,11 @@ void tour_update(app_t *app)
     if (scene->mode == TOUR_PHASE || scene->mode == TOUR_FORMAT) {
         scroll_grab(app, &scene->flist);
         scroll_update(app, &scene->flist);
+    }
+    if (scene->plan_seen) {
+        tour_plan_drag_scroll(app);
+        scroll_grab(app, &scene->plan_rows);
+        scroll_update(app, &scene->plan_rows);
     }
     if (scene->mode == TOUR_BRACKET)
         tour_x_update(app);
@@ -282,6 +299,7 @@ void tour_draw(app_t *app)
         NULL);
     app->wg->mode = WG_DRAW;
     memset(&app->tourscene->hover, 0, sizeof(rank_t));
+    app->tourscene->plan_seen = NULL;
     tour_find_begin(app);
     build(app);
     tour_find_end(app);
