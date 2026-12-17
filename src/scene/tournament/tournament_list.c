@@ -3,7 +3,7 @@
 ** mp3player
 ** File description:
 ** list of the tournaments (the last created first): name, players and
-** where it stands; a click opens its page; buttons: new tournament,
+** where it stands, its prize pool; a click opens its page; buttons: new tournament,
 ** formats, VRS
 */
 
@@ -59,6 +59,8 @@ static void status(app_t *app, tournament_t const *tour, char *line)
 static int row(app_t *app, tournament_t *tour, float y)
 {
     char line[NAME_LEN + 64];
+    char money[32];
+    float width = 0;
 
     if (widget_button(app, (float [4]){130, y, 1100, 52}, ""))
         return tour_open(app, tour) == 0;
@@ -67,7 +69,10 @@ static int row(app_t *app, tournament_t *tour, float y)
     widget_fit(app, tour->name, (float [4]){150, y + 10, 26, 480},
         &sfWhite);
     status(app, tour, line);
-    widget_fit(app, line, (float [4]){650, y + 15, 20, 570}, &gray);
+    widget_fit(app, line, (float [4]){650, y + 15, 20, 420}, &gray);
+    money_text(tournament_prize_pool(tour), money, sizeof(money));
+    width = widget_text_width(app, money, 22);
+    widget_text(app, money, (float [3]){1210 - width, y + 13, 22}, &gray);
     return 0;
 }
 

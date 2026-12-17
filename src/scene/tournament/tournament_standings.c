@@ -10,7 +10,7 @@
 ** part of a long block in sight); for each player: image, name, phase where it
 ** stopped, VRS points now (vrs.c, built when the tab is opened); the
 ** prize money once the place is known and paid (tournament_prize.c);
-** "provisoire" while it goes on
+** "provisoire" while it goes on; the prize pool of the tournament above
 */
 
 #include "mp3player.h"
@@ -40,7 +40,12 @@ static const sfColor block_bg[2] = {
 static void header(app_t *app)
 {
     tourscene_t const *scene = app->tourscene;
+    char money[32];
+    char text[64];
 
+    money_text(tournament_prize_pool(scene->tour), money, sizeof(money));
+    snprintf(text, sizeof(text), "Dotation : %s", money);
+    widget_text(app, text, (float [3]){800, 268, 22}, &sfWhite);
     if (!scene->finished)
         widget_text(app, "Classement provisoire",
             (float [3]){496, 268, 22}, &gray);
