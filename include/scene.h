@@ -119,7 +119,10 @@ typedef struct album_row_s {
 
 /*
 ** view : songs of the album open, rows : its lines (tracks in their
-** order, missing ones included, then the songs not on its page)
+** order, missing ones included, then the songs not on its page); pick :
+** the track whose song is chosen (its line, -1 = none, album_pick.c),
+** cands / nb_cands : the present songs proposed for it, pick_list : their
+** scroll
 */
 typedef struct albumscene_s {
     sfTexture *bg_texture;
@@ -130,6 +133,10 @@ typedef struct albumscene_s {
     album_row_t *rows;
     int nb_rows;
     rank_t hover;
+    int pick;
+    song_t **cands;
+    int nb_cands;
+    scroll_t pick_list;
 } albumscene_t;
 
 typedef struct home_s {

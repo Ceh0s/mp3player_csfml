@@ -4,7 +4,8 @@
 ** File description:
 ** an album open: its cover, name, artist and length on the left, its
 ** songs on the right (a click plays the album from it, right click =
-** page of the song), "Lire" / "Aléatoire" play the whole album. Once its
+** page of the song, pencil of a track = its song chosen by hand:
+** album_pick.c), "Lire" / "Aléatoire" play the whole album. Once its
 ** page on YouTube Music was read (album_fetch.c), the songs are in the
 ** order of its tracks, the tracks missing from the library in gray
 */
@@ -51,33 +52,56 @@ static void play_row(app_t *app, album_t const *album, song_t *song)
 }
 
 /*
-** a track the library does not have: its title in gray, nothing to click
+** pencil at the right of a track (missing or found): its song chosen by
+** hand (album_pick.c); returns 1 if clicked
 */
-static void missing_row(app_t *app, album_track_t const *track, float y)
+static int pencil(app_t *app, album_row_t const *line, int index, float y,
+    int over)
 {
-    static const sfColor dim = {130, 130, 130, 255};
-
-    if (app->wg->mode != WG_DRAW)
-        return;
-    widget_fit(app, track->title, (float [4]){ALBUM_LIST_X + 74, y + 14, 26,
-        1830 - ALBUM_LIST_X - 90}, &dim);
+    if (!line->track || (!over && app->wg->mode == WG_DRAW))
+        return 0;
+    if (!widget_icon_tip(app, (float [4]){1830 - 54, y + 7, 44, 44},
+            ICON_EDIT, "Associer un titre"))
+        return 0;
+    album_pick_open(app, index);
+    return 1;
 }
 
-static void row(app_t *app, album_t const *album, album_row_t const *line,
+/*
+** a track the library does not have: its title in gray, only its pencil
+** can be clicked
+*/
+static void missing_row(app_t *app, album_row_t const *line, int index,
     float y)
 {
+    static const sfColor dim = {130, 130, 130, 255};
+    float rect[4] = {ALBUM_LIST_X, y, 1830 - ALBUM_LIST_X, ALBUM_ROW - 6};
+    int over = mouse_in_rect(app, rect);
+
+    if (app->wg->mode == WG_DRAW && over)
+        widget_box(app, rect, 1);
+    if (pencil(app, line, index, y, over) || app->wg->mode != WG_DRAW)
+        return;
+    widget_fit(app, line->track->title, (float [4]){ALBUM_LIST_X + 74,
+        y + 14, 26, 1830 - ALBUM_LIST_X - 150}, &dim);
+}
+
+static void row(app_t *app, album_t const *album, int index, float y)
+{
+    album_row_t const *line = &app->albums->rows[index];
     song_t *song = line->song;
     rank_t rank = {song, NULL, 0, 0, 0, 0, 0};
     float rect[4] = {ALBUM_LIST_X, y, 1830 - ALBUM_LIST_X, ALBUM_ROW - 6};
     int over = 0;
 
     if (!song) {
-        missing_row(app, line->track, y);
+        missing_row(app, line, index, y);
         return;
     }
     over = mouse_in_rect(app, rect);
     if (app->wg->mode == WG_CLICK && over) {
-        play_row(app, album, song);
+        if (!pencil(app, line, index, y, over))
+            play_row(app, album, song);
         app->wg->mode = WG_IDLE;
         return;
     }
@@ -90,8 +114,9 @@ static void row(app_t *app, album_t const *album, album_row_t const *line,
     widget_image(app, image_get(app, &rank, 1), (float [4]){ALBUM_LIST_X
         + 8, y + 4, 50, 50}, 0);
     widget_song(app, song, (float [4]){ALBUM_LIST_X + 74, y + 2, rect[2]
-        - 90, ALBUM_ROW - 10}, song == app->player->song ? &sfYellow
+        - 150, ALBUM_ROW - 10}, song == app->player->song ? &sfYellow
         : &sfWhite);
+    pencil(app, line, index, y, over);
 }
 
 static void songs(app_t *app, album_t const *album)
@@ -109,7 +134,7 @@ static void songs(app_t *app, album_t const *album)
     for (int i = 0; i < scene->nb_rows && app->wg->mode != WG_IDLE; i++) {
         y = scroll_y(&scene->list, i * ALBUM_ROW);
         if (scroll_seen(&scene->list, y, ALBUM_ROW))
-            row(app, album, &scene->rows[i], y);
+            row(app, album, i, y);
     }
     scroll_rows_end(app);
 }

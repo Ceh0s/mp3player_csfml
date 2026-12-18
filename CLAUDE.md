@@ -80,7 +80,9 @@ src/scene/             table des scènes
     albums/            « Albums » (bouton de la bibliothèque) : pochettes
                        (albums_grid), album ouvert (album_page : Lire /
                        Aléatoire, clic = jouer l'album depuis ce titre, clic
-                       droit = sa page ; app->album_open gardé au retour)
+                       droit = sa page ; app->album_open gardé au retour ;
+                       crayon d'une piste = titre choisi à la main :
+                       album_pick)
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /
                        Tournois / Classements / Statistiques / Doublons / Paramètres)
     library/           liste des musiques + barre de lecture (pochette du titre en
@@ -233,7 +235,9 @@ src/library/           chargement / rafraîchissement / destruction de la biblio
                        chaque library_refresh, jamais enregistrés ; ordre des
                        pistes et année lus sur YouTube Music (album_fetch.c,
                        réponses : album_json.c, rattachement : album_order.c,
-                       album_tracks.tsv : album_infos.c ; phase 4.68)
+                       album_tracks.tsv : album_infos.c ; phase 4.68),
+                       pistes associées à la main (album_links.c,
+                       album_links.tsv ; phase 4.71)
     file/              fichiers sur disque : validation mp3, empreinte audio, scan du
                        dossier, durées, fichiers au son identique à un autre
                        (same_files.c : même empreinte, gardés à part), oubli des
@@ -595,6 +599,7 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 | `playlist_history.tsv` | périodes d'une musique dans une playlist : playlist, id brut, début (0 = inconnu), fin (0 = en cours, -1 = inconnue), origine du début (unknown/auto/import/hand), « depuis le début » (auto/yes/no) |
 | `video_aliases.tsv` | vidéo gardée par une playlist du site → vidéo jouée à sa place (lue à la synchronisation, sert à l'import Takeout) |
 | `album_tracks.tsv` | pistes des albums lues sur YouTube Music : ligne `album` (tag nettoyé, artiste principal (0 = compilation), id de la page `MPREb_…` ou `-` si introuvable, année ou 0, date de l'essai), puis une ligne `track` par piste dans l'ordre (mêmes clés, vidéo jouée ou `-`, titre) ; écrit avec les sauvegardes quand un album a été cherché |
+| `album_links.tsv` | pistes d'album associées à la main : tag nettoyé, artiste principal (comme `album_tracks.tsv`), vidéo de la piste (`-` si aucune), cœur de son titre, id brut de la musique ; écrit à chaque changement |
 | `excluded.tsv` | vidéos exclues, jamais retéléchargées : id, date, titre, archivée (absente des anciens fichiers) |
 | `unavailable.tsv` | anciennes versions de titres republiés (seul « This video is not available », souvent Home, NCS…) : id, date, titre, ligne d'erreur de yt-dlp, archivée (« Vider la liste », absente des anciens fichiers) ; sautées aux téléchargements suivants, « Retenter » dans l'onglet « Indisponibles » ; les autres échecs sont retentés |
 | `downloads.log` | bilan de chaque file : date, statut (added/present/excluded/refused/flagged/unavailable/failed/interrupted), titre, détail |
@@ -664,6 +669,19 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.71 — Réuploads, pistes d'album à la main (`Features_and_bugs.md` du 2026-12-18, faite)
+Un commit par point :
+- **Bug** : à la synchro, une version jouée par YouTube Music (piste officielle) n'était
+  jamais téléchargée si la bibliothèque avait un réupload d'une autre chaîne (« Floating
+  Trees » de NycrypticProject) : `keep_old` (`swap_parse.c`) ne garde plus l'ancien id
+  que pour une version auto-générée déjà là. L'ancien réupload passe ensuite dans
+  « Retirés » et dans les Doublons.
+- **Albums** : crayon au survol d'une piste (manquante ou trouvée) = fenêtre de choix
+  (`album_pick.c` : titres présents, ceux au même titre en tête, recherche ; clic =
+  associer, « Automatique » = retirer). Le titre choisi prend la piste avant les
+  rattachements automatiques (`album_by_hand`, appelé par `album_order`), même sans le
+  tag de l'album (titre seulement en vidéo : « Beton »).
 
 ### Phase 4.70 — Basses perdues au casque (faite)
 - OpenAL Soft passe seul en HRTF quand la sortie est un casque (PipeWire : `headset`) :

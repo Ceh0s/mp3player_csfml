@@ -180,6 +180,20 @@ typedef struct album_info_s {
     struct album_info_s *next;
 } album_info_t;
 
+/*
+** a track of an album given a song by hand (album page, album_links.tsv):
+** core / artist : the album, as in album_tracks.tsv, video / title : the
+** track (its video, empty if none, else its title cleaned), song : raw id
+*/
+typedef struct album_link_s {
+    char *core;
+    int artist;
+    char video[VIDEO_ID];
+    char title[NAME_LEN];
+    int song;
+    struct album_link_s *next;
+} album_link_t;
+
 typedef struct album_s {
     playlist_t list;
     char *core;
@@ -734,6 +748,7 @@ typedef struct library_s {
     playlist_t *playlists;
     album_t *albums;
     album_info_t *album_infos;
+    album_link_t *album_links;
     board_t *boards;
     view_sort_t *sorts;
     rejected_t *rejected;

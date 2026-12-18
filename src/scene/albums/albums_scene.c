@@ -71,6 +71,10 @@ void album_rows(app_t *app)
 */
 int album_show(app_t *app, int id)
 {
+    free(app->albums->cands);
+    app->albums->cands = NULL;
+    app->albums->nb_cands = 0;
+    app->albums->pick = -1;
     scroll_jump(&app->albums->list, 0);
     app->album_open = album_by_id(app->lib, id) ? id : 0;
     album_rows(app);
@@ -82,6 +86,7 @@ int albums_init(app_t *app)
     app->albums = calloc(1, sizeof(albumscene_t));
     if (!app->albums)
         return 84;
+    app->albums->pick = -1;
     app->albums->bg = background_create(BG_BLUR_PATH,
         &app->albums->bg_texture);
     if (!app->albums->bg)
@@ -89,8 +94,23 @@ int albums_init(app_t *app)
     return album_show(app, app->album_open);
 }
 
+/*
+** while a track's song is chosen (album_pick.c), the page is only drawn
+** under the window, out of reach of the mouse
+*/
 static void view(app_t *app)
 {
+    sfVector2f mouse = app->mouse;
+
+    if (app->album_open && app->albums->pick >= 0) {
+        if (app->wg->mode == WG_DRAW) {
+            app->mouse = (sfVector2f){-10000, -10000};
+            album_page(app);
+            app->mouse = mouse;
+        }
+        album_pick(app);
+        return;
+    }
     if (app->album_open)
         album_page(app);
     else
@@ -107,6 +127,8 @@ void albums_event(app_t *app, sfEvent *event)
 {
     albumscene_t *scene = app->albums;
 
+    if (album_pick_event(app, event))
+        return;
     if (event->type == sfEvtMouseWheelScrolled)
         scroll_wheel(app, &scene->list, event->mouseWheelScroll.delta,
             app->album_open ? ALBUM_ROW : ALBUM_CARD_H);
@@ -129,6 +151,11 @@ void albums_event(app_t *app, sfEvent *event)
 
 void albums_update(app_t *app)
 {
+    if (app->albums->pick >= 0) {
+        scroll_grab(app, &app->albums->pick_list);
+        scroll_update(app, &app->albums->pick_list);
+        return;
+    }
     scroll_grab(app, &app->albums->list);
     scroll_update(app, &app->albums->list);
 }
@@ -157,6 +184,7 @@ void albums_destroy(app_t *app)
         sfTexture_destroy(app->albums->bg_texture);
     free(app->albums->view);
     free(app->albums->rows);
+    free(app->albums->cands);
     free(app->albums);
     app->albums = NULL;
 }

@@ -54,6 +54,7 @@ void db_load_all(library_t *lib)
     tsv_read(FPRINTS_DB, &db_parse_fprint, lib);
     tsv_read(LOUDNESS_DB, &db_parse_loudness, lib);
     tsv_read(ALBUM_TRACKS_DB, &db_parse_album_track, lib);
+    tsv_read(ALBUM_LINKS_DB, &db_parse_album_link, lib);
     tsv_read(LINKS_DB, &db_parse_link, lib);
     links_reverse(lib);
     tsv_read(PLAYLISTS_DB, &db_parse_playlist, lib);

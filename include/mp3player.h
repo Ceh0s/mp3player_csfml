@@ -96,6 +96,7 @@
     #define LOUDNESS_DB "data/loudness.tsv"
     #define ALBUM_TRACKS_DB "data/album_tracks.tsv"
     #define ALBUM_PAGE_FILE "data/ytm_album.json"
+    #define ALBUM_LINKS_DB "data/album_links.tsv"
     #define NOT_DUPS_DB "data/not_duplicates.tsv"
     #define TOURNEYS_DB "data/tournaments.tsv"
     #define TOURNEY_PLAYERS_DB "data/tournament_players.tsv"
@@ -142,6 +143,7 @@
     #define SOURCES_COLUMNS "playlist_id\turl\tmin_s\tmax_s\treport_absent"
     #define ENVELOPES_COLUMNS "hash\tenvelope"
     #define LOUDNESS_COLUMNS "hash\tlufs"
+    #define ALBUM_LINKS_COLUMNS "album\tartist\ttrack_video\ttrack_title\tsong"
     #define ALBUM_TRACKS_COLUMNS "kind\talbum\tartist\tpage_or_video\tyear_or_title\tdate"
     #define NOT_DUPS_COLUMNS "song_a\tsong_b"
     #define TIES_COLUMNS "board\tkind\tid\tposition"
@@ -315,6 +317,9 @@ void album_page(app_t *app);
 int album_show(app_t *app, int id);
 void album_rows(app_t *app);
 void album_count_text(album_t const *album, int nb, char *out, int size);
+void album_pick_open(app_t *app, int row);
+void album_pick(app_t *app);
+int album_pick_event(app_t *app, sfEvent const *event);
 int settings_init(app_t *app);
 void settings_event(app_t *app, sfEvent *event);
 void settings_draw(app_t *app);
@@ -1115,6 +1120,17 @@ int album_page_read(album_info_t *info, char *name, size_t size);
 int album_next_read(char *browse, size_t size);
 void db_parse_album_track(library_t *lib, char **fields, int nb);
 int db_save_album_tracks(library_t *lib);
+album_link_t *album_link_find(library_t *lib, album_t const *album,
+    album_track_t const *track);
+int album_link_set(library_t *lib, album_t const *album,
+    album_track_t const *track, int song);
+void album_link_remove(library_t *lib, album_t const *album,
+    album_track_t const *track);
+album_link_t *album_link_add(library_t *lib, char const *core, int artist);
+void album_by_hand(library_t *lib, album_t *album);
+void album_links_free(library_t *lib);
+void db_parse_album_link(library_t *lib, char **fields, int nb);
+int db_save_album_links(library_t *lib);
 void dup_artists(library_t *lib, song_t const *song, char const *prefix,
     char *out);
 int dup_artists_meet(char const *a, char const *b);

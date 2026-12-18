@@ -276,9 +276,11 @@ SRC_LIBRARY	=	src/library/library.c\
 		src/library/albums/album_json.c\
 		src/library/albums/album_fetch.c\
 		src/library/albums/album_order.c\
+		src/library/albums/album_links.c\
 		src/scene/albums/albums_scene.c\
 		src/scene/albums/albums_grid.c\
 		src/scene/albums/album_page.c\
+		src/scene/albums/album_pick.c\
 		src/library/duplicates/dup_groups.c\
 		src/library/duplicates/envelopes.c\
 		src/library/duplicates/not_dup.c\
@@ -371,6 +373,7 @@ SRC_DATA	=	src/data/db_all.c\
 		src/data/db_tournaments_save.c\
 		src/data/db_dups.c\
 		src/data/db_album_tracks.c\
+		src/data/db_album_links.c\
 		src/data/db_elo.c\
 		src/data/db_merge.c\
 		src/data/db_migrate.c\

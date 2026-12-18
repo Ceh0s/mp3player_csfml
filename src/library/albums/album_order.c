@@ -7,7 +7,8 @@
 ** the video of the track (or from a video YouTube Music plays in its
 ** place, video_aliases.tsv), else when its title (without brackets and
 ** featurings) is the title of the track: the video of an album can
-** differ from the one downloaded. The songs found nowhere come after
+** differ from the one downloaded. A track given a song by hand
+** (album_links.c) gets it first. The songs found nowhere come after
 */
 
 #include "mp3player.h"
@@ -162,6 +163,7 @@ void album_order(library_t *lib, album_t *list)
             album->info = NULL;
             continue;
         }
+        album_by_hand(lib, album);
         by_videos(lib, album, videos, nb);
         by_titles(lib, album);
         reorder(album);
