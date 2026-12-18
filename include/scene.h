@@ -480,6 +480,17 @@ typedef struct ranking_keep_s {
 } ranking_keep_t;
 
 /*
+** place of the albums screen kept until the app closes (albums_scene.c):
+** grid : scrolling of the covers, page : that of the album open,
+** active : 1 when a page was opened from it (taken back at its return)
+*/
+typedef struct album_keep_s {
+    float grid;
+    float page;
+    int active;
+} album_keep_t;
+
+/*
 ** edition of a playlist (app->edit_playlist, NULL = a new one)
 ** found : present songs matching the search, each one can be checked
 ** confirm : 1 while asking before removing the playlist

@@ -76,11 +76,13 @@ src/core/              création/destruction de l'app, instance unique,
                        pas en mode clavier d'un bracket)
 src/scene/             table des scènes
     now/               « En écoute » (Q) : titre en cours en grand, file de
-                       lecture, barre de lecture
+                       lecture (ouverte sur le titre en cours, place gardée au
+                       retour d'une page : app->now_scroll), barre de lecture
     albums/            « Albums » (bouton de la bibliothèque) : pochettes
                        (albums_grid), album ouvert (album_page : Lire /
                        Aléatoire, clic = jouer l'album depuis ce titre, clic
-                       droit = sa page ; app->album_open gardé au retour ;
+                       droit = sa page ; app->album_open et la place
+                       (app->album_keep : grille, album) gardés au retour ;
                        crayon d'une piste = titre choisi à la main :
                        album_pick)
     home/              écran d'accueil (bouton play + menu Bibliothèque / Battle /

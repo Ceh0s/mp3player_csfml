@@ -162,8 +162,13 @@ void now_event(app_t *app, sfEvent *event)
         scroll_wheel(app, &app->now->list, event->mouseWheelScroll.delta,
             NOW_ROW);
     if (event->type == sfEvtMouseButtonReleased
-        && event->mouseButton.button == sfMouseRight)
+        && event->mouseButton.button == sfMouseRight
+        && (app->now->hover.song || app->now->hover.artist)) {
+        app->now_scroll = app->now->list.to;
+        app->now_kept = 1;
         page_open(app, &app->now->hover);
+        return;
+    }
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;
@@ -173,12 +178,18 @@ void now_event(app_t *app, sfEvent *event)
 }
 
 /*
-** the song playing is shown in the queue when the screen opens
+** the song playing is shown in the queue when the screen opens, except
+** back from a page opened from it: the queue where it was left
 */
 void now_update(app_t *app)
 {
     nowscene_t *scene = app->now;
 
+    if (!scene->jumped && app->now_kept) {
+        scroll_jump(&scene->list, app->now_scroll);
+        app->now_kept = 0;
+        scene->jumped = 1;
+    }
     if (!scene->jumped && app->player->index >= 0) {
         scroll_jump(&scene->list, (app->player->index - 2) * NOW_ROW);
         scene->jumped = 1;

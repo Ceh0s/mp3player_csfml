@@ -67,7 +67,8 @@ void album_rows(app_t *app)
 }
 
 /*
-** id 0 shows every album; an album no longer found too
+** id 0 shows every album; an album no longer found too. The covers are
+** shown again where they were left, an album from its top
 */
 int album_show(app_t *app, int id)
 {
@@ -75,10 +76,27 @@ int album_show(app_t *app, int id)
     app->albums->cands = NULL;
     app->albums->nb_cands = 0;
     app->albums->pick = -1;
-    scroll_jump(&app->albums->list, 0);
+    if (!app->album_open)
+        app->album_keep.grid = app->albums->list.to;
     app->album_open = album_by_id(app->lib, id) ? id : 0;
+    scroll_jump(&app->albums->list,
+        app->album_open ? 0 : app->album_keep.grid);
     album_rows(app);
     return 0;
+}
+
+/*
+** back from a page opened by a right click: the screen as it was left
+*/
+static void keep_restore(app_t *app)
+{
+    album_keep_t *keep = &app->album_keep;
+
+    if (!keep->active)
+        return;
+    scroll_jump(&app->albums->list,
+        app->album_open ? keep->page : keep->grid);
+    keep->active = 0;
 }
 
 int albums_init(app_t *app)
@@ -91,7 +109,10 @@ int albums_init(app_t *app)
         &app->albums->bg_texture);
     if (!app->albums->bg)
         return 84;
-    return album_show(app, app->album_open);
+    app->albums->list.to = app->album_keep.grid;
+    album_show(app, app->album_open);
+    keep_restore(app);
+    return 0;
 }
 
 /*
@@ -139,8 +160,16 @@ void albums_event(app_t *app, sfEvent *event)
             scene_back(app);
     }
     if (event->type == sfEvtMouseButtonReleased
-        && event->mouseButton.button == sfMouseRight)
+        && event->mouseButton.button == sfMouseRight
+        && (scene->hover.song || scene->hover.artist)) {
+        if (app->album_open)
+            app->album_keep.page = scene->list.to;
+        else
+            app->album_keep.grid = scene->list.to;
+        app->album_keep.active = 1;
         page_open(app, &scene->hover);
+        return;
+    }
     if (event->type != sfEvtMouseButtonReleased
         || event->mouseButton.button != sfMouseLeft)
         return;

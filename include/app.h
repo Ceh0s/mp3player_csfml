@@ -55,7 +55,10 @@ typedef enum page_key_e {
 ** library_keep : place and search of the library when it was left
 ** album_open : id of the album shown by the albums screen, shown again
 ** when coming back from a page (0 = every album); album_job : search
-** of an album on YouTube Music running (album_fetch.c)
+** of an album on YouTube Music running (album_fetch.c); album_keep :
+** place of the albums screen (covers, album open)
+** now_scroll / now_kept : place of the queue of "En écoute" when a page
+** was opened from it (now_kept = 1 until it is taken back)
 ** edit_artist : artist whose page the edit scene opens on (no song)
 ** dl_range : duration range typed last on the download screen (seconds,
 ** -1 = no limit), kept until the app closes
@@ -136,7 +139,10 @@ struct app_s {
     int library_tab;
     library_keep_t library_keep;
     int album_open;
+    album_keep_t album_keep;
     album_job_t album_job;
+    float now_scroll;
+    int now_kept;
     arena_t arena;
     search_t search;
     stats_opt_t stats_opt;
