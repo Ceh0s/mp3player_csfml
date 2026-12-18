@@ -26,17 +26,23 @@ static void copy_value(char const *src, char *dest, size_t size)
 }
 
 /*
-** the old video stays when it is already in music/, or when another
-** version of the song is (found by download_reupload.c), unless it is
-** the one played by YouTube Music: downloading it would make a duplicate
+** the old video stays when it is already in music/, or when an
+** auto-generated version of the song is (found by download_reupload.c),
+** unless it is the one played by YouTube Music: downloading it would make
+** a duplicate. A clip or an upload by another channel keeps nothing: the
+** version played is downloaded
 */
 static int keep_old(app_t *app, dl_entry_t const *entry,
     char const *fresh)
 {
+    song_t *match = NULL;
+
     if (song_by_video(app->lib, entry->id))
         return 1;
-    return !song_by_video(app->lib, fresh)
-        && reupload_match(app->lib, entry) != NULL;
+    if (song_by_video(app->lib, fresh))
+        return 0;
+    match = reupload_match(app->lib, entry);
+    return match != NULL && match->autogen;
 }
 
 /*

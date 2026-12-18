@@ -422,8 +422,10 @@ Principes en place :
   J'aime) puis l'id joué (`playlistItemData`) : l'entrée listée prend l'id joué
   (`dl_entry_t.swapped`, « version jouée par YouTube Music » dans le bilan), avant le
   repérage des titres retirés et le tri. L'ancien id est gardé s'il est déjà dans
-  `music/`, ou si une autre version y est retrouvée par les règles des réuploads (sauf
-  si c'est la version jouée) : pas de doublon téléchargé. API interne : si elle change
+  `music/`, ou si une autre version **auto-générée** y est retrouvée par les règles des
+  réuploads (sauf si c'est la version jouée) : pas de doublon téléchargé. Un clip ou
+  l'upload d'une autre chaîne ne retient rien : la version jouée est téléchargée
+  (phase 4.71). API interne : si elle change
   ou échoue (réseau, playlist privée), rien n'est remplacé.
   Les titres de la playlist locale dont la vidéo n'est plus listée sont proposés (garder / retirer de la playlist / supprimer le fichier, demandé
   deux fois) ; seulement si la liste a réussi et n'est pas vide, et jamais un titre sans
