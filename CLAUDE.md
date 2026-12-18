@@ -672,6 +672,16 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 
 ## Plan de développement
 
+### Phase 4.72 — Place gardée, titres hors de la page d'un album (`Features_and_bugs.md` du 2026-12-18, suite, faite)
+Un commit par point :
+- **Place gardée** au retour d'une page (clic droit) : grille des albums et album ouvert
+  (`app->album_keep`, aussi la grille au retour d'un album), file d'« En écoute »
+  (`app->now_scroll`, sinon ouverte sur le titre en cours).
+- **Titres hors de la page** : un titre au tag de l'album mais absent de sa page YouTube
+  Music (« For Me (VIP) » dans « Where U Are ») n'en fait plus partie (`reorder`,
+  `album_order.c`) ; tous restent si aucune piste n'est trouvée. Il peut être associé à
+  une piste par le crayon.
+
 ### Phase 4.71 — Réuploads, pistes d'album à la main (`Features_and_bugs.md` du 2026-12-18, faite)
 Un commit par point :
 - **Bug** : à la synchro, une version jouée par YouTube Music (piste officielle) n'était
@@ -720,8 +730,9 @@ Plan : demande de l'auteur du 2026-12-17 (récupérer l'ordre comme celui d'une 
 - **Rattachement** (`album_order.c`, dans `albums_build`) : un titre est la piste dont
   la vidéo est celle d'un de ses fichiers (ou jouée à sa place, `video_aliases.tsv`),
   sinon dont le titre a le même cœur (`dup_core`) : la vidéo d'un album diffère souvent
-  de celle téléchargée. `list.songs` suit les pistes, les titres absents de la page
-  après ; le lecteur joue donc l'album dans l'ordre.
+  de celle téléchargée. `list.songs` suit les pistes ; le lecteur joue donc l'album
+  dans l'ordre. Les titres absents de la page ne font plus partie de l'album (4.72),
+  sauf si aucune piste n'est trouvée.
 - **Écran** : pistes manquantes en gris à leur place (ni pochette ni clic), « 2005 ·
   2 / 15 titres · 8 min », « 2 / 15 titres » aussi sur la grille.
   Mesuré sur la bibliothèque : 33 albums sur 34 trouvés en 100 s (« The Losers Club »

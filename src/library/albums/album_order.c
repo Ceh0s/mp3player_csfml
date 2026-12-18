@@ -8,7 +8,9 @@
 ** place, video_aliases.tsv), else when its title (without brackets and
 ** featurings) is the title of the track: the video of an album can
 ** differ from the one downloaded. A track given a song by hand
-** (album_links.c) gets it first. The songs found nowhere come after
+** (album_links.c) gets it first. The songs that are not on the page
+** leave the album (a VIP tagged with it by YouTube Music), unless no
+** track was found at all (the page is then likely wrong: all are kept)
 */
 
 #include "mp3player.h"
@@ -120,7 +122,8 @@ static int has_id(int const *ids, int nb, int id)
 }
 
 /*
-** the songs of the tracks first, the others after in their order
+** the songs of the tracks only; if none was found, all the songs, in
+** their order
 */
 static void reorder(album_t *album)
 {
@@ -135,6 +138,12 @@ static void reorder(album_t *album)
             nb++;
         }
     album->found = nb;
+    if (nb > 0) {
+        free(album->list.songs);
+        album->list.songs = songs;
+        album->list.nb = nb;
+        return;
+    }
     for (int i = 0; i < album->list.nb; i++)
         if (!has_id(songs, nb, album->list.songs[i])) {
             songs[nb] = album->list.songs[i];

@@ -18,8 +18,8 @@ static int seen_in_tracks(album_t const *album, song_t const *song)
 }
 
 /*
-** the tracks of the album in their order (the missing ones too), then
-** its songs that are not on its page
+** the tracks of the album in their order (the missing ones too), or
+** its songs when none of its tracks was found (album_order.c)
 */
 static void make_rows(albumscene_t *scene, album_t const *album)
 {
