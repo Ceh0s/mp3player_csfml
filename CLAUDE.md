@@ -332,7 +332,9 @@ assets/       atlas.png (47 icônes 256 px sur 10 colonnes : contours, puis les 
               font_jp.otf (Noto Sans JP Medium, licence OFL : japonais, chinois,
               cyrillique, grec), font_serif.otf (FreeSerif, GPL avec exception
               pour les polices : thaï, « ⧸ », maths), no_cover.png (image par
-              défaut, provisoire : l'auteur fournira la sienne)
+              défaut, provisoire : l'auteur fournira la sienne), alsoft.conf (lu par
+              OpenAL via `ALSOFT_CONF`, posé au début de `main` : pas de HRTF sur un
+              casque, qui amincissait les basses ; phase 4.70)
 tools/atlas/  make_atlas.sh (magick + rsvg-convert) : les 25 premières icônes viennent
               de base.png (atlas dessiné à la main), les suivantes de icons/<nom>.svg
               (symbole blanc en currentColor, viewBox 256) dans l'ordre de icons.txt.
@@ -660,6 +662,14 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.70 — Basses perdues au casque (faite)
+- OpenAL Soft passe seul en HRTF quand la sortie est un casque (PipeWire : `headset`) :
+  les deux canaux deviennent deux haut-parleurs virtuels filtrés par un modèle de tête,
+  graves amincis par rapport à YouTube Music. `assets/alsoft.conf` (`stereo-encoding =
+  basic`, `hrtf = false`), donné par `setenv("ALSOFT_CONF", …, 0)` avant toute ressource
+  audio (un `ALSOFT_CONF` de l'utilisateur garde la priorité). Vérifié par les journaux
+  d'OpenAL (`ALSOFT_LOGLEVEL=3`) : « Stereo rendering » au lieu de « Full HRTF ».
 
 ### Phase 4.69 — Dotation, phases sans limite (`Features_and_bugs.md` du 2026-12-17, faite)
 Un commit par point :
