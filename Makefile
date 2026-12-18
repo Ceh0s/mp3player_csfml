@@ -200,7 +200,8 @@ SRC_AUDIO	=	src/audio/listen_tracker.c\
 		src/audio/player_shuffle.c\
 		src/audio/preview.c\
 		src/audio/loudness.c\
-		src/audio/player_controls.c
+		src/audio/player_controls.c\
+		src/audio/player_next.c
 
 SRC_LIBRARY	=	src/library/library.c\
 		src/library/library_destroy.c\

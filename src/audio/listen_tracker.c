@@ -31,12 +31,12 @@ static void count_time(app_t *app, song_t *song)
 }
 
 /*
-** the song after index once one ended: the same one (REPEAT_ONE), the
-** first one after the last (REPEAT_QUEUE), another order drawn after it
-** if random (repeated or not), or nb (none: the end of the queue, or of a
-** song played alone from its page)
+** the song after index that can be known before the end, without
+** changing the queue: the same one (REPEAT_ONE), the next one, the first
+** one after the last (REPEAT_QUEUE); -1 for none, or when another random
+** order is to be drawn
 */
-static int next_song(app_t *app, int index)
+int player_next_index(app_t *app, int index)
 {
     player_t *player = app->player;
     settings_t const *settings = &app->lib->settings;
@@ -44,17 +44,40 @@ static int next_song(app_t *app, int index)
     if (settings->repeat == REPEAT_ONE)
         return index;
     if (player->single && settings->repeat == REPEAT_OFF)
-        return player->nb;
+        return -1;
     if (index + 1 < player->nb)
         return index + 1;
+    if (settings->shuffle)
+        return -1;
+    return settings->repeat == REPEAT_QUEUE ? 0 : -1;
+}
+
+/*
+** the song after index once one ended: player_next_index, else another
+** order drawn after it if random (repeated or not), or nb (none: the end
+** of the queue, or of a song played alone from its page)
+*/
+static int next_song(app_t *app, int index)
+{
+    player_t *player = app->player;
+    settings_t const *settings = &app->lib->settings;
+    int next = player_next_index(app, index);
+
+    if (next >= 0)
+        return next;
+    if (player->single && settings->repeat == REPEAT_OFF)
+        return player->nb;
     if (settings->shuffle && (player->nb > 1
             || settings->repeat == REPEAT_QUEUE))
         return queue_draw_again(player, index);
-    return settings->repeat == REPEAT_QUEUE ? 0 : player->nb;
+    return player->nb;
 }
 
 /*
 ** A music that stops on its own reached its end: the next one starts.
+** The next one is opened before (player_next.c) and started at the very
+** end, with no gap; this path stays for the other cases (random order
+** drawn again, paused just before the end...)
 */
 void player_update(app_t *app)
 {
@@ -63,11 +86,18 @@ void player_update(app_t *app)
     int index = player->index;
 
     preview_update(app);
+    if (player->ending && sfMusic_getStatus(player->ending) == sfStopped) {
+        sfMusic_destroy(player->ending);
+        player->ending = NULL;
+    }
     if (!player->music)
         return;
     status = sfMusic_getStatus(player->music);
     if (status == sfPlaying)
         count_time(app, player->song);
+    player_next_prepare(app);
+    if (status == sfPlaying && player_next_junction(app))
+        return;
     if (status != sfStopped)
         return;
     player_stop(app, END_COMPLETE);

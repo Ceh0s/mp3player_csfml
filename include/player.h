@@ -30,6 +30,9 @@ typedef enum end_reason_e {
 ** the left button at the last drawing (to see it being pressed);
 ** vol_drag / vol_was_down : the same for the volume bar (volume_bar.c);
 ** loud : the loudness being measured
+** next / next_song / next_index : the song after the current one, opened
+** and primed before the end (player_next.c: no gap between two songs);
+** ending : the song that just ended, playing its last milliseconds
 */
 /*
 ** loudness measured by ffmpeg in a child process (loudness.c): pid and
@@ -67,6 +70,10 @@ typedef struct player_s {
     int vol_drag;
     int vol_was_down;
     loud_job_t loud;
+    sfMusic *next;
+    song_t *next_song;
+    int next_index;
+    sfMusic *ending;
 } player_t;
 
 #endif

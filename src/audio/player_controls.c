@@ -87,6 +87,9 @@ void player_volume_apply(app_t *app)
     if (player->music)
         sfMusic_setVolume(player->music, volume
             * loudness_gain(app->lib, player->song));
+    if (player->next)
+        sfMusic_setVolume(player->next, volume
+            * loudness_gain(app->lib, player->next_song));
     if (player->preview)
         sfMusic_setVolume(player->preview, volume
             * loudness_gain(app->lib, player->preview_song));

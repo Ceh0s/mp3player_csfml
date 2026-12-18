@@ -38,6 +38,9 @@
     #define SEEK_MS 10000
     /* past it, "titre précédent" starts the song again */
     #define PREV_RESTART_MS 3000
+    #define NEXT_OPEN_MS 10000
+    #define NEXT_JUNCTION_MS 80
+    #define NEXT_EDGE_MS 15
 
     #define MUSIC_DIR "music"
     #define DATA_DIR "data"
@@ -933,6 +936,11 @@ void player_toggle(app_t *app);
 void player_skip(app_t *app, int direction);
 void player_stop(app_t *app, end_reason_t reason);
 void player_update(app_t *app);
+void player_set_current(player_t *player, song_t *song, int index);
+int player_next_index(app_t *app, int index);
+void player_next_prepare(app_t *app);
+int player_next_junction(app_t *app);
+void player_next_drop(app_t *app);
 void player_resync(app_t *app);
 void player_shuffle_toggle(app_t *app);
 void player_start(app_t *app, int playlist_id, char const *filter,

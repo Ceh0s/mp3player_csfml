@@ -218,7 +218,9 @@ src/elo/               catégories (valeurs par défaut), calcul Elo, score (TOT
                        reset (ligne « reset » dans battles.log), historique d'une
                        arène (elo_history.c : battles.log rejoué pour ce type et ce
                        classement, places comptées dans la poule actuelle)
-src/audio/             lecteur (un seul sfMusic ouvert), file de lecture (aléatoire :
+src/audio/             lecteur (un sfMusic ouvert, plus le titre suivant amorcé
+                       10 s avant la fin et lancé à la fin exacte : player_next.c),
+                       file de lecture (aléatoire :
                        player_shuffle.c, boucle), temps d'écoute,
                        écoute en battle (preview.c : second sfMusic, jamais compté),
                        stop, ±10 s, volume en dB et muet (player_controls.c),
@@ -671,6 +673,20 @@ d'autres musiques y sont fusionnées. Son id n'est jamais redonné (`next_song` 
 - L'ancien format v1 est converti automatiquement (originaux gardés en `*.v1.bak`).
 
 ## Plan de développement
+
+### Phase 4.73 — Enchaînement sans blanc (faite)
+- Entre deux titres d'un album qui s'enchaînent (« Excursions » de C418), environ 70 ms
+  de blanc : fin vue au tick suivant, `db_save_all`, ouverture du fichier puis premiers
+  tampons décodés. Les fichiers n'ont pas de silence (SFML retire délai et remplissage
+  de l'encodeur : 347,5 s comme ffprobe). Le titre suivant connu sans tirage
+  (`player_next_index`) est ouvert `NEXT_OPEN_MS` avant la fin et amorcé (joué muet,
+  mis en pause à 0 : `sfMusic_play` le lance ensuite en quelques µs) ; dans les
+  `NEXT_JUNCTION_MS` derniers, la boucle attend le cycle suivant de la carte son
+  (`getPlayingOffset` n'avance que toutes les ~10,7 ms), puis la fin exacte, et le
+  lance ; l'ancien finit ses dernières millisecondes (`player_t.ending`), écoute
+  enregistrée après. Mesuré : il reste 2,7 ms à l'ancien quand le suivant part. Un
+  vrai flux enchaîné (`sfSoundStream`) aurait demandé de décoder chaque titre en entier
+  (CSFML n'a pas `sfInputSoundFile`) : 90 Mo pour 8 min.
 
 ### Phase 4.72 — Place gardée, titres hors de la page d'un album (`Features_and_bugs.md` du 2026-12-18, suite, faite)
 Un commit par point :

@@ -12,6 +12,11 @@ void player_stop(app_t *app, end_reason_t reason)
     player_t *player = app->player;
     song_t *song = NULL;
 
+    player_next_drop(app);
+    if (player->ending) {
+        sfMusic_destroy(player->ending);
+        player->ending = NULL;
+    }
     if (!player->music)
         return;
     song = player->song;
@@ -30,7 +35,7 @@ void player_stop(app_t *app, end_reason_t reason)
 /*
 ** the song at index of the queue becomes the current one
 */
-static void set_current(player_t *player, song_t *song, int index)
+void player_set_current(player_t *player, song_t *song, int index)
 {
     player->index = index;
     player->song = song;
@@ -66,7 +71,7 @@ void player_play(app_t *app, int index)
         fprintf(stderr, "Cannot play %s\n", song->path);
         return;
     }
-    set_current(player, song, index);
+    player_set_current(player, song, index);
     song->play_count++;
     song->duration_ms = sfTime_asMilliseconds(
         sfMusic_getDuration(player->music));
